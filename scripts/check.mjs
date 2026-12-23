@@ -22,9 +22,9 @@ test("only known station links and source routes are accepted", async () => {
   assert.equal((await request("api/report?q=unlisted")).status, 400);
   assert.equal((await request("api/unlisted")).status, 404);
 });
-test("signup cannot submit information to the server", async () => {
+test("static map preview has no signup backend", async () => {
   const response = await worker.fetch(
-    new Request("https://geowatch.local/api/signup", { method: "POST" }),
+    new Request("https://geowatch.local/api/signup/start", { method: "POST" }),
   );
   assert.equal(response.status, 405);
 });
@@ -341,14 +341,14 @@ test("country choices isolate all startup assets and polling endpoints", async (
       document,
       fetch,
       L,
-      window: { geowatchSatellite: () => layer },
+      window: { geowatchSatellite: () => layer, addEventListener() {} },
       matchMedia: () => ({ matches: false }),
       ResizeObserver: class {
         observe() {}
       },
       AbortController,
       URLSearchParams,
-      location: { search: "" },
+      location: { search: "", hash: "" },
       navigator: { languages: ["en"] },
       setInterval: (cb) => events.push(cb),
       clearTimeout,

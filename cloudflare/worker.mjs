@@ -1,3 +1,5 @@
+import { subscriptions, prune, followUp } from "./subscriptions.mjs";
+import { notifyPage, topicFor } from "./notify.mjs";
 import {
   collect,
   plantSnapshot,
@@ -37,10 +39,9 @@ async function report(env, q) {
 export default {
   async scheduled(controller, env) {
     await schedule(env);
-    if (env.EMAIL_ENABLED === "true" && Math.floor(controller.scheduledTime / 60000) % 1440 === 0) {
-      // Keep deduplication records beyond the longest accepted alert lifetime.
-      await env.DB.prepare("DELETE FROM email_attempts WHERE created < unixepoch()-32*86400").run();
-    }
+    await followUp(env);
+    if (Math.floor(controller.scheduledTime / 60000) % 10 === 0)
+      await prune(env.DB);
   },
   async queue(batch, env) {
     const process = async (id) => {
@@ -54,7 +55,30 @@ export default {
       batch.messages.map(async (msg) => {
         try {
           // Accept old single-job messages during a rolling release.
-          for (const job of [msg.body].flat()) await pollOne(env, job, process);
+          for (const job of [msg.body].flat()) {
+            if (job.kind === "notify") {
+              await notifyPage(env, job, async (q) => {
+                try {
+                  return (await (await report(env, q)).json()).rows;
+                } catch {
+                  return null;
+                }
+              });
+              continue;
+            }
+            const result = await pollOne(env, job, process);
+            if (
+              result === "published" &&
+              env.EMAIL_ENABLED === "true" &&
+              topicFor(job.id)
+            ) {
+              await env.POLL.send({
+                kind: "notify",
+                id: job.id,
+                token: job.token,
+              });
+            }
+          }
           msg.ack();
         } catch {
           msg.retry({ delaySeconds: 30 });
@@ -65,6 +89,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (url.pathname.startsWith("/api/signup/"))
+      return subscriptions(request, env, cities());
     if (request.method !== "GET") return new Response(null, { status: 405 });
     const id = url.pathname.slice(5);
     if (id === "country")

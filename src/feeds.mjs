@@ -27,7 +27,7 @@ const read = async (u) => {
     timer = setTimeout(
       () => ac.abort(),
       u === origins.alert
-        ? 60000
+        ? 155000
         : u === origins.river ||
             u === usOrigins.usriver ||
             u === usOrigins.usrivermore ||
@@ -416,9 +416,14 @@ function usFeed(key, str, at) {
         }
         continue;
       }
-      const paths = (g.type === "Polygon" ? [g.coordinates] : g.coordinates)
-        .filter((a) => a[0]?.length >= 3)
-        .map((a) => a[0].map(([x, y]) => [y, x]));
+      const polygons = (
+        g.type === "Polygon" ? [g.coordinates] : g.coordinates
+      ).filter((a) => a[0]?.length >= 3);
+      const paths = polygons.map((a) => a[0].map(([x, y]) => [y, x]));
+      if (polygons.some((p) => p.length > 1))
+        event.holes = polygons.map((p) =>
+          p.slice(1).map((r) => r.map(([x, y]) => [y, x])),
+        );
       if (!paths.length) continue;
       const poly = paths.reduce((a, b) => (a.length > b.length ? a : b));
       const [lat, lng] = [0, 1].map(

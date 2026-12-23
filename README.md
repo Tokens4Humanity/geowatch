@@ -12,7 +12,7 @@ Use Node.js 24 LTS. Run `npm start` for the standalone preview at http://127.0.0
 
 The [Cloudflare deployment and polling guide](docs/CLOUDFLARE.md) explains how to set up Workers Static Assets, D1, Queues, Cron Triggers, R2 retention and the custom domain. The production Worker keeps collecting data even when nobody has the map open. The standalone preview is request-driven.
 
-See [data sources and coverage](docs/SOURCES.md) for links, provider matching, terms and gaps. Geowatch cannot confirm uninterrupted service or send emergency notifications. Email signup currently saves a local draft.
+See [data sources and coverage](docs/SOURCES.md) for links, provider matching, terms and gaps. The public Worker supports opt-in email alerts. Coverage, polling delays and quotas limit delivery. Use official channels for emergencies. The standalone preview has no signup backend.
 
 ## License
 
@@ -31,11 +31,13 @@ The searchable directory uses the 51 distributors in [ANEEL’s 2025 continuity 
 
 The standalone preview can reuse a previous result for up to 24 hours on a Brazil source failure. The Cloudflare deployment enforces shorter per-feed freshness limits. The repository ships a gauge allowlist and no live snapshot. Use Sources to check status.
 
-## Before activating email
+## Get email alerts
 
-The email, postal code and topic selections are local draft preferences. No email or postal code leaves the browser through the signup form. A ZIP or CEP format check does not verify residence or enroll an address. Delivery remains disabled.
+Choose **Get alerts**, enter a Brazilian CEP or five-digit US ZIP Code and check the suggested point. Move the map to refine the location. Choose topics and consent, then enter the four-digit code within 10 minutes or use the confirmation link within 24 hours. Opening the link shows a review page. Select **Activate alerts** to finish.
 
-The [delivery adapter](cloudflare/email.mjs) uses [Cloudflare Email Service](https://developers.cloudflare.com/email-service/platform/pricing/) with optional [Resend](https://resend.com/pricing) overflow. Production restricts the Cloudflare sender to `alerts@tokens4humanity.com`. No public delivery route or budget is active. Read the [operating guide](docs/CLOUDFLARE.md) before considering delivery. Add email verification, explicit opt-in, unsubscribe, deletion, a verified postal geography lookup, scheduled ingestion, freshness limits and duplicate suppression by subscription and event ID. Start with one verified municipality and one threshold. Use an alert’s expiry to prevent delayed or canceled messages from being sent.
+Pending requests remain in D1 until confirmed, replaced or deleted. If capacity runs out a link can be sent later. Otherwise one reminder may arrive after 24 hours. Only confirmed subscriptions receive monitoring emails. Repeating signup replaces preferences for that country after confirmation. Use the removal link in an email to delete the request or stop a subscription.
+
+Public warnings require a mapped area containing the point. Separate options cover fires or flood-stage gauges within 5 km and certain local Brazilian electricity reports. A nearby river reading cannot establish flooding at a particular address. See [eligibility and delivery rules](docs/CLOUDFLARE.md#email-alerts) and [location sources](docs/SOURCES.md#postal-lookups).
 
 ## Additional research
 

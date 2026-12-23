@@ -7,7 +7,7 @@
     "start": "node scripts/assemble.mjs && node scripts/local.mjs",
     "build": "node scripts/assemble.mjs && bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
-    "test": "node scripts/assemble.mjs && node --test scripts/check.mjs scripts/poll.test.mjs",
+    "test": "node scripts/assemble.mjs && node --test scripts/check.mjs scripts/poll.test.mjs scripts/subscriptions.test.mjs",
     "cf:local": "npm run build && wrangler d1 migrations apply geowatch --local && wrangler dev --local --test-scheduled",
     "cf:check": "npm run build && wrangler deploy --dry-run --outdir dist/dry-run",
     "cf:config": "node scripts/production.mjs"

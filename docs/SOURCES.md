@@ -15,6 +15,12 @@ The adapters and exact request parameters live in [feeds.mjs](../src/feeds.mjs).
 | Both | Localities and boundaries | [IBGE](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3), [US Census Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) and [Census cartographic boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html). |
 | Both | Basemaps | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). User-visible credits must remain. Use an appropriately licensed tile service before scaling. |
 
+## Postal lookups
+
+Brazilian CEP searches prefer [AwesomeAPI](https://docs.awesomeapi.com.br/api-cep) and fall back to [BrasilAPI](https://brasilapi.com.br/docs) and [ViaCEP](https://viacep.com.br/). A missing or implausible coordinate falls back to the IBGE municipality’s reference point. US five-digit ZIP searches use [Zippopotam.us](https://www.zippopotam.us/). Lookup data can be incomplete or out of date. The result is a suggested point, sometimes a whole city’s center. The user can adjust it by up to 15 km. ZIP+4, individual premises and mail deliverability are outside this lookup.
+
+If the Worker receives only a Brazilian city reference, the browser can request the public AwesomeAPI endpoint directly and check that its CEP and IBGE municipality match. The postal lookup receives the code and normal network metadata. It never receives the email address or adjusted pin. [OpenStreetMap](https://www.openstreetmap.org/copyright) supplies preview tiles. The browser requests tiles for the viewed area. [Cloudflare DNS over HTTPS](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/) receives the email domain to check for a mail exchanger. Cloudflare Email Sending processes messages and recipient addresses.
+
 ## US electricity audit
 
 [us-providers.json](us-providers.json) is a research index. The power array contains EIA ID, state and name from the [2025 EIA-861 service territory workbook](https://www.eia.gov/electricity/data/eia861/), including multi-state companies. The links object contains candidate outage pages by EIA ID. The app never fetches this file or treats a listing as a live reading.

@@ -1,6 +1,3 @@
-// Future queue consumer only. The site has no public send route.
-// An upstream opt-in service must supply a stable, opaque ID per event and
-// recipient. A provider timeout is ambiguous, so never retry it via another API.
 export const sender = "alerts@tokens4humanity.com";
 const primary = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
   SELECT ?,unixepoch(),CASE WHEN reserved < allowance AND
@@ -8,6 +5,18 @@ const primary = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
     THEN unixepoch() END
   FROM email_budget WHERE id=1 AND allowance>0 AND starts<=unixepoch()
     AND ends>unixepoch()+60
+  ON CONFLICT(delivery_id) DO NOTHING RETURNING cloudflare_at`;
+// Production has no automatic overflow. Both kinds of message share these limits.
+// An alert additionally claims its cooldown and checks consent in this same statement.
+const rolling = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
+  SELECT ?,unixepoch(),unixepoch()
+  WHERE (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400)<200
+    AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-2678400)<3000
+    AND (? IS NULL OR EXISTS (SELECT 1 FROM subscriptions WHERE id=?))
+    AND (? IS NULL OR (EXISTS (SELECT 1 FROM signup_codes WHERE id=?)
+      AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400
+        AND (delivery_id GLOB 'code-*' OR delivery_id GLOB 'link-*')) < 60))
+    AND NOT EXISTS (SELECT 1 FROM email_attempts WHERE delivery_id GLOB ? AND created>unixepoch()-?)
   ON CONFLICT(delivery_id) DO NOTHING RETURNING cloudflare_at`;
 const backup = `UPDATE email_attempts SET resend_at=unixepoch()
   WHERE delivery_id=? AND resend_at IS NULL AND EXISTS (
@@ -37,7 +46,21 @@ export async function deliverAlert(env, message, request = fetch) {
   if (expires <= now) return "expired";
   if (expires - now > 31 * 86400000) throw Error("Invalid alert lifetime");
   // Trigger and claim run in the same statement. Charge even uncertain attempts.
-  const slot = await env.DB.prepare(primary).bind(deliveryId).first();
+  const auto = env.EMAIL_ROLLING === "true";
+  const { subscription = null, cooldown = 0, prefix = "" } = message;
+  const slot = auto
+    ? await env.DB.prepare(rolling)
+        .bind(
+          deliveryId,
+          subscription,
+          subscription,
+          message.pending ?? null,
+          message.pending ?? null,
+          prefix ? prefix + "*" : "!",
+          cooldown,
+        )
+        .first()
+    : await env.DB.prepare(primary).bind(deliveryId).first();
   if (!slot)
     return (await env.DB.prepare(
       "SELECT 1 FROM email_attempts WHERE delivery_id=?",
@@ -45,8 +68,15 @@ export async function deliverAlert(env, message, request = fetch) {
       .bind(deliveryId)
       .first())
       ? "duplicate"
-      : "no-budget";
+      : auto
+        ? "quota"
+        : "no-budget";
   const payload = { from: sender, to, subject, text };
+  if (message.unsubscribe)
+    payload.headers = {
+      "List-Unsubscribe": "<" + message.unsubscribe + ">",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    };
   if (slot.cloudflare_at != null) {
     if (expires <= Date.now()) return "expired";
     try {
@@ -57,12 +87,13 @@ export async function deliverAlert(env, message, request = fetch) {
       if (error?.code !== "E_DAILY_LIMIT_EXCEEDED") throw error;
     }
   }
-  if (env.RESEND_ENABLED !== "true" || !env.RESEND_API_KEY) return "quota";
+  if (auto || env.RESEND_ENABLED !== "true" || !env.RESEND_API_KEY)
+    return "quota";
   if (!(await env.DB.prepare(backup).bind(deliveryId).first())) return "quota";
   if (expires <= Date.now()) return "expired";
   const response = await request("https://api.resend.com/emails", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: "Bearer " + env.RESEND_API_KEY,

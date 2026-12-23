@@ -2408,7 +2408,10 @@
         "beforebegin",
         '<div id="viewSwitch" role="group"><button id="alertsView"></button></div>',
       );
-      $("#viewSwitch").append($("#generation") || Object.assign(document.createElement("button"), {id: "generation"}));
+      $("#viewSwitch").append(
+        $("#generation") ||
+          Object.assign(document.createElement("button"), { id: "generation" }),
+      );
     }
     $("#viewSwitch").setAttribute(
       "aria-label",
@@ -3191,103 +3194,598 @@
     );
     $("#browse").onclick = utilities;
   }
-  function signup() {
-    let draft = stored(us ? "geowatch.us.alerts" : "geowatch.alerts") || {
-      email: "",
-      zip: "",
-      topics: types,
-    };
+  const postalLabel = us ? "ZIP Code" : "CEP";
+  const signupError = (code) =>
+    ({
+      postal: t(
+        "Confira o " + postalLabel + " e tente novamente.",
+        "Check the " + postalLabel + " and try again.",
+      ),
+      lookup: t(
+        "Não foi possível consultar a região. Tente novamente.",
+        "Region lookup is unavailable. Try again shortly.",
+      ),
+      coverage: t(
+        "Esta área ainda não tem cobertura.",
+        "This area isn’t covered yet.",
+      ),
+      pin: t(
+        "Escolha um ponto a até 15 km do centro indicado.",
+        "Pick a point within 15 km of the suggested center.",
+      ),
+      review: t("Confira sua região novamente.", "Check your region again."),
+      email: t(
+        "Confira o e-mail. O domínio precisa receber mensagens.",
+        "Check your email address. The domain must accept mail.",
+      ),
+      dns: t(
+        "Não foi possível verificar o domínio agora.",
+        "We couldn’t check the email domain. Try again shortly.",
+      ),
+      slow: t(
+        "Muitas tentativas. Aguarde antes de tentar novamente.",
+        "Too many attempts. Please wait before trying again.",
+      ),
+      preferences: t(
+        "Escolha um alerta e autorize o envio.",
+        "Choose a topic and agree to email alerts.",
+      ),
+      quota: t(
+        "Limite de envios atingido. Tente mais tarde.",
+        "The sending limit has been reached. Try again later.",
+      ),
+      delivery: t(
+        "Não foi possível enviar o código. Confira o e-mail e tente mais tarde.",
+        "Couldn’t send the code. Check your email address and try again later.",
+      ),
+      paused: t(
+        "O envio de e-mails está pausado.",
+        "Email delivery is paused.",
+      ),
+      code: t(
+        "O código não confere. Verifique os quatro dígitos.",
+        "That code didn’t match. Check all four digits.",
+      ),
+      expired: t(
+        "Código inválido ou vencido. Solicite outro.",
+        "Code expired or locked. Request a new one.",
+      ),
+    })[code] ||
+    t(
+      "Não foi possível concluir. Tente novamente.",
+      "Something went wrong. Please try again.",
+    );
+  async function signupAPI(action, data) {
+    const res = await fetch("/api/signup/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(22000),
+    });
+    const result = await res.json();
+    if (!res.ok) throw Error(result.error);
+    return result;
+  }
+  function signupForm(heading, body, button, submit, after = "") {
     dialog(
-      t("Alertas por e-mail", "Email alerts"),
+      heading,
+      '<form id="signup">' +
+        body +
+        '<p id="feedback" role="alert"></p><button class="primary" type="submit">' +
+        button +
+        "</button>" +
+        after +
+        "</form>",
+    );
+    const form = $("#signup"),
+      feedback = $("#feedback"),
+      go = form.querySelector(".primary");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (go.disabled) return;
+      const fd = new FormData(form);
+      feedback.textContent = "";
+      go.disabled = true;
+      go.textContent = t("Aguarde…", "Please wait…");
+      const current = () => form.isConnected && $("#dialog").open;
+      try {
+        await submit(fd, current);
+      } catch (error) {
+        if (current()) {
+          feedback.textContent = signupError(error.message);
+          feedback.scrollIntoView({ block: "nearest" });
+        }
+      } finally {
+        go.disabled = false;
+        go.innerHTML = button;
+      }
+    };
+  }
+  function stopAlerts(removal) {
+    signupForm(
+      t("Cancelar alertas?", "Stop alerts?"),
       "<p>" +
         t(
-          "Escolha o que acompanhar perto de você. O envio ainda não está ativo. O rascunho fica só neste dispositivo.",
-          "Choose what to monitor near you. Email delivery is off. Your draft stays on this device.",
+          "Ao confirmar, você deixa de receber e-mails e exclui esta inscrição.",
+          "This will stop emails and delete this subscription.",
         ) +
-        '</p><form id="signup"><label>' +
-        t("E-mail", "Email") +
-        '<input autocomplete="email" type="email" name="email" required maxlength="254" value="' +
-        esc(draft.email) +
-        '" placeholder="' +
-        t("voce@exemplo.com", "you@example.com") +
-        '"></label><label>' +
-        t("CEP ou ZIP Code", "Postal code (CEP or ZIP)") +
-        '<input autocomplete="postal-code" name="zip" required pattern="[0-9]{5}([\\-]?[0-9]{3,4})?" maxlength="10" title="01310-100 / 10001" value="' +
-        esc(draft.zip) +
-        '" placeholder="01310-100"></label><fieldset><legend>' +
-        t("Monitorar", "Monitor") +
-        "</legend>" +
-        types
-          .map(
-            (k) =>
-              '<label class="choice">' +
-              badge(k) +
-              title(k) +
-              '<input type="checkbox" name="topics" value="' +
-              k +
-              '" ' +
-              (draft.topics.includes(k) ? "checked" : "") +
-              "></label>",
-          )
-          .join("") +
-        '</fieldset><button class="primary">' +
-        t("Salvar rascunho", "Save draft") +
-        '</button><p id="feedback" role="status"></p></form>' +
-        (draft.email
-          ? '<button id="remove" class="text">' +
-            t("Excluir rascunho", "Delete draft") +
-            "</button>"
-          : ""),
+        "</p>",
+      t("Cancelar e excluir", "Stop and delete"),
+      async (_, current) => {
+        await signupAPI("stop", { removal });
+        if (current())
+          dialog(
+            t("Alertas cancelados", "Alerts stopped"),
+            "<p>" +
+              t(
+                "O link não está mais ativo.",
+                "This subscription link is no longer active.",
+              ) +
+              "</p>",
+          );
+      },
     );
-    if (us) {
-      const postal = $("#signup input[name=zip]");
-      postal.placeholder = "10001";
-      postal.pattern = "[0-9]{5}(-?[0-9]{4})?";
-      postal.title = "10001 / 10001-1234";
-      postal.parentNode.firstChild.textContent = "ZIP Code";
-    }
-    if ($("#remove"))
-      $("#remove").onclick = () => {
-        save(us ? "geowatch.us.alerts" : "geowatch.alerts", null);
-        signup();
-      };
-    $("#signup").onsubmit = (e) => {
-      e.preventDefault();
-      let fd = new FormData(e.target),
-        topics = fd.getAll("topics");
-      if (!topics.length) {
-        $("#feedback").textContent = t(
-          "Escolha pelo menos um assunto.",
-          "Choose at least one topic.",
-        );
-        return;
-      }
-      if (
-        !save(us ? "geowatch.us.alerts" : "geowatch.alerts", {
-          email: fd.get("email"),
-          zip: fd.get("zip"),
-          topics,
-        })
-      ) {
-        $("#feedback").textContent = t(
-          "Não foi possível salvar neste navegador.",
-          "Could not save in this browser.",
-        );
-        return;
-      }
-      dialog(
-        t("Rascunho salvo", "Draft saved"),
-        "<p>" +
+  }
+  async function reviewLink(token) {
+    const d = $("#dialog");
+    dialog(
+      t("Confirmar alertas", "Confirm alerts"),
+      "<p>" + t("Verificando o link…", "Checking the link…") + "</p>",
+    );
+    const old = d.firstElementChild;
+    try {
+      const info = await signupAPI("review", { token });
+      if (!d.open || old !== d.firstElementChild) return;
+      const place = esc(
+        [info.area, info.city, info.state].filter(Boolean).join(", "),
+      );
+      const code =
+        info.country === "US"
+          ? "ZIP Code " + info.postal
+          : "CEP " + info.postal.slice(0, 5) + "-" + info.postal.slice(5);
+      const selected = info.topics
+        .map(
+          (k) => '<div class="choice">' + badge(k) + esc(title(k)) + "</div>",
+        )
+        .join("");
+      signupForm(
+        t("Confirmar alertas", "Confirm alerts"),
+        '<div class="areaName">' +
+          place +
+          '</div><div class="postcode">' +
+          esc(code) +
+          "</div><fieldset>" +
+          selected +
+          '</fieldset><p class="hint">' +
           t(
-            "Preferências salvas neste dispositivo. Nenhum e-mail será enviado.",
-            "Preferences saved on this device. No email will be sent.",
+            "Confirme apenas se você solicitou estes alertas por e-mail.",
+            "Only confirm if you requested these email alerts.",
           ) +
-          '</p><button class="primary" id="done">' +
-          t("Concluir", "Done") +
+          "</p>",
+        t("Ativar alertas", "Activate alerts"),
+        async (_, current) => {
+          const result = await signupAPI("activate", { token });
+          if (!current()) return;
+          dialog(
+            t("Alertas ativados", "Alerts activated"),
+            "<p>" +
+              place +
+              " · " +
+              esc(code) +
+              '</p><button id="done" class="primary">' +
+              t("Concluir", "Done") +
+              '</button><button id="stop" class="text secondary">' +
+              t("Cancelar inscrição", "Unsubscribe") +
+              "</button>",
+          );
+          $("#done").onclick = () => d.close();
+          $("#stop").onclick = () => stopAlerts(result.removal);
+        },
+        '<button class="text secondary" id="stop" type="button">' +
+          t("Excluir solicitação", "Delete request") +
           "</button>",
       );
-      $("#done").onclick = () => $("#dialog").close();
-    };
+      $("#stop").onclick = () => stopAlerts(info.removal);
+    } catch (error) {
+      if (!d.open || old !== d.firstElementChild) return;
+      dialog(
+        t("Confirmar alertas", "Confirm alerts"),
+        "<p>" +
+          (error.message === "expired"
+            ? t(
+                "Este link expirou ou já foi usado. Se precisar, solicite outro código.",
+                "This link has expired or has already been used. You can request a new code if needed.",
+              )
+            : signupError(error.message)) +
+          '</p><button class="primary" id="freshCode">' +
+          t("Nova solicitação", "New request") +
+          "</button>",
+      );
+      $("#freshCode").onclick = signup;
+    }
+  }
+  function confirmationHash() {
+    const match = location.hash.match(
+      /^#(confirm|stop)\/([a-f0-9]{48}|[a-f0-9]{64})$/,
+    );
+    if (!match) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (match[1] === "stop") stopAlerts(match[2]);
+    else reviewLink(match[2]);
+  }
+  confirmationHash();
+  window.addEventListener("hashchange", confirmationHash);
+  function signup() {
+    const draftKey = us ? "geowatch.us.alerts" : "geowatch.alerts";
+    const draft = stored(draftKey);
+    let region,
+      payload,
+      point,
+      post = draft?.zip || "",
+      email = draft?.email || "",
+      topics = us ? ["alert", "tornado"] : ["alert"];
+    const regionName = () =>
+      esc([region.area, region.city, region.state].filter(Boolean).join(", "));
+    const postcode = () =>
+      us
+        ? region.postal
+        : region.postal.slice(0, 5) + "-" + region.postal.slice(5);
+    function findRegion() {
+      signupForm(
+        t("Alertas por e-mail", "Email alerts"),
+        "<p>" +
+          t(
+            "Qual região você quer acompanhar?",
+            "Which area would you like to monitor?",
+          ) +
+          "</p><label>" +
+          postalLabel +
+          '<input name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required pattern="' +
+          (us ? "[0-9]{5}" : "[0-9]{5}-?[0-9]{3}") +
+          '" title="' +
+          (us ? "10001" : "01310-100") +
+          '" placeholder="' +
+          (us ? "10001" : "01310-100") +
+          '" value="' +
+          esc(post) +
+          '"></label>',
+        icon("pin", 19) + t("Ver região", "Find area"),
+        async (fd, current) => {
+          post = fd.get("zip").trim();
+          region = await signupAPI("region", { country, postal: post });
+          if (!current()) return;
+          point = [region.lat, region.lng];
+          // If the server only resolved a city, try the public CORS endpoint
+          // from this browser. Never send the mailbox or adjusted pin.
+          if (!us && region.approx && /^\d{8}$/.test(region.postal)) {
+            try {
+              const res = await fetch(
+                "https://cep.awesomeapi.com.br/json/" + region.postal,
+                {
+                  credentials: "omit",
+                  referrerPolicy: "no-referrer",
+                  redirect: "error",
+                  signal: AbortSignal.timeout(3500),
+                },
+              );
+              if (res.ok) {
+                const address = await res.json();
+                const candidate = [Number(address.lat), Number(address.lng)];
+                if (
+                  address.cep === region.postal &&
+                  String(address.city_ibge) === region.id &&
+                  candidate.every(Number.isFinite) &&
+                  L.latLng(point).distanceTo(candidate) < 14950
+                ) {
+                  point = candidate;
+                  region.approx = false;
+                }
+              }
+            } catch {}
+          }
+          if (current()) checkRegion();
+        },
+        draft?.email
+          ? '<button type="button" class="text secondary" id="remove">' +
+              t("Excluir rascunho local", "Delete local draft") +
+              "</button>"
+          : "",
+      );
+      if ($("#remove"))
+        $("#remove").onclick = () => {
+          save(draftKey, null);
+          signup();
+        };
+    }
+    function checkRegion() {
+      signupForm(
+        t("Confirme a região", "Confirm your area"),
+        '<div class="areaName">' +
+          regionName() +
+          '</div><div class="postcode">' +
+          postalLabel +
+          " " +
+          postcode() +
+          "</div>" +
+          '<div id="pinMap" aria-label="' +
+          t("Ponto de monitoramento", "Monitoring point") +
+          '"></div>' +
+          '<p class="hint">' +
+          (region.approx
+            ? t(
+                "Só temos uma referência da cidade. Arraste o mapa até o local desejado antes de confirmar.",
+                "We only have a city reference point. Move the map to your area before confirming.",
+              )
+            : t(
+                "O ponto é aproximado. Arraste o mapa para centralizar a área que você quer monitorar.",
+                "The pin is approximate. Drag the map to center it on the area you want to monitor.",
+              )) +
+          "</p>",
+        t("Usar este ponto", "Use this pin"),
+        async () => {
+          const c = mini.getCenter();
+          if (c.distanceTo([region.lat, region.lng]) > 15000)
+            throw Error("pin");
+          point = [c.lat, c.lng];
+          destroy();
+          preferences();
+        },
+        '<button type="button" class="text secondary" id="editArea">' +
+          t("Alterar ", "Change ") +
+          postalLabel +
+          "</button>",
+      );
+      const mini = L.map("pinMap", {
+        scrollWheelZoom: false,
+        attributionControl: false,
+        zoomControl: false,
+        minZoom: 9,
+        maxZoom: 18,
+      }).setView(point, us ? 12 : 14);
+      L.control
+        .zoom({
+          zoomInTitle: t("Aproximar", "Zoom in"),
+          zoomOutTitle: t("Afastar", "Zoom out"),
+        })
+        .addTo(mini);
+      L.control.attribution({ prefix: false }).addTo(mini);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution:
+          '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>',
+      }).addTo(mini);
+      mini.on("click", (e) => mini.panTo(e.latlng, { animate: false }));
+      const d = $("#dialog");
+      const destroy = () => {
+        d.removeEventListener("close", destroy);
+        mini.remove();
+      };
+      d.addEventListener("close", destroy);
+      $("#editArea").onclick = () => {
+        destroy();
+        findRegion();
+      };
+    }
+    function preferences() {
+      const notes = {
+        alert: t(
+          "Avisos oficiais que incluem seu ponto",
+          "Official alert areas covering your pin",
+        ),
+        tornado: t(
+          "Avisos com área definida no mapa",
+          "Warnings with mapped areas covering your pin",
+        ),
+        fire: t("Detecções a até 5 km", "Detections within 5 km"),
+        river: t(
+          "Cota de inundação a até 5 km",
+          "Gauges at flood stage within 5 km",
+        ),
+        power:
+          region.state === "PR"
+            ? t("Copel a até 1 km", "Copel within 1 km")
+            : t(
+                "Bairro identificado pela CPFL ou RGE",
+                "Neighborhood reported by CPFL or RGE",
+              ),
+      };
+      signupForm(
+        t("Seus alertas", "Your alerts"),
+        '<button type="button" id="editPin" class="regionLink">' +
+          icon("pin", 19) +
+          "<span>" +
+          regionName() +
+          "<small>" +
+          postalLabel +
+          " " +
+          postcode() +
+          "</small></span>" +
+          icon("chev", 17) +
+          "</button>" +
+          "<label>" +
+          t("E-mail", "Email") +
+          '<input autocomplete="email" type="email" name="email" required maxlength="254" value="' +
+          esc(email) +
+          '" placeholder="' +
+          t("voce@exemplo.com", "you@example.com") +
+          '"></label>' +
+          "<fieldset><legend>" +
+          t("Monitorar", "Monitor") +
+          "</legend>" +
+          region.topics
+            .map(
+              (k) =>
+                '<label class="choice">' +
+                badge(k) +
+                "<span>" +
+                title(k) +
+                "<small>" +
+                notes[k] +
+                '</small></span><input type="checkbox" name="topics" value="' +
+                k +
+                '" ' +
+                (topics.includes(k) ? "checked" : "") +
+                "></label>",
+            )
+            .join("") +
+          "</fieldset>" +
+          '<label class="permission"><input type="checkbox" name="consent" required><span>' +
+          t(
+            "Aceito receber a confirmação, um lembrete se necessário e os alertas escolhidos.",
+            "I agree to receive a confirmation, one reminder if needed and the alerts I selected.",
+          ) +
+          "</span></label>" +
+          '<input class="trap" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">',
+        t("Enviar código", "Send code"),
+        async (fd, current) => {
+          persist(fd);
+          payload = {
+            country,
+            postal: region.postal,
+            lat: point[0],
+            lng: point[1],
+            email,
+            lang: en ? "en" : "pt",
+            topics,
+            consent: fd.has("consent"),
+            website: fd.get("website"),
+          };
+          if (!topics.length) throw Error("preferences");
+          const challenge = await signupAPI("start", payload);
+          if (current()) verify(challenge);
+        },
+        "<details><summary>" +
+          t("Como usamos seus dados", "How we use your data") +
+          "</summary><p>" +
+          t(
+            "Mesmo sem confirmação, guardamos seu e-mail criptografado, região, ponto e temas até você excluir a solicitação ou cancelar. Uma nova confirmação substitui as preferências deste país. Alertas dependem da cobertura e dos limites de envio. Consulte os canais oficiais em emergências.",
+            "We keep your encrypted email, area, pin and topics even if you don’t confirm, until you delete the request or unsubscribe. Confirming again replaces your settings for this country. Coverage and delivery limits apply. Use official channels for emergencies.",
+          ) +
+          "</p></details>",
+      );
+      function persist(fd) {
+        email = fd.get("email").trim();
+        topics = fd.getAll("topics");
+      }
+      $("#editPin").onclick = () => {
+        persist(new FormData($("#signup")));
+        checkRegion();
+      };
+    }
+    function verify(challenge) {
+      if (challenge.queued) {
+        dialog(
+          t("Confirmação pendente", "Confirmation pending"),
+          "<p>" +
+            t(
+              "Sua solicitação foi salva. O envio está pendente. Assim que possível, enviaremos um link para ",
+              "Your request is saved. Delivery is pending. When possible, we’ll send a link to ",
+            ) +
+            "<strong>" +
+            esc(email) +
+            "</strong>. " +
+            t(
+              "Os alertas só começam após sua confirmação.",
+              "Alerts start only after you confirm.",
+            ) +
+            '</p><button id="done" class="primary">' +
+            t("Concluir", "Done") +
+            '</button><button class="text secondary" id="cancelPending">' +
+            t("Excluir solicitação", "Delete request") +
+            "</button>",
+        );
+        $("#done").onclick = () => $("#dialog").close();
+        $("#cancelPending").onclick = async (e) => {
+          const button = e.currentTarget;
+          button.disabled = true;
+          try {
+            await signupAPI("cancel", { id: challenge.id });
+            if (button.isConnected) $("#dialog").close();
+          } catch {
+            button.disabled = false;
+            button.textContent = t(
+              "Tentar excluir novamente",
+              "Retry deletion",
+            );
+          }
+        };
+        return;
+      }
+      signupForm(
+        t("Confirme seu e-mail", "Verify your email"),
+        "<p>" +
+          t("Enviamos um código para ", "We sent a code to ") +
+          "<strong>" +
+          esc(email) +
+          "</strong>. " +
+          t(
+            "Use o código em até 10 minutos ou o link do e-mail em até 24 horas.",
+            "Use the code within 10 minutes or the email link within 24 hours.",
+          ) +
+          "</p><label>" +
+          t("Código de 4 dígitos", "4-digit code") +
+          '<input id="otp" type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{4}" required maxlength="4" placeholder="0000"></label>',
+        t("Confirmar e ativar", "Verify and activate"),
+        async (fd, current) => {
+          const result = await signupAPI("confirm", {
+            id: challenge.id,
+            code: fd.get("code"),
+          });
+          if (!current()) return;
+          if (draft) save(draftKey, null);
+          dialog(
+            t("Alertas ativados", "Alerts activated"),
+            "<p>" +
+              t(
+                "Você receberá os alertas escolhidos para ",
+                "You’ll get the selected alerts for ",
+              ) +
+              "<strong>" +
+              regionName() +
+              "</strong> (" +
+              postalLabel +
+              " " +
+              postcode() +
+              ').</p><button id="done" class="primary">' +
+              t("Concluir", "Done") +
+              '</button><button id="stop" class="text secondary">' +
+              t("Cancelar inscrição", "Unsubscribe") +
+              "</button>",
+          );
+          $("#done").onclick = () => $("#dialog").close();
+          $("#stop").onclick = () => stopAlerts(result.removal);
+        },
+        '<div class="codeLinks"><button type="button" class="text" id="editMail">' +
+          t("Editar e-mail", "Edit email") +
+          '</button><button type="button" class="text" id="resend" disabled></button></div>',
+      );
+      $("#otp").focus();
+      $("#editMail").onclick = preferences;
+      const btn = $("#resend");
+      const label = t("Reenviar", "Resend"),
+        resendAt = Date.now() + 60000;
+      const tick = () => {
+        if (!btn.isConnected || !$("#dialog").open) return;
+        const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+        btn.textContent = label + (seconds ? " (" + seconds + "s)" : "");
+        btn.disabled = seconds > 0;
+        if (seconds) setTimeout(tick, 1000);
+      };
+      tick();
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          const next = await signupAPI("start", payload);
+          if (btn.isConnected && $("#dialog").open) verify(next);
+        } catch (e) {
+          if (btn.isConnected) {
+            $("#feedback").textContent = signupError(e.message);
+            btn.disabled = false;
+          }
+        }
+      };
+    }
+    findRegion();
   }
   $("#sources").onclick = sources;
   $("#subscribe").onclick = $("#bell").onclick = signup;

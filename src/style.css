@@ -1864,3 +1864,144 @@ main p.explain {
 #plantType {
   min-width: 0;
 }
+
+#signup p {
+  overflow-wrap: anywhere;
+  margin: 6px 0 16px;
+}
+#signup .primary {
+  margin-top: 5px;
+}
+#signup .primary:disabled {
+  opacity: 0.68;
+}
+#signup .secondary,
+dialog button.secondary {
+  margin: 16px auto 0;
+  font-size: 14px;
+}
+#signup .areaName {
+  font-size: 17px;
+  font-weight: 630;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+#signup .postcode,
+#signup small {
+  display: block;
+  font-size: 13px;
+  font-weight: 420;
+  color: #566176;
+  margin-top: 2px;
+  line-height: 1.36;
+}
+#pinMap {
+  height: clamp(170px, 31dvh, 245px);
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  margin: 15px 0 12px;
+  background: #e8eef5;
+}
+#pinMap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 17px;
+  height: 17px;
+  border-radius: 50% 50% 50% 0;
+  transform: translate(-50%, -100%) rotate(-45deg);
+  background: var(--blue);
+  border: 3px solid white;
+  box-shadow: 0 1px 5px #13213aa8;
+  pointer-events: none;
+  z-index: 500;
+}
+#pinMap .leaflet-control-attribution {
+  font-size: 11px;
+}
+#signup .hint,
+#signup details p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+#signup .regionLink {
+  background: #f2f6ff;
+  color: #1c4ccc;
+  text-align: left;
+  width: 100%;
+  margin: 2px 0 15px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 580;
+}
+#signup .regionLink span {
+  flex: 1;
+}
+#signup fieldset {
+  margin: 10px 0;
+}
+#signup .choice {
+  padding: 6px 0;
+}
+#signup .choice span:not(.badge) {
+  flex: 1;
+}
+#signup .choice .badge {
+  flex-shrink: 0;
+}
+#signup .choice input {
+  flex-shrink: 0;
+}
+#signup .permission {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 430;
+  margin: 10px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#signup .permission input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 2px 0;
+  accent-color: var(--blue);
+}
+#signup #feedback {
+  color: #b02132;
+  font-size: 14px;
+}
+#signup .trap {
+  display: none;
+}
+#signup #otp {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.58em;
+  padding-left: calc(12px + 0.58em);
+  text-align: center;
+  height: 60px;
+}
+#signup .codeLinks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-top: 18px;
+}
+#signup button.text:disabled {
+  color: var(--muted);
+}
+#signup details {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+#signup summary {
+  cursor: pointer;
+  text-align: center;
+}
