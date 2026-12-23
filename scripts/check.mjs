@@ -1,0 +1,613 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../worker/index.js";
+
+const request = (route) =>
+  worker.fetch(new Request("https://geowatch.local/" + route));
+test("directory covers all ranked distributors and eight connected utilities", async () => {
+  const directory = await (await request("directory.json")).json();
+  assert.equal(new Set(directory.map((row) => row[0])).size, 51);
+  assert.equal(
+    directory.filter((row) => row[3] && row[3] !== "portal").length,
+    8,
+  );
+});
+test("bundled map layers and city index", async () => {
+  const states = await (await request("states.json")).json();
+  const cities = await (await request("cities.json")).json();
+  assert.equal(states.features.length, 27);
+  assert.equal(cities["3550308"][0], "São Paulo");
+});
+test("only known station links and source routes are accepted", async () => {
+  assert.equal((await request("api/report?q=unlisted")).status, 400);
+  assert.equal((await request("api/unlisted")).status, 404);
+});
+test("signup cannot submit information to the server", async () => {
+  const response = await worker.fetch(
+    new Request("https://geowatch.local/api/signup", { method: "POST" }),
+  );
+  assert.equal(response.status, 405);
+});
+
+import vm from "node:vm";
+import fs from "node:fs/promises";
+import { setTimeout as wait } from "node:timers/promises";
+
+test("satellite fallback, camera reuse and full-detail imagery", async () => {
+  let zoom = 17,
+    lat = 1.57378,
+    lng = -60.5977,
+    available = 17;
+  let requests = [],
+    drawn = [];
+  const map = {
+    getSize: () => ({ x: 922, y: 860 }),
+    getZoom: () => zoom,
+    getPixelBounds: () => ({
+      min: {
+        x: ((lng + 180) / 360) * 256 * 2 ** zoom - 461,
+        y:
+          ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) *
+            256 *
+            2 ** zoom -
+          430,
+      },
+    }),
+    containerPointToLayerPoint() {},
+    getPane() {},
+  };
+  const canvas = {
+    style: {},
+    setAttribute() {},
+    remove() {},
+    getContext: () => ({
+      fillRect() {
+        drawn = [];
+      },
+      drawImage(img) {
+        drawn.push(img.z);
+      },
+    }),
+  };
+  const env = {
+    window: { devicePixelRatio: 2 },
+    L: {
+      Layer: {
+        extend: (p) =>
+          class {
+            constructor() {
+              Object.assign(this, p);
+            }
+          },
+      },
+      DomUtil: { create: () => canvas, setPosition() {} },
+    },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: (f) => setTimeout(f, 1),
+    cancelAnimationFrame: clearTimeout,
+    setTimeout,
+    clearTimeout,
+    AbortController,
+    fetch: async (url) => {
+      const key = url.split("MapServer/")[1];
+      requests.push(key);
+      const z = +key.split("/")[1];
+      return {
+        ok: z <= available || key.startsWith("tilemap"),
+        headers: { get() {} },
+        json: () => ({ data: Array(256).fill(z <= available ? 1 : 0) }),
+        blob: () => ({ type: "image/jpeg", z }),
+      };
+    },
+    createImageBitmap: async (obj) => obj,
+  };
+  vm.runInNewContext(await fs.readFile("src/satellite.js", "utf8"), env);
+  const layer = env.window.geowatchSatellite();
+  layer._map = map;
+  async function settle() {
+    await wait(190);
+    for (let i = 0; i < 100 && (layer.frame || layer.running.size); i++)
+      await wait(5);
+    assert.equal(layer.running.size, 0);
+  }
+  try {
+    layer.onAdd(map);
+    await settle();
+    assert.equal(Math.max(...drawn), 17);
+    assert(!requests.some((r) => r.startsWith("tile/18/")));
+    assert(
+      requests
+        .filter((r) => r.startsWith("tile/"))
+        .every((r) => r.endsWith("?blankTile=false")),
+    );
+    zoom = 16;
+    layer.change();
+    await settle();
+    requests = [];
+    zoom = 17;
+    layer.change();
+    await settle();
+    assert.equal(requests.length, 0);
+    lat = -23.55;
+    lng = -46.63;
+    available = 18;
+    layer.change();
+    await settle();
+    assert.equal(Math.max(...drawn), 18);
+    lat = -15;
+    lng = -32;
+    available = 13;
+    layer.change();
+    await settle();
+    assert.equal(Math.max(...drawn), 13);
+  } finally {
+    layer.onRemove();
+  }
+});
+
+test("animated assets, river geometries and IBGE coverage", async () => {
+  for (const kind of ["fire", "river", "wave", "power", "alert", "tornado"]) {
+    const res = await request(kind + ".webp");
+    assert.equal(res.headers.get("content-type"), "image/webp");
+    const raw = Buffer.from(await res.arrayBuffer());
+    assert.equal(raw.toString("ascii", 8, 12), "WEBP");
+  }
+  const municipal = await (await request("municipal.json")).json();
+  assert.ok(municipal["3550308"][0][0].length > 60);
+  const reaches = await (await request("reaches.json")).json();
+  const channels = await (await request("channels.json")).json();
+  assert.ok(Object.keys(reaches).length >= 260);
+  for (const [q, record] of Object.entries(channels)) {
+    assert.equal(record[0], reaches[q][0][0]);
+    assert.ok(record[1] < 1850 && record[2] <= 10000);
+  }
+});
+test("seven equally weighted days exclude current level and reject incomplete days", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const report = vm.runInNewContext(code.split("export {")[0] + ";report");
+  const t = Date.UTC(2026, 1, 8, 12);
+  const rows = [[t, 870]];
+  for (let d = 0; d < 7; d++)
+    for (let h = 1; h <= (d ? 4 : 8); h++)
+      rows.push([t - (d * 24 + h) * 3600000, 100 + d]);
+  const page = () => `870 Cota (cm) Última medição: <b>08/02/2026 12:00</b>
+ const labels = [${rows.map(([t]) => "'" + new Date(t).toISOString().slice(0, 19).replace("T", " ") + "'").join(", ")}]
+ const valoresCota = [${rows.map((row) => row[1]).join(",")}]`;
+  assert.equal(report(page()).avg7, 103);
+  rows.pop();
+  assert.equal(report(page()).avg7, null);
+});
+test("scheduled and unconfirmed interruptions never become Copel incident markers", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const power = vm.runInNewContext(code.split("export {")[0] + ";power");
+  const event = {
+    municipio: "CURITIBA",
+    latitude: -25.42,
+    longitude: -49.27,
+    tipo_evento: "INTERRUPCAO (Confirmado)",
+    qtd_consumidores: 3,
+  };
+  const [row] = power(
+    "copel",
+    JSON.stringify({
+      ocorrencias: [
+        event,
+        { ...event, eh_programada: true },
+        { ...event, tipo_evento: "other" },
+      ],
+    }),
+    { 4106902: ["Curitiba"] },
+  );
+  assert.equal(row.n, 3);
+  assert.equal(row.planned, 3);
+  assert.equal(row.incidents.length, 1);
+});
+
+test("country lookup uses hosting geolocation only and never caches the hint", async () => {
+  for (const expected of ["US", "BR", "PT", "CA", "ZZ", null]) {
+    const req = new Request("https://geowatch.local/api/country");
+    if (expected)
+      Object.defineProperty(req, "cf", { value: { country: expected } });
+    const response = await worker.fetch(req);
+    assert.equal(
+      (await response.json()).country,
+      expected === "US" ? "US" : "BR",
+    );
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
+});
+test("Census city search spans all 50 states and DC", async () => {
+  const places = await (await request("usplaces.json")).json();
+  assert.equal(new Set(places.map((c) => c[0].slice(-2))).size, 51);
+  for (const name of [
+    "Anchorage, AK",
+    "Honolulu, HI",
+    "New York, NY",
+    "Los Angeles, CA",
+    "Washington, DC",
+  ])
+    assert.ok(
+      places.find((c) => c[0] === name),
+      name,
+    );
+});
+test("US NOAA measurements reject stale stages and preserve official flood status", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const parse = vm.runInNewContext(code.split("export {")[0] + ";usFeed");
+  const gauge = (status, obstime) => ({
+    geometry: { type: "Point", coordinates: [-81, 29] },
+    properties: {
+      gaugelid: "SAMPLE",
+      status,
+      obstime,
+      observed: "4.52",
+      flood: "3.0",
+      state: "FL",
+    },
+  });
+  const records = parse(
+    "usriver",
+    JSON.stringify({
+      features: [
+        gauge("major", "2026-01-02 00:01:00"),
+        gauge("minor", "2026-01-01 01:00:00"),
+      ],
+    }),
+    Date.parse("2026-01-02T02:00:00Z"),
+  );
+  assert.equal(records.rows.length, 1);
+  assert.equal(records.rows[0].rank, 6);
+  assert.equal(records.rows[0].stage, 4.52);
+});
+test("country choices isolate all startup assets and polling endpoints", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  for (const hint of ["US", "BR", null, "DE", "failed"]) {
+    const us = hint === "US";
+    const calls = [],
+      events = [],
+      handlers = {},
+      element = {
+        className: "",
+        remove() {},
+        insertAdjacentHTML() {},
+        classList: { add() {}, remove() {}, toggle() {} },
+        style: {},
+        setAttribute() {},
+        addEventListener() {},
+        replaceChildren() {},
+      };
+    const document = {
+      body: element,
+      documentElement: element,
+      querySelector: () => ({ ...element }),
+      querySelectorAll: () => [],
+      addEventListener: (k, cb) => (handlers[k] = cb),
+    };
+    const layer = {
+      addTo() {
+        return this;
+      },
+      clearLayers() {},
+    };
+    const map = {
+      fitBounds() {},
+      on() {},
+      getZoom: () => 4,
+      getSize: () => ({ x: 900, y: 740 }),
+      getBounds: () => ({
+        getSouth: () => -80,
+        getNorth: () => 80,
+        getWest: () => -180,
+        getEast: () => 180,
+      }),
+      latLngToContainerPoint: () => ({ x: 0, y: 0 }),
+      containerPointToLatLng: () => [0, 0],
+      distance: () => 30000,
+    };
+    const L = {
+      map: () => map,
+      layerGroup: () => layer,
+      svg: () => layer,
+      polygon: () => layer,
+      geoJSON: () => layer,
+    };
+    const fetch = async (p) => {
+      calls.push(p);
+      if (p === "/api/country" && hint === "failed")
+        throw Error("Host unavailable");
+      const data =
+        p === "/api/country"
+          ? { country: hint }
+          : p.includes("outline") || p.includes("brazil")
+            ? { features: [{ geometry: { coordinates: [] } }] }
+            : p.startsWith("/api/")
+              ? { rows: [], at: Date.now() }
+              : [];
+      return { ok: true, json: async () => data };
+    };
+    await vm.runInNewContext(code, {
+      document,
+      fetch,
+      L,
+      window: { geowatchSatellite: () => layer },
+      matchMedia: () => ({ matches: false }),
+      ResizeObserver: class {
+        observe() {}
+      },
+      AbortController,
+      URLSearchParams,
+      location: { search: "" },
+      navigator: { languages: ["en"] },
+      setInterval: (cb) => events.push(cb),
+      clearTimeout,
+      setTimeout,
+    });
+    await wait(5);
+    await events[0]();
+    await wait(5);
+    const allowed = us
+      ? [
+          "/usplaces.json",
+          "/usboundaries.json",
+          "/usoutline.json",
+          "/api/usfire",
+          "/api/usriver",
+          "/api/usrivermore",
+          "/api/uspower",
+          "/api/usalert",
+        ]
+      : [
+          "/cities.json",
+          "/states.json",
+          "/brazil.json",
+          "/directory.json",
+          "/api/fire",
+          "/api/river",
+          "/api/alert?format=delta",
+          "/api/sp",
+          "/api/rj",
+          "/api/ce",
+          "/api/copel",
+          "/api/cpfl",
+        ];
+    assert.deepEqual(
+      [...new Set(calls)].sort(),
+      [...allowed, "/api/country"].sort(),
+    );
+    assert.equal(calls.filter((p) => p.endsWith("river")).length, 2);
+  }
+});
+test("Civil Defense ignores repeated coordinates and rejects incomplete downloads", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const alerts = vm.runInNewContext(code.split("export {")[0] + ";alerts");
+  const xml =
+    "<feed><entry><identifier>1</identifier><status>Actual</status><scope>Public</scope><msgType>Alert</msgType><sent>2026-01-01T01:00Z</sent><expires>2026-01-01T03:00Z</expires><polygon>-20,-40 -20,-40 -21,-41 -21,-40 -20,-40</polygon></entry></feed>";
+  assert.throws(() => alerts(xml.slice(0, -8), Date.now()));
+  const [row] = alerts(xml, Date.parse("2026-01-01T02:00Z"));
+  assert.equal(row.paths[0].length, 4);
+  assert.equal(alerts(xml, Date.parse("2026-01-01T04:00Z")).length, 0);
+});
+test("alert geometry is transmitted without rounding or missing vertices", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const encode = vm.runInNewContext(
+    code.split("export {")[0] + ";compactAlerts",
+  );
+  const app = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const decode = vm.runInNewContext(
+    app.slice(
+      app.indexOf("function decodeLine("),
+      app.indexOf("const geometry =") > 0
+        ? app.indexOf("const geometry =")
+        : app.indexOf("const geometry="),
+    ) + ";decodeLine",
+  );
+  const paths = [
+    [
+      [-16.237, -61.351],
+      [-17, -61.352],
+      [-16.237, -61.351],
+    ],
+  ];
+  const [a, b] = encode([{ paths }, { paths: [[[0.12345, -56]]] }]);
+  assert.equal(
+    JSON.stringify(decode(a.encoded[0], 1000)),
+    JSON.stringify(paths[0]),
+  );
+  assert.ok(b.paths);
+});
+test("compact and legacy public alert responses coexist for open tabs", async () => {
+  const code = await fs.readFile(
+    new URL("../worker/index.js", import.meta.url),
+    "utf8",
+  );
+  const api = vm.runInNewContext(
+    code
+      .replace(/export \{\s*collect,\s*origins\s*\};?/, "")
+      .replace("export default {", "const api={") + ";api",
+    {
+      URL,
+      Response,
+      Request,
+      atob,
+      fetch: async () =>
+        new Response(
+          "<feed><entry><identifier>1</identifier><status>Actual</status><scope>Public</scope><msgType>Alert</msgType><sent>2020-01-01T01:00Z</sent><expires>2099-01-01T03:00Z</expires><polygon>-20,-40 -21,-41 -21,-40 -20,-40</polygon></entry></feed>",
+        ),
+      setTimeout,
+      clearTimeout,
+      AbortController,
+    },
+  );
+  for (const delta of [true, false, true]) {
+    const data = await (
+      await api.fetch(
+        new Request(
+          "https://geowatch.local/api/alert" + (delta ? "?format=delta" : ""),
+        ),
+      )
+    ).json();
+    assert.equal(!!data.rows[0].paths, !delta);
+    assert.equal(!!data.rows[0].encoded, delta);
+    assert.equal(data.delta, undefined);
+  }
+});
+test("every artwork keeps an icon at a shared map position and edges", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const reserve = vm.runInNewContext(
+    code.slice(
+      code.indexOf("function reserveIcons("),
+      code.indexOf("const warningColor"),
+    ) + ";reserveIcons",
+  );
+  for (const [x, y] of [
+    [150, 230],
+    [390, 0],
+    [0, 524],
+    [390, 524],
+  ]) {
+    const list = ["fire", "river", "wave", "power", "alert", "tornado"].map(
+      (k) => ({ k, x, y }),
+    );
+    const placed = reserve(
+      list,
+      list[0],
+      (a) => a.k,
+      (a) => ({ x: a.x, y: a.y }),
+      { x: 390, y: 524 },
+      39,
+      60,
+      true,
+    );
+    assert.equal(placed.size, list.length);
+    assert.equal(
+      new Set([...placed.values()].map((p) => p.x + "," + p.y)).size,
+      list.length,
+    );
+  }
+});
+test("tornado watches and warnings remain separate from public notices", async () => {
+  const parse = vm.runInNewContext(
+    (
+      await fs.readFile(new URL("../src/feeds.mjs", import.meta.url), "utf8")
+    ).split("export {")[0] + ";usFeed",
+  );
+  const at = Date.parse("2026-01-02T02:00:00Z");
+  function alert(event, description = "", polygon = true) {
+    return {
+      properties: {
+        event,
+        status: "Actual",
+        effective: new Date(at - 60000),
+        expires: new Date(at + 60000),
+        geocode: { UGC: ["MSC039"] },
+        description,
+      },
+      geometry: polygon
+        ? {
+            type: "Polygon",
+            coordinates: [
+              [
+                [-89, 31],
+                [-89, 32],
+                [-88, 31],
+                [-89, 31],
+              ],
+            ],
+          }
+        : null,
+    };
+  }
+  const { rows } = parse(
+    "usalert",
+    JSON.stringify({
+      features: [
+        alert("Tornado Watch", "", false),
+        alert("Tornado Warning"),
+        alert("Flood Warning"),
+      ],
+    }),
+    at,
+  );
+  assert.equal(rows.length, 3);
+  assert.equal(rows.filter((r) => r.tornado).length, 2);
+  assert.equal(rows[0].counties[0], "MSC039");
+  assert.ok(rows[1].paths.length);
+  assert.equal(rows[2].tornado, false);
+  const gauges = parse(
+    "usrivermore",
+    JSON.stringify({
+      features: [
+        {
+          geometry: { type: "Point", coordinates: [-81, 29] },
+          properties: {
+            gaugelid: "SAMPLE",
+            status: "not_defined",
+            obstime: "2026-01-02 00:01:00",
+            observed: "4.52",
+            flood: "",
+            state: "FL",
+          },
+        },
+      ],
+    }),
+    at,
+  );
+  assert.equal(gauges.rows[0].flood, null);
+});
+test("county estimates never sum overlapping feeds or convert missing reports to zero", async () => {
+  const parse = vm.runInNewContext(
+    (
+      await fs.readFile(new URL("../src/feeds.mjs", import.meta.url), "utf8")
+    ).split("export {")[0] + ";nationalOutages",
+  );
+  const at = Date.parse("2026-01-02T02:00:00Z"),
+    updated = new Date(at).toISOString();
+  const index = { 13121: ["GAC121", "Fulton County, GA", 33, -84] };
+  const load = async (u) =>
+    JSON.stringify(
+      u.includes("massoutage")
+        ? {
+            data: {
+              updated_at: updated,
+              rows: [{ utility_id: "ABC", customers_out: 9, fips: "13121" }],
+            },
+          }
+        : {
+            meta: { updated, count: 1 },
+            data: u.includes("utilities")
+              ? [{ name: "Georgia Power (Southern Co)", customers_out: 77 }]
+              : [{ fips: "13121", customers_out: 18 }],
+          },
+    );
+  const out = await parse(at, index, load);
+  assert.equal(out.rows.length, 1);
+  assert.equal(out.rows[0].n, 18);
+  assert.equal(out.rows[0].providers[0][2], 9);
+  assert.equal(out.companies[0][1], 77);
+  await assert.rejects(parse(at + 7200000, index, load));
+  assert.equal((await request("usutilities.json")).status, 404);
+});

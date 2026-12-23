@@ -1,0 +1,102 @@
+# Geowatch
+
+Geowatch by Tokens4Humanity is an interactive map of wildfires, river levels, power outages and public alerts in Brazil and the United States. The US view also separates tornado watches and warnings. Choose a country and a language independently. The browser requests one country's feeds at a time.
+
+Created by [@igmarinelli on X](https://x.com/igmarinelli). The map is for situational awareness. Follow local authorities and the utility for emergency instructions. Missing reports never establish normal service.
+
+## Get started
+
+Use Node.js 24 LTS. Run `npm start` for the standalone preview at http://127.0.0.1:5182/ with on-demand upstream reads. A network connection is required. Use `npm ci`, `npm test` and `npm run cf:check` to validate the Cloudflare build.
+
+The [Cloudflare deployment and polling guide](docs/CLOUDFLARE.md) explains how to set up Workers Static Assets, D1, Queues, Cron Triggers, R2 retention and the custom domain. The production Worker keeps collecting data even when nobody has the map open. The standalone preview is request-driven.
+
+See [data sources and coverage](docs/SOURCES.md) for links, provider matching, terms and gaps. Geowatch cannot confirm uninterrupted service or send emergency notifications. Email signup currently saves a local draft.
+
+## License
+
+Original code is available under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for brand assets, attribution and third-party material. The `private` flag in package.json prevents publishing this application to npm.
+
+## How to read the map
+
+For each visible artwork, the map reserves a marker before thinning other points. A leader line connects a displaced marker to its true location. Large symbols are a selection of records, and small points indicate additional readings. Zoom or open the searchable list to explore more. The app compares distances from coordinates, not municipal boundaries. A postal code alone cannot establish that an address is affected. City centers come from [Municípios Brasileiros](https://github.com/kelvins/municipios-brasileiros). The outlines are [IBGE](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3) generalized boundaries. Use [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) for visual context, or [OpenStreetMap](https://www.openstreetmap.org/copyright) for streets. Satellite imagery has its own acquisition date. Check imagery and provider terms before public or commercial use. Additional licenses are in src/licenses.txt.
+
+* [INPE](https://data.inpe.br/queimadas/dados-abertos/) supplies daily Brazil CSV files. The app combines the current and previous UTC dates and filters to a 24-hour window. Each municipal symbol represents its latest detection. Satellite passes can repeat detections. No burned area, number of individual fires or direction of smoke is inferred.
+* [SGB SACE](https://sace.sgb.gov.br/) supplies station locations, status colors and station reports. Opening a gauge requests a reading, available local thresholds and the last day of the station series. A gauge reading describes one location. It is not a forecast or a property-level flood warning. An unavailable station report is shown explicitly.
+* [Civil Defense CAP](https://idapfile.mdr.gov.br/idap/api/rss/cap) supplies current public alert polygons. The app filters for Actual and Public, checks onset and expiry, and removes referenced cancellations and updates seen in the feed. Nonpolygon messages are excluded. The detail panel can compare a warning footprint with municipal centers, heat detections and gauges. Overlap alone cannot establish cause. CAP delivery and source coverage are not guaranteed. Rely on official alerts for safety decisions.
+* [Enel SP](https://www.enel.com.br/content/enel-br/pt-saopaulo/megamenu/Informativos/mapa-falta-de-luz.html), [Enel RJ](https://www.enel.com.br/content/enel-br/pt/megamenu/Informativos/mapa-falta-de-luz.html) and [Enel CE](https://www.enel.com.br/content/enel-br/pt-ceara/megamenu/Informativos/mapa-falta-de-luz.html) report affected customer units. [Copel](https://cdn.copel.com/aneel-informacoes/index.html) contributes confirmed unscheduled interruptions by municipality in Paraná. [CPFL and RGE](https://www.cpfl.com.br/monitoramento-interrupcoes-fornecimento) contribute municipal sums of neighborhood emergency counts. Their published headline totals differed from the neighborhood sums during testing. The app does not project a national total. Planned counts, where available, are shown separately in details. A missing point cannot establish continuous service. Enel and SGB public pages can change without notice.
+
+The searchable directory uses the 51 distributors in [ANEEL’s 2025 continuity ranking](https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/distribuicao/ranking-de-continuidade/2025) and the [regulator's contact directory](https://www.gov.br/aneel/pt-br/canais_atendimento/fale-com-a-sua-distribuidora). This scope excludes many permission holders. State abbreviations guide discovery only. Some provider portals rejected or timed out on automated access. Unconnected entries may still have data through other channels. For a national historical baseline consider [ANEEL's distribution interruption records](https://dadosabertos.aneel.gov.br/dataset/interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao).
+
+The standalone preview can reuse a previous result for up to 24 hours on a Brazil source failure. The Cloudflare deployment enforces shorter per-feed freshness limits. The repository ships a gauge allowlist and no live snapshot. Use Sources to check status.
+
+## Before activating email
+
+The email, postal code and topic selections are local draft preferences. No email or postal code leaves the browser through the signup form. A ZIP or CEP format check does not verify residence or enroll an address. There is no email service connected.
+
+For a small pilot, [Brevo](https://www.brevo.com/products/transactional-email/) offers [300 free sends per day](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan). Above that quota transactional messages can be queued, so never rely on it as the sole emergency channel. Before enabling delivery, authenticate a sending domain and keep the API key server-side. Add email verification, explicit opt-in, unsubscribe, deletion, a verified postal geography lookup, scheduled ingestion, freshness limits and duplicate suppression by subscription and event ID. Start with one verified municipality and one threshold. Use an alert’s expiry to prevent delayed or canceled messages from being sent.
+
+## Additional research
+
+The following references are for further work. Current US coverage is documented below.
+
+| Layer | Government source | First integration test |
+|---|---|---|
+| River gauges | [NOAA National Water Prediction Service](https://api.water.noaa.gov/nwps/v1/docs/) | Compare gauge metadata, local flood categories, observed stage and forecast stage. Preserve the datum and units. |
+| Fire detections | [NASA FIRMS area API](https://firms.modaps.eosdis.nasa.gov/content/academy/data_api/firms_api_use.html) | Obtain a free MAP_KEY server-side. Test a VIIRS bounding box and retain acquisition time and confidence. |
+| Public warnings | [National Weather Service](https://www.weather.gov/documentation/services-web-api) | Use /alerts/active and resolve zone references for records without a polygon. Respect cancellations and expiry. |
+| Outages | [Oak Ridge National Laboratory EAGLE-I 2025](https://www.osti.gov/biblio/3012826) | Benchmark county records at 15-minute intervals. This public dataset is historical. Evaluate fresh state feeds such as [California](https://catalog.data.gov/dataset/power-outages-by-county) separately. |
+
+Two follow-up studies would test whether hot spots coincide with downwind particulate readings and whether outages persist longer during flood-stage events. Both need historical observations and coverage adjustments before drawing conclusions.
+
+## Satellite loading
+
+Geowatch renders the current viewport on a canvas aligned to Leaflet. It paints already decoded imagery from the widest available view to the finest, requests a quick overview if needed and refines the visible map after a 165 ms pause. Only tiles intersecting the current viewport are requested. Recently decoded images stay in tab memory with a target of 128 on phones or 320 on larger displays, plus any additional tiles needed for the current frame. The browser also applies the provider's HTTP caching headers. No offline download or all-Brazil preload occurs.
+
+At higher zoom levels the renderer checks the provider's tile availability grid. If the grid cannot be read, it requests the image with [blankTile=false](https://developers.arcgis.com/rest/services-reference/enterprise/map-tile.htm) and falls back through parent tiles when imagery is missing. This retains the full zoom range. Imagery has less detail where the provider has lower resolution. Marker positions stay in map coordinates regardless of imagery resolution.
+
+## Animated map
+
+Six original 36-frame Blender animations are served as WebP sheets. The map staggers playback and respects reduced motion. Zooming in reveals individual INPE satellite detections when the feed provides coordinates. Overlapping markers are thinned for legibility.
+
+A deep teal river marks a gauge. A wider river with an amber warning triangle marks action, alert or flood stage. In Brazil the app compares each gauge with the mean of the seven preceding 24-hour windows, weighting each day equally and requiring at least four readings per day. The current observation is excluded. This short-term comparison is independent of the official flood thresholds.
+
+At zoom 8 and above, the map requests reports for up to six nearby gauges plus any selected station. It highlights a local reach only if the gauge is above that mean or at alert or flood stage, with a matching river name and a reading within four hours. Only the gauge measures the level. The highlighted centerline is a location reference, up to 5 km along the river on each side of the nearest point. Channel position and station coordinates may be approximate. No inundation extent is inferred.
+
+Gold outlines trace IBGE municipalities reporting outages. Fill strength increases with the affected share when available. Rate comparisons cover reporting municipalities for the same distributor at the current update. CPFL and RGE show up to five neighborhoods by emergency count. Smaller Copel bolts show reported unplanned incidents. Neither municipal limits nor utility reports identify every affected property.
+
+- [ANA hydrography](https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Hidrografia/MapServer) provides candidate river lines in reaches.json.
+- [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) provide the additional centerlines in channels.json, distributed separately under ODbL 1.0. Coordinates are encoded as Google-style polyline strings at precision 5. Each station entry lists the river name, distance from the reported gauge in meters, length in meters and encoded line.
+- [IBGE boundaries](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3) provide simplified municipality outlines for the six states in the connected feeds.
+
+## Country selection and US data
+
+Country and interface language are independent. On first visit the app requests a two-letter hosting geolocation hint from `/api/country` using the request's country field or CF-IPCountry header. This response is private and uncached. An explicit US hint selects the United States. Other countries, missing hints, lookup errors and timeouts default to Brazil. A manual country selection takes priority on return visits. No external IP lookup is used. Treat the hint as a convenience only. The flag button changes the country, aborts the active browser data requests and starts a fresh page. Manual selections and email drafts stay in browser storage, with separate alert drafts per country. Only the selected country’s datasets and endpoints load. Both countries use the same basemap and marker artwork.
+
+US coverage includes the 50 states and DC. The initial viewport shows the contiguous states. AK and HI shortcuts jump to Alaska and Hawaii. Times are UTC. The browser requests fresh data every five minutes. An unavailable source is marked unavailable. US river comparisons against a local seven-day mean are unavailable.
+
+- [NOAA National Water Prediction Service](https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/0) supplies observed stages in feet. Two queries split readings with and without published flood stages. Measurements older than six hours are discarded. The wave denotes official action stage or flooding.
+- [NIFC WFIGS](https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0) supplies wildfire origin points updated within 72 hours with no recorded extinguishment or 100% containment. Reports can lag.
+- [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) include active land alerts with explicit polygons. Tornado watches, warnings and emergencies can also use approximate Census county boundaries for UGC county codes. A polygon shows the alert area, never a tornado track. Other zone-only alerts are omitted. Official text remains in English.
+- [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) supplies the 2025 place gazetteer and 2024 generalized state boundaries.
+
+- [Power Out Map](https://poweroutmap.com/api/) provides unofficial county estimates and its top 100 utility reports. [MassOutage](https://massoutage.com/developers) provides separate utility reports and a fallback for counties without a Power Out Map result. The two estimates are never added. Their collection times and coverage differ. County boundaries give context only. A statewide provider figure is never assigned to a county.
+- [Georgia Power](https://outagemap.georgiapower.com/) and [Georgia EMC](https://georgiaemc.com/page/outages) are linked for confirmation. Georgia Power Co, EIA 7140, also appears as Georgia Power (Southern Co) in Power Out Map. Access to the official outage map can be geographically restricted.
+- [EIA-861](https://www.eia.gov/electricity/data/eia861/) identifies utilities in the 2025 service territory file. A directory entry is not evidence that a provider reports live outages.
+
+## Optional marker rendering
+
+The prebuilt animations are included. To recreate them, run the following from the project root with Blender on your PATH and Node.js installed.
+
+```sh
+mkdir -p frames variants
+blender -b -t 6 -P art/render.py -- 0 36 192
+npm install --no-save sharp
+node art/pack.mjs
+blender -b -t 6 -P art/channel-render.py -- 0 36 232
+blender -b -t 6 -P art/alerts-render.py -- 0 36 232
+node art/river.mjs
+node art/alert.mjs
+blender -b -t 6 -P art/tornado.py -- 0 36 232
+node art/tornado.mjs
+node scripts/assemble.mjs
+```

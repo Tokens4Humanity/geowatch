@@ -1,0 +1,13 @@
+Geowatch
+Copyright 2026 Tokens4Humanity and Geowatch contributors
+Created by @igmarinelli on X.
+
+The Apache License 2.0 applies to original project code. It does not grant
+trademark rights. The Tokens4Humanity wordmark and globe artwork in
+src/tokens.webp, src/globe.webp and src/icon.svg are excluded from the
+code license. Replace them when independently branding a fork.
+
+Leaflet is distributed under BSD-2-Clause and Inter under the SIL Open
+Font License. See src/licenses.txt. X is a trademark of its owner.
+Data, maps, imagery and third-party services retain their own terms.
+See docs/SOURCES.md, README.md and the in-app Sources panel.

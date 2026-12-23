@@ -1,0 +1,93 @@
+import {
+  collect,
+  origins,
+  usOrigins,
+  compactAlerts,
+  validGauge,
+  cityIndex,
+} from "../worker/cloud.mjs";
+import { schedule, pollOne, snapshot } from "./poll.mjs";
+const known = (id) =>
+  Object.hasOwn(origins, id) || Object.hasOwn(usOrigins, id);
+const unavailable = () =>
+  Response.json(
+    { error: "Unavailable" },
+    { status: 503, headers: { "cache-control": "no-store" } },
+  );
+const cities = () => cityIndex;
+// Reports are drill-downs. Only a fixed, known SGB station can trigger a read.
+async function report(env, q) {
+  if (!validGauge(q)) return new Response(null, { status: 400 });
+  const key = "stations/" + encodeURIComponent(q) + ".json";
+  const obj = await env.SNAPSHOTS.get(key);
+  if (obj && Date.now() - obj.uploaded.getTime() < 300000)
+    return new Response(obj.body, {
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "private,max-age=60",
+      },
+    });
+  const record = await collect("report", null, q);
+  await env.SNAPSHOTS.put(key, JSON.stringify(record));
+  return Response.json(record, {
+    headers: { "cache-control": "private,max-age=60" },
+  });
+}
+export default {
+  async scheduled(controller, env) {
+    await schedule(env);
+  },
+  async queue(batch, env) {
+    const process = async (id) => {
+      if (!known(id)) throw Error("Unknown source");
+      return collect(
+        id,
+        ["rj", "ce", "sp", "cpfl", "copel"].includes(id) ? cities() : null,
+      );
+    };
+    await Promise.all(
+      batch.messages.map(async (msg) => {
+        try {
+          await pollOne(env, msg.body, process);
+          msg.ack();
+        } catch {
+          msg.retry({ delaySeconds: 30 });
+        }
+      }),
+    );
+  },
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (request.method !== "GET") return new Response(null, { status: 405 });
+    const id = url.pathname.slice(5);
+    if (id === "country")
+      return Response.json(
+        { country: request.cf?.country === "US" ? "US" : "BR" },
+        { headers: { "cache-control": "private,no-store" } },
+      );
+    try {
+      if (id === "report") return await report(env, url.searchParams.get("q"));
+      if (!known(id)) return new Response(null, { status: 404 });
+      const delta =
+        id === "alert" && url.searchParams.get("format") === "delta";
+      url.search = delta ? "?format=delta" : "";
+      const cacheKey = new Request(url.toString());
+      const hit = await caches.default.match(cacheKey);
+      if (hit) return hit;
+      const item = await snapshot(env, id);
+      if (!item) return unavailable();
+      if (delta) item.rows = compactAlerts(item.rows);
+      const response = Response.json(item, {
+        headers: {
+          "cache-control": "public, max-age=30",
+          "x-content-type-options": "nosniff",
+        },
+      });
+      ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+      return response;
+    } catch {
+      return unavailable();
+    }
+  },
+};

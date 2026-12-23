@@ -1,0 +1,94 @@
+let cities;
+const cache = new Map();
+export default {
+  async fetch(request) {
+    const url = new URL(request.url),
+      path = ["/geowatch-v8.js"].includes(url.pathname)
+        ? "/app.js"
+        : url.pathname;
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return new Response(null, { status: 405 });
+    if (path === "/api/country") {
+      const code = request.cf?.country || request.headers.get("cf-ipcountry");
+      return Response.json(
+        { country: code === "US" ? "US" : "BR" },
+        { headers: { "cache-control": "private, no-store" } },
+      );
+    }
+    if (assets[path]) {
+      const [mime, body] = assets[path];
+      return new Response(
+        mime.startsWith("font") || mime === "image/webp"
+          ? Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
+          : body,
+        {
+          headers: {
+            "content-type":
+              mime +
+              (mime.startsWith("font") || mime === "image/webp"
+                ? ""
+                : "; charset=UTF-8"),
+            "cache-control":
+              path === "/"
+                ? "no-store"
+                : /\.webp$|^\/(municipal|reaches|channels|uscounties)\.json$/.test(
+                      path,
+                    )
+                  ? "private, max-age=86400"
+                  : "no-cache",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "strict-origin-when-cross-origin",
+          },
+        },
+      );
+    }
+    let key = path.split("/").pop();
+    if (
+      path != "/api/" + key ||
+      (!Object.hasOwn(origins, key) &&
+        !Object.hasOwn(usOrigins, key) &&
+        key !== "report")
+    )
+      return new Response("Not found", { status: 404 });
+    const q = key === "report" ? url.searchParams.get("q") : "",
+      id = q || key;
+    if (key === "report" && !backup.river.rows.some((r) => r.q === q))
+      return new Response(null, { status: 400 });
+    let item = cache.get(id);
+    if (
+      !item ||
+      Date.now() - item.at >
+        (key === "usalert" ? 60000 : key === "alert" ? 90000 : 300000)
+    ) {
+      try {
+        if (!key.startsWith("us"))
+          cities ??= JSON.parse(assets["/cities.json"][1]);
+        item = await collect(key, cities, q);
+        if (cache.size >= 65) cache.delete(cache.keys().next().value);
+        cache.set(id, item);
+      } catch {
+        if (key.startsWith("usriver") && item && Date.now() - item.at < 3600000)
+          return Response.json(
+            { ...item, backup: true },
+            { headers: { "cache-control": "private, no-store" } },
+          );
+        if (
+          key.startsWith("us") ||
+          key === "alert" ||
+          !(item || backup[id]?.at)
+        )
+          return Response.json({ error: "Unavailable" }, { status: 503 });
+        item = { ...(item || backup[id]), backup: true };
+      }
+    }
+    if (key === "alert" && url.searchParams.get("format") === "delta") {
+      if (!item.delta)
+        item.delta = compactAlerts(item.rows.map((row) => ({ ...row })));
+      item = { at: item.at, partial: item.partial, rows: item.delta };
+    } else if (key === "alert")
+      item = { at: item.at, partial: item.partial, rows: item.rows };
+    return Response.json(item, {
+      headers: { "cache-control": "private, max-age=45" },
+    });
+  },
+};

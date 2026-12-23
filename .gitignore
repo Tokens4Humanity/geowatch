@@ -1,0 +1,15 @@
+node_modules/
+worker/
+dist/
+.openai/
+.wrangler/
+.env*
+.dev.vars*
+.DS_Store
+*.log
+brand/
+DNS.md
+private/
+frames/
+variants/
+wrangler.production.jsonc

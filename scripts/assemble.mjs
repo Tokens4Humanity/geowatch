@@ -1,0 +1,85 @@
+import fs from "node:fs";
+const read = (n) => fs.readFileSync("src/" + n, "utf8");
+fs.mkdirSync("worker", { recursive: true });
+const assets = {};
+for (let file of [
+  "index.html",
+  "app.js",
+  "satellite.js",
+  "style.css",
+  "leaflet.css",
+  "leaflet.js",
+  "licenses.txt",
+  "inter.woff2",
+  "usplaces.json",
+  "usoutline.json",
+  "usboundaries.json",
+  "states.json",
+  "brazil.json",
+  "cities.json",
+  "directory.json",
+  "icon.svg",
+  "municipal.json",
+  "reaches.json",
+  "channels.json",
+  "fire.webp",
+  "river.webp",
+  "wave.webp",
+  "power.webp",
+  "alert.webp",
+  "tornado.webp",
+  "globe.webp",
+  "tokens.webp",
+  "uscountyindex.json",
+  "uscounties.json",
+]) {
+  const mime = {
+    webp: "image/webp",
+    html: "text/html",
+    js: "application/javascript",
+    css: "text/css",
+    json: "application/json",
+    woff2: "font/woff2",
+    txt: "text/plain",
+    svg: "image/svg+xml",
+  }[file.split(".").pop()];
+  assets[file === "index.html" ? "/" : "/" + file] = [
+    mime,
+    /\.(webp|woff2)$/.test(file)
+      ? fs.readFileSync("src/" + file).toString("base64")
+      : read(file),
+  ];
+}
+fs.writeFileSync(
+  "worker/index.js",
+  read("feeds.mjs") +
+    "\nconst assets=" +
+    JSON.stringify(assets) +
+    "\nconst backup=" +
+    read("backup.json") +
+    "\n" +
+    read("server.mjs"),
+);
+// Keep heavy frontend assets in Workers Static Assets. Do not copy backend source or archive files.
+const output = "dist/public";
+fs.rmSync(output, { recursive: true, force: true });
+fs.mkdirSync(output, { recursive: true });
+for (const path of Object.keys(assets)) {
+  const name = path === "/" ? "index.html" : path.slice(1);
+  fs.copyFileSync(
+    "src/" + name,
+    output + "/" + (name === "app.js" ? "geowatch-v8.js" : name),
+  );
+}
+const stations = JSON.parse(read("backup.json")).river.rows.map((r) => r.q);
+fs.writeFileSync(
+  "worker/cloud.mjs",
+  read("feeds.mjs") +
+    "\nconst assets=" +
+    JSON.stringify({ "/uscountyindex.json": assets["/uscountyindex.json"] }) +
+    "\nconst stations=new Set(" +
+    JSON.stringify(stations) +
+    ")\nexport const validGauge=q=>stations.has(q)\nexport const cityIndex=" +
+    read("cities.json") +
+    "\nexport {usOrigins,compactAlerts}\n",
+);

@@ -1,0 +1,2729 @@
+(async () => {
+  "use strict";
+  const $ = (s) => document.querySelector(s),
+    all = (s) => [...document.querySelectorAll(s)];
+  const stream = new AbortController();
+  const get = async (u) => {
+    let r = await fetch(u, { signal: stream.signal });
+    if (!r.ok) throw Error(r.status);
+    return r.json();
+  };
+  const esc = (s) =>
+    String(s ?? "").replace(
+      /[<>&"']/g,
+      (k) =>
+        ({
+          "<": "&lt;",
+          ">": "&gt;",
+          "&": "&amp;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[k],
+    );
+  const fold = (s) =>
+    String(s)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
+  const save = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const stored = (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch {
+      return null;
+    }
+  };
+  let en =
+    (stored("geowatch.lang") ||
+      (navigator.languages || [navigator.language])
+        .map((l) => l.slice(0, 2))
+        .find((l) => ["en", "pt"].includes(l)) ||
+      "en") === "en";
+  const t = (p, e) => (en ? e : p),
+    locale = () => t("pt-BR", "en-US"),
+    num = (n) => Number(n).toLocaleString(locale()),
+    mobile = () => matchMedia("(max-width:740px)").matches;
+  const stamp = (time, date = true) =>
+    new Date(time).toLocaleString(locale(), {
+      timeZone: us ? "UTC" : "America/Sao_Paulo",
+      ...(date ? { day: "numeric", month: "short" } : {}),
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }) + (us ? " UTC" : " BRT");
+  const svg = {
+    fire: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1C13.2 7 6.7 8.6 8.7 13 6 12 5.9 9.9 6 8.7 1.6 13 2.4 22.5 12 22.5 20.2 22.5 24 13.2 16.9 7.1 17.1 9 16.3 10.1 15.9 10.5 16.8 6.3 14.4 2.2 12 1ZM12 12c.5 2.7-3.1 3.8-3.1 6.1 0 3.3 6.2 3.3 6.2-.3 0-1.6-1.8-4.1-3.1-5.8Z"/>',
+    river:
+      '<path d="M2 6q2.5 2.8 5 0t5 0 5 0 5 0M2 12q2.5 2.8 5 0t5 0 5 0 5 0M2 18q2.5 2.8 5 0t5 0 5 0 5 0" stroke-width="2.5"/>',
+    power: '<path fill="currentColor" d="M14 2 4.5 13h6L9 22 20 9.6h-7z"/>',
+    alert:
+      '<path d="M5 18V11a7 7 0 1 1 14 0v7M3 19h18M12 8.5v4M12 15.5h.02M2 6l1-1M21 5l1 1"/>',
+    search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+    globe:
+      '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    close: '<path d="m6 6 12 12M6 18 18 6"/>',
+    bell: '<path d="M18 9a6 6 0 1 0-12 0C6 16 3 16 3 18h18c0-2-3-2-3-9ZM10 21q2 2 4 0"/>',
+    layers: '<path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+    locate:
+      '<path d="M12 1v3m0 16v3M1 12h3m16 0h3"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
+    fit: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    minus: '<path d="M5 12h14"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
+    refresh:
+      '<path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/>',
+    check: '<path d="m4 12 5 5L20 6"/>',
+    pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  };
+  const icon = (k, s = 20) =>
+    '<svg aria-hidden="true" width="' +
+    s +
+    '" height="' +
+    s +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    svg[k] +
+    "</svg>";
+  const countryName = (c) =>
+    c === "US" ? t("Estados Unidos", "United States") : t("Brasil", "Brazil");
+  const flag = (c) =>
+    '<span aria-hidden="true">' + (c === "US" ? "🇺🇸" : "🇧🇷") + "</span>";
+  document.documentElement.lang = locale();
+  $("#created").textContent = t("Criado por", "Created by");
+  $("#on").textContent = t("no", "on");
+  const savedCountry =
+    new URLSearchParams(location.search).get("country") ||
+    stored("geowatch.country");
+  let country = ["BR", "US"].includes(savedCountry) ? savedCountry : null;
+  const chooseCountry = (current = null) =>
+    new Promise((resolve) => {
+      const d = $("#dialog");
+      d.innerHTML =
+        '<div class="line head"><h2>' +
+        t("Escolha o país", "Choose a country") +
+        "</h2>" +
+        (current
+          ? '<button id="close" aria-label="' +
+            t("Fechar", "Close") +
+            '">' +
+            icon("close") +
+            "</button>"
+          : "") +
+        "</div>" +
+        ["BR", "US"]
+          .map(
+            (c) =>
+              '<button class="select-country" data-country="' +
+              c +
+              '">' +
+              flag(c) +
+              countryName(c) +
+              (c === current ? icon("check") : icon("chev", 16)) +
+              "</button>",
+          )
+          .join("");
+      d.oncancel = current ? null : (e) => e.preventDefault();
+      if (current) $("#close").onclick = () => d.close();
+      all("[data-country]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            const next = b.dataset.country;
+            save("geowatch.country", next);
+            d.oncancel = null;
+            d.close();
+            resolve(next);
+          }),
+      );
+      d.showModal();
+    });
+  if (!country) {
+    let timer;
+    try {
+      const hint = await Promise.race([
+        get("/api/country"),
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), 3000);
+        }),
+      ]);
+      country = hint?.country === "US" ? "US" : "BR";
+    } catch {
+      country = "BR";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const us = country === "US";
+  document.body.classList.toggle("us", us);
+  document.body.classList.remove("pending");
+  $("#country").onclick = async () => {
+    const next = await chooseCountry(country);
+    if (next === country) return;
+    stream.abort();
+    if (stored("geowatch.country") === next)
+      location.replace(location.pathname);
+    else location.replace("?country=" + next);
+  };
+  const types = us
+      ? ["fire", "river", "tornado", "alert", "power"]
+      : ["fire", "river", "power", "alert"],
+    feeds = us
+      ? ["fire", "river", "power", "alert"]
+      : ["fire", "river", "sp", "ce", "rj", "copel", "cpfl", "alert"],
+    power = us ? ["power"] : feeds.slice(2, 7);
+  const title = (k) =>
+    ({
+      fire: t("Queimadas", "Wildfires"),
+      river: t("Nível dos rios", "River levels"),
+      power: t("Falta de energia", "Power outages"),
+      tornado: t("Tornados", "Tornadoes"),
+      alert: t("Alertas públicos", "Public alerts"),
+      city: t("Município", "Municipality"),
+    })[k];
+  const sub = (k) =>
+    us
+      ? {
+          fire: t("Incêndios · NIFC", "Incidents · NIFC"),
+          river: t("Estações da NOAA", "River gauges · NOAA"),
+          tornado: t("Vigilância e alertas", "Watches & warnings"),
+          power: t("Por condado · parcial", "County reports · partial"),
+          alert: "National Weather Service",
+        }[k]
+      : {
+          fire: t("Focos de calor · 24 h", "Hotspots · 24h"),
+          river: t("Estações do SGB", "River gauges · SGB"),
+          power: t("8 distribuidoras", "8 utilities"),
+          alert: "Defesa Civil",
+        }[k];
+  const uf = {
+    11: "RO",
+    12: "AC",
+    13: "AM",
+    14: "RR",
+    15: "PA",
+    16: "AP",
+    17: "TO",
+    21: "MA",
+    22: "PI",
+    23: "CE",
+    24: "RN",
+    25: "PB",
+    26: "PE",
+    27: "AL",
+    28: "SE",
+    29: "BA",
+    31: "MG",
+    32: "ES",
+    33: "RJ",
+    35: "SP",
+    41: "PR",
+    42: "SC",
+    43: "RS",
+    50: "MS",
+    51: "MT",
+    52: "GO",
+    53: "DF",
+  };
+  const state = (id) => uf[String(id).slice(0, 2)],
+    badge = (k, art = k) =>
+      '<span class="badge ' +
+      k +
+      '">' +
+      (k === "city" ? icon("pin", 21) : sculpture(art)) +
+      "</span>";
+  let data = {},
+    cities = us ? [] : {},
+    directory = [],
+    items = [],
+    selected = null,
+    loading = false,
+    checked = 0,
+    mode = "sat",
+    labels = true,
+    enabled = new Set(types),
+    reportData = {},
+    focus = null;
+  const map = L.map("map", {
+    zoomControl: false,
+    attributionControl: false,
+    zoomSnap: 0.01,
+    zoomDelta: 1,
+    minZoom: 3,
+    maxZoom: 17,
+    worldCopyJump: true,
+    preferCanvas: true,
+    zoomAnimation: false,
+    fadeAnimation: true,
+  });
+  let region = "";
+  function fit(next = "") {
+    region = next;
+    map.fitBounds(
+      us
+        ? region === "AK"
+          ? [
+              [51, -169],
+              [71.5, -130],
+            ]
+          : region === "HI"
+            ? [
+                [18.8, -160],
+                [22.4, -154.7],
+              ]
+            : [
+                [24.4, -125],
+                [49.5, -66.8],
+              ]
+        : [
+            [-33.8, -73.99],
+            [5.3, -34.75],
+          ],
+      {
+        paddingTopLeft: mobile() ? [14, 55] : [47, 52],
+        paddingBottomRight: mobile() ? [14, 45] : [47, 45],
+        animate: false,
+      },
+    );
+  }
+  fit();
+  let tiles = null;
+  function imagery() {
+    if (tiles) tiles.remove();
+    tiles =
+      mode === "sat"
+        ? window.geowatchSatellite()
+        : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 18,
+            keepBuffer: 2,
+            className: mode,
+          });
+    tiles.addTo(map);
+    $("#map").className =
+      $("#map").className.replace(/ plain/g, "") +
+      (mode === "sat" ? "" : " plain");
+    $("#credit").innerHTML =
+      mode === "sat"
+        ? '<a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri · Earthstar Geographics · Vantor · GIS User Community</a>'
+        : '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
+  }
+  imagery();
+  const overlay = L.layerGroup().addTo(map),
+    markers = L.layerGroup().addTo(map);
+  let bounds, states;
+  function borders() {
+    overlay.clearLayers();
+    if (!bounds) return;
+    let sat = mode === "sat",
+      edges = bounds.features[0].geometry.coordinates.map((p) =>
+        p[0].map(([x, y]) => [y, x]),
+      );
+    if (sat)
+      L.polygon(
+        [
+          [
+            [-85, -180],
+            [85, -180],
+            [85, 180],
+            [-85, 180],
+          ],
+          ...edges,
+        ],
+        {
+          stroke: false,
+          interactive: false,
+          fillColor: "#061729",
+          fillOpacity: 0.36,
+          smoothFactor: 0.3,
+        },
+      ).addTo(overlay);
+    L.geoJSON(states, {
+      interactive: false,
+      style: {
+        fill: false,
+        color: sat ? "#fff" : "#435063",
+        weight: 0.85,
+        opacity: sat ? 0.4 : 0.5,
+        dashArray: "3 3",
+      },
+    }).addTo(overlay);
+    L.geoJSON(bounds, {
+      interactive: false,
+      style: {
+        fill: false,
+        color: sat ? "#ffffec" : "#55607a",
+        opacity: 0.87,
+        weight: 1.55,
+        smoothFactor: 0.3,
+      },
+    }).addTo(overlay);
+  }
+  const nice = (s) =>
+    s === s.toUpperCase()
+      ? s
+          .toLowerCase()
+          .replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+          .replace(/ D(a|e|o|os|as) /g, (x) => x.toLowerCase())
+      : s;
+  const cityName = (id) =>
+    us ? cities[id]?.[0] : cities[id]?.[0] + ", " + state(id);
+  const eventName = (s) =>
+    !en && /^Tornado /.test(s)
+      ? {
+          "Tornado Watch": "Vigilância de tornado",
+          "Tornado Warning": "Alerta de tornado",
+          "Tornado Emergency": "Emergência de tornado",
+        }[s] || s
+      : en
+        ? {
+            "CHUVAS INTENSAS": "Heavy rain",
+            GRANIZO: "Hail",
+            VENDAVAL: "High winds",
+            "BAIXA UMIDADE DO AR": "Low humidity",
+            "ONDA DE CALOR": "Heat wave",
+            INUNDAÇÕES: "Flooding",
+            ALAGAMENTOS: "Urban flooding",
+            ENXURRADAS: "Flash floods",
+            DESLIZAMENTOS: "Landslides",
+            TEMPESTADE: "Storm",
+            "INCÊNDIO FLORESTAL": "Wildfire",
+          }[s] || nice(s)
+        : nice(s);
+  const status = (a) =>
+    us
+      ? [
+          t("Estação fluviométrica", "River gauge"),
+          "",
+          t("Cota de atenção", "Action stage"),
+          "",
+          t("Inundação leve", "Minor flooding"),
+          t("Inundação moderada", "Moderate flooding"),
+          t("Inundação grave", "Major flooding"),
+        ][a.rank] +
+        " · " +
+        num(a.stage) +
+        " ft"
+      : a.rank >= 4
+        ? t("Cota de inundação", "Flood stage")
+        : a.rank >= 2
+          ? t("Cota de alerta", "Alert stage")
+          : t("Estação fluviométrica", "River gauge");
+  const summary = (a) =>
+    us && a.k === "fire"
+      ? a.acres != null
+        ? num(a.acres) + " acres"
+        : t("Incêndio florestal", "Wildfire")
+      : a.k === "fire"
+        ? num(a.n) +
+          t(
+            a.n === 1 ? " detecção" : " detecções",
+            a.n === 1 ? " detection" : " detections",
+          ) +
+          t(" em 24 h", " in 24h")
+        : a.k === "power"
+          ? num(a.n) +
+            t(" sem energia", a.n === 1 ? " customer out" : " customers out")
+          : a.k === "river"
+            ? status(a)
+            : a.paths
+              ? eventName(a.event)
+              : title("city");
+  function normalize() {
+    let out = [];
+    for (const key of feeds) {
+      let d = data[key];
+      if (!d?.rows) continue;
+      let k = power.includes(key) ? "power" : key;
+      for (let r of d.rows) {
+        if (k === "alert" && (!r.paths?.length || r.end <= Date.now()))
+          continue;
+        let a = { ...r, k, key, at: d.at, uid: key + (r.q || r.id) };
+        if (us) {
+          if (r.tornado) a.k = "tornado";
+          a.score = r.tornado
+            ? r.event === "Tornado Watch"
+              ? 114
+              : 130
+            : k === "power"
+              ? Math.log10(1 + a.n) * 15
+              : k === "river"
+                ? a.rank
+                  ? 100 + a.rank
+                  : 14
+                : k === "alert"
+                  ? 62
+                  : 39 + Math.log10(1 + (a.acres || 0)) * 10;
+          out.push(a);
+          continue;
+        }
+        if (k === "power" || k === "fire") {
+          if (!cities[r.id]) continue;
+          a.name = cityName(r.id);
+          if (k === "power") {
+            a.lat = cities[r.id][1];
+            a.lng = cities[r.id][2];
+          }
+        } else if (k === "river") a.name = nice(a.name.replace(/ - \d+$/, ""));
+        else a.name = a.name.split(",")[0].replace("/", ", ");
+        a.score =
+          k === "river"
+            ? a.rank
+              ? 100 + a.rank
+              : /Manaus|Marabá|Santarém|Boa Vista/i.test(a.name)
+                ? 51
+                : 31
+            : k === "alert"
+              ? 75
+              : k === "power"
+                ? Math.log10(1 + a.n) * 15
+                : Math.log10(1 + a.n) * 18;
+        out.push(a);
+      }
+    }
+    items = out.sort((a, b) => b.score - a.score);
+    if (selected && selected.k !== "city") {
+      const next = items.find((a) => a.uid === selected.uid);
+      if (!next) selected = null;
+      else if (
+        selected.single &&
+        next.points?.some(
+          ([lat, lng, time]) =>
+            lat === selected.lat && lng === selected.lng && time === selected.t,
+        )
+      )
+        selected = {
+          ...next,
+          single: true,
+          lat: selected.lat,
+          lng: selected.lng,
+          t: selected.t,
+          sat: selected.sat,
+        };
+      else if (
+        selected.incident &&
+        next.incidents?.some(
+          ([lat, lng]) => lat === selected.lat && lng === selected.lng,
+        )
+      )
+        selected = {
+          ...next,
+          lat: selected.lat,
+          lng: selected.lng,
+          incident: selected.incident,
+        };
+      else selected = next;
+    }
+  }
+  function inAlert(a, lat, lng) {
+    return a.paths.some((path) => {
+      let inside = false;
+      for (let i = 0, j = path.length - 1; i < path.length; j = i++) {
+        let [y, x] = path[i],
+          [v, u] = path[j];
+        if (y > lat !== v > lat && lng < ((u - x) * (lat - y)) / (v - y) + x)
+          inside = !inside;
+      }
+      return inside;
+    });
+  }
+  function overlap(a) {
+    if (!a.paths) return "";
+    let marks = items.filter(
+      (x) => !x.paths && shown(x) && !late(x.key) && inAlert(a, x.lat, x.lng),
+    );
+    let total = 0;
+    if (enabled.has("fire") && !late("fire") && data.fire?.rows) {
+      for (let f of data.fire.rows)
+        for (let [lat, lng] of f.points || [])
+          if (inAlert(a, lat, lng)) total++;
+    }
+    let rows = marks.filter((x) => us || x.k !== "fire").slice(0, 4);
+    if (!rows.length && !total) return "";
+    return (
+      '<h2 class="near">' +
+      t("Na área do alerta", "Inside the warning area") +
+      "</h2>" +
+      (total
+        ? "<p>" +
+          num(total) +
+          t(" detecções de calor em 24 h", " heat detections in 24h") +
+          "</p>"
+        : "") +
+      rows.map((x) => row(x)).join("") +
+      "<p>" +
+      (us
+        ? t(
+            "A proximidade não indica a causa.",
+            "Proximity does not establish a cause.",
+          )
+        : t(
+            "A localização das sedes municipais e estações indica proximidade. A causa de cada ocorrência pode ser diferente.",
+            "Locations refer to municipal centers and gauges. Overlapping events may have different causes.",
+          )) +
+      "</p>"
+    );
+  }
+  const shown = (a) => enabled.has(a.k) && (a.k !== "power" || a.n > 0);
+  const artFor = (a) => (a.k === "river" && a.rank >= 2 ? "wave" : a.k);
+  function sculpture(kind, phase = 0) {
+    return (
+      '<span class="sculpt ' +
+      kind +
+      '-art" aria-hidden="true" style="--phase:-' +
+      phase +
+      'ms"></span>'
+    );
+  }
+  function decodeLine(s, scale = 1e5) {
+    let i = 0,
+      x = 0,
+      y = 0,
+      coords = [];
+    function read() {
+      let r = 0,
+        n = 0,
+        b;
+      do {
+        b = s.charCodeAt(i++) - 63;
+        r |= (b & 31) << n;
+        n += 5;
+      } while (b >= 32);
+      return r & 1 ? ~(r >> 1) : r >> 1;
+    }
+    while (i < s.length) {
+      x += read();
+      y += read();
+      coords.push([x / scale, y / scale]);
+    }
+    return coords;
+  }
+  const geometry = {},
+    geoPending = new Set(),
+    ink = L.svg({ padding: 0.45 });
+  let gaugeDelay,
+    reportPending = new Set();
+  function needGeo(key) {
+    if (geometry[key] || geoPending.has(key)) return;
+    geoPending.add(key);
+    get("/" + key + ".json")
+      .then((db) => {
+        geometry[key] = db;
+        draw();
+        if (!us && selected?.k === "river" && key !== "municipal") detail();
+      })
+      .catch(() => {
+        setTimeout(() => geoPending.delete(key), 30000);
+      });
+  }
+  function matchRiver(a) {
+    const d = reportData[a.q],
+      r = d?.rows;
+    if (
+      !r?.desc ||
+      d.backup ||
+      late("river") ||
+      !r.t ||
+      Math.abs(Date.now() - r.t) > 14400000
+    )
+      return;
+    const name = (s) =>
+      " " +
+      fold(s)
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim() +
+      " ";
+    const desc = name(r.desc.split(" - ")[0]);
+    const hits = geometry.reaches?.[a.q]?.filter(([n]) =>
+      desc.includes(name(n)),
+    );
+    if (!hits?.length || hits.some((h) => h[0] !== hits[0][0])) return;
+    if (a.rank < 2 && !(r.avg7 != null && r.cm > r.avg7)) return;
+    return geometry.channels?.[a.q]?.[0] === hits[0][0]
+      ? geometry.channels[a.q]
+      : hits[0];
+  }
+  function diffLabel(r) {
+    let diff = Math.round((r.cm - r.avg7) * 10) / 10;
+    return (diff > 0 ? "+" : "") + num(diff) + " cm";
+  }
+  function waterInfo(a, r, meter) {
+    let match = matchRiver(a);
+    return (
+      (r.avg7 == null
+        ? "<small>" +
+          t(
+            "Histórico insuficiente para a média de 7 dias.",
+            "Insufficient history for a 7-day mean.",
+          ) +
+          "</small>"
+        : '<p class="comparison">' +
+          diffLabel(r) +
+          t(" em relação à média de 7 dias", " vs. 7-day mean") +
+          " · " +
+          meter(r.avg7) +
+          "</p>") +
+      (match
+        ? '<p class="explain">' +
+          esc(match[0]) +
+          t(
+            " · Trecho de referência ao redor da estação. O nível é medido só na estação.",
+            " · The highlight follows the river near the gauge. The reading applies only at the gauge.",
+          ) +
+          "</p>"
+        : "")
+    );
+  }
+  function powerInfo(a) {
+    let html = "";
+    const pct = (n, total) =>
+      ((100 * n) / total).toLocaleString(locale(), {
+        maximumSignificantDigits: 3,
+      }) + "%";
+    if (a.total > 0) {
+      const peers = data[a.key].rows.filter(
+        (x) => x.company === a.company && x.total > 0,
+      );
+      html +=
+        '<p class="comparison power">' +
+        pct(a.n, a.total) +
+        t(" sem luz", " without power") +
+        (peers.length > 1
+          ? " · " +
+            pct(
+              peers.reduce((s, x) => s + Number(x.n), 0),
+              peers.reduce((s, x) => s + Number(x.total), 0),
+            ) +
+            " " +
+            t("na distribuidora agora", "across reporting towns now")
+          : "") +
+        "</p>";
+    }
+    if (a.districts?.length)
+      html +=
+        '<h2 class="near">' +
+        t("Bairros mais afetados", "Most affected neighborhoods") +
+        "</h2>" +
+        a.districts
+          .map(
+            ([n, count]) =>
+              '<p class="line">' +
+              esc(nice(n)) +
+              "<b>" +
+              num(count) +
+              "</b></p>",
+          )
+          .join("");
+    if (a.incidents?.length)
+      html +=
+        "<p>" +
+        t(
+          "Raios menores indicam ocorrências localizadas pela Copel.",
+          "Smaller bolts mark incidents located by Copel.",
+        ) +
+        "</p>";
+    return html;
+  }
+  function geography(z, extent) {
+    $("#hydroCredit")?.remove();
+    clearTimeout(gaugeDelay);
+    if (z >= 8 && enabled.has("power")) {
+      const nearby = extent.pad(0.45);
+      let towns = items.filter(
+        (a) =>
+          a.k === "power" &&
+          a.n > 0 &&
+          !late(a.key) &&
+          (nearby.contains([a.lat, a.lng]) ||
+            selected?.id == a.id ||
+            (z >= 10 && map.distance([a.lat, a.lng], map.getCenter()) < 90000)),
+      );
+      if (towns.length) needGeo(us ? "uscounties" : "municipal");
+      let painted = new Set();
+      for (const a of towns) {
+        const polygons = us
+          ? geometry.uscounties?.[a.county]?.map((s) => [s])
+          : geometry.municipal?.[a.id];
+        if (!polygons || painted.has(a.id)) continue;
+        painted.add(a.id);
+        const active = selected?.k === "power" && selected?.id == a.id,
+          intensity =
+            a.total > 0 ? Math.min(1, Math.sqrt(a.n / a.total) * 4) : 0.25;
+        const shape = polygons.map((poly) =>
+          poly.map((s) => decodeLine(s, us ? 10000 : 100000)),
+        );
+        const opts = { interactive: false, smoothFactor: 0.6, renderer: ink };
+        L.polygon(shape, {
+          ...opts,
+          color: active ? "#fff39c" : "#ffc547",
+          opacity: active ? 0.98 : 0.78,
+          weight: active ? 3 : 1.35,
+          fillColor: "#ffb500",
+          fillOpacity: (active ? 0.12 : 0.035) + 0.18 * intensity,
+          className: active ? "grid-edge" : "",
+        }).addTo(markers);
+        if (active)
+          L.polygon(shape, {
+            ...opts,
+            fill: false,
+            color: "#fff",
+            weight: 2.5,
+            dashArray: "6 46",
+            className: "current",
+          }).addTo(markers);
+      }
+    }
+    if (us || z < 8 || !enabled.has("river")) return;
+    const center = map.getCenter();
+    const gauges = items
+      .filter(
+        (a) =>
+          a.k === "river" &&
+          (extent.contains([a.lat, a.lng]) ||
+            map.distance([a.lat, a.lng], center) < 9000 ||
+            selected?.uid === a.uid),
+      )
+      .sort(
+        (a, b) =>
+          b.rank - a.rank ||
+          map.distance([a.lat, a.lng], center) -
+            map.distance([b.lat, b.lng], center),
+      );
+    if (!gauges.length) return;
+    needGeo("reaches");
+    needGeo("channels");
+    const requests = gauges
+      .slice(0, 6)
+      .filter((a) => !reportData[a.q] && !reportPending.has(a.q));
+    if (requests.length)
+      gaugeDelay = setTimeout(() => requests.forEach(loadReport), 340);
+    for (const a of gauges) {
+      const match = matchRiver(a);
+      if (!match) continue;
+      if (
+        mode === "sat" &&
+        match === geometry.channels?.[a.q] &&
+        !$("#hydroCredit")
+      )
+        $("#credit").insertAdjacentHTML(
+          "beforeend",
+          '<a id="hydroCredit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright"> © OpenStreetMap contributors</a>',
+        );
+      const path = decodeLine(match[3]),
+        width = Math.min(13, Math.max(4, (z - 8) * 1.8));
+      const line = (opts) =>
+        L.polyline(path, {
+          renderer: ink,
+          interactive: false,
+          smoothFactor: 0.5,
+          ...opts,
+        }).addTo(markers);
+      line({ weight: width + 5, color: "#042956", opacity: 0.68 });
+      line({
+        weight: width + 2,
+        color: a.rank >= 2 ? "#007e99" : "#00868b",
+        opacity: 0.98,
+        className: "water-edge",
+      });
+      line({ weight: width * 0.6, color: "#3ed4d6", opacity: 0.95 });
+      line({
+        weight: width * 0.36,
+        dashArray: "13 21",
+        color: "#ffffff",
+        className: "ripples",
+      });
+    }
+  }
+
+  const chartPlaces = [
+    ["Manaus", -3.1, -60],
+    ["Belém", -1.46, -48.5],
+    ["Fortaleza", -3.73, -38.5],
+    ["Recife", -8.05, -34.9],
+    ["Salvador", -12.98, -38.5],
+    ["Brasília", -15.78, -47.93],
+    ["São Paulo", -23.55, -46.63],
+    ["Rio de Janeiro", -22.9, -43.17],
+    ["Porto Alegre", -30, -51.23],
+    ["Cuiabá", -15.6, -56.1],
+    ["Belo Horizonte", -19.92, -43.95],
+    ["Curitiba", -25.42, -49.27],
+    ["Rio Branco", -9.97, -67.8],
+    ["Boa Vista", 2.82, -60.68],
+    ["Goiânia", -16.68, -49.25],
+    ["Palmas", -10.18, -48.33],
+  ];
+  // Pick a real record for each distinct icon before ordinary decluttering.
+  function reserveIcons(
+    candidates,
+    selected,
+    artFor,
+    project,
+    size,
+    spec,
+    gap,
+    us,
+  ) {
+    const groups = new Map(),
+      placed = new Map(),
+      occupied = [];
+    for (const a of candidates) {
+      const k = artFor(a);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(a);
+    }
+    const allowed = (x, y, r) =>
+      x >= r * 0.55 &&
+      x <= size.x - r * 0.55 &&
+      y >= r * 0.78 &&
+      y <= size.y - 30 - r * 0.38 &&
+      !(x > size.x - 162 - r / 2 && y < 75 + r * 0.65) &&
+      !(x > size.x - 70 - r / 2 && y > size.y - 230 - r * 0.42) &&
+      !(us && x > size.x - 162 - r / 2 && y > size.y - 91 - r * 0.4) &&
+      !(x < 120 + r / 2 && y > size.y - 55 - r * 0.4);
+    const open = (p, d) =>
+      occupied.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= d + q.extra);
+    const priority = [...groups.values()].sort(
+      (a, b) =>
+        Number(b.includes(selected)) - Number(a.includes(selected)) ||
+        a.length - b.length,
+    );
+    for (const group of priority) {
+      const sel = group.includes(selected),
+        dim = sel ? spec + 24 : spec;
+      const list = sel ? [selected] : group;
+      let target;
+      for (const d of [gap, spec + 4]) {
+        const a = list.find((a) => {
+          const p = project(a);
+          return allowed(p.x, p.y, dim) && open(p, d);
+        });
+        if (a) {
+          target = { a, ...project(a) };
+          break;
+        }
+      }
+      if (!target) {
+        // A shared position or an edge under the controls. Keep the true anchor and offset just the artwork.
+        const a = list[0],
+          p = project(a);
+        let best = Infinity;
+        for (const stride of [spec + 4, spec * 0.88, spec * 0.6]) {
+          for (let y = Math.ceil(dim * 0.78); y < size.y; y += 8)
+            for (let x = Math.ceil(dim * 0.55); x < size.x; x += 8) {
+              const dist = (x - p.x) ** 2 + (y - p.y) ** 2;
+              if (dist < best && allowed(x, y, dim) && open({ x, y }, stride)) {
+                best = dist;
+                target = { a, x, y };
+              }
+            }
+          if (target) break;
+        }
+      }
+      if (!target) continue;
+      placed.set(target.a, target);
+      occupied.push({ ...target, extra: sel ? 14 : 0 });
+      if (sel && ["river", "power"].includes(target.a.k))
+        for (const dx of [-50, 0, 50])
+          occupied.push({ x: target.x + dx, y: target.y + 32, extra: 1 });
+    }
+    return placed;
+  }
+  const warningColor = (a) =>
+    a.k === "tornado"
+      ? a.event === "Tornado Watch"
+        ? "#ff9b27"
+        : "#ff414b"
+      : "#b189ff";
+  function warningArea(a, paths) {
+    L.polygon(
+      paths.map((ring) => [ring]),
+      {
+        color: warningColor(a),
+        weight: a.k === "tornado" ? 2.8 : 2,
+        fillOpacity: 0.17,
+        interactive: false,
+        dashArray: a.event === "Tornado Watch" ? "8 5" : null,
+      },
+    ).addTo(markers);
+  }
+  function areaAnchor(a, extent) {
+    // An alert may cover the viewport even when its label is outside.
+    const center = extent.getCenter();
+    const matching = a.paths.filter((ring, i) =>
+      extent.intersects(a.pathBounds[i]),
+    );
+    if (!matching.length) return;
+    if (inAlert({ paths: matching }, center.lat, center.lng)) return center;
+    const bounds = L.bounds([0, 0], map.getSize());
+    for (const path of matching) {
+      const clipped = L.PolyUtil.clipPolygon(
+        path.map((p) => map.latLngToContainerPoint(p)),
+        bounds,
+      );
+      if (clipped.length < 3) continue;
+      const mid = L.bounds(clipped).getCenter(),
+        pos = map.containerPointToLatLng(mid);
+      if (inAlert({ paths: [path] }, pos.lat, pos.lng)) return pos;
+      return map.containerPointToLatLng(clipped[0]);
+    }
+  }
+
+  function draw() {
+    markers.clearLayers();
+    let z = map.getZoom(),
+      size = map.getSize(),
+      used = [],
+      dots = [],
+      small = mobile(),
+      spec = small ? 39 : 48,
+      gap =
+        z > 7 ? 52 : Math.max(small ? 59 : 74, Math.min(110, size.y * 0.122));
+    const extent = map.getBounds();
+    const south = extent.getSouth(),
+      north = extent.getNorth(),
+      west = extent.getWest(),
+      east = extent.getEast();
+    const inView = (lat, lng) =>
+      lat >= south && lat <= north && lng >= west && lng <= east;
+    const point = (lat, lng) => map.latLngToContainerPoint([lat, lng]);
+    const inside = (p) =>
+      p.x > 1 && p.y > 1 && p.x < size.x - 1 && p.y < size.y - 1;
+    const marker = (lat, lng, html, cl, s = 0, interactive = false) =>
+      L.marker([lat, lng], {
+        icon: L.divIcon({ className: cl, iconSize: [s, s], html }),
+        interactive,
+        keyboard: interactive,
+        riseOnHover: true,
+      }).addTo(markers);
+    const dot = (a, p, exact = false) => {
+      if (
+        (us && p.x > size.x - 162 && p.y > size.y - 93) ||
+        (p.x > size.x - 55 && p.y > size.y - 230) ||
+        p.y > size.y - 18 ||
+        (p.x > size.x - 155 && p.y < 75) ||
+        used.some((v) => v.distanceTo(p) < spec * 1.04) ||
+        dots.some((v) => v.distanceTo(p) < (z > 7 ? 15 : small ? 31 : 43))
+      )
+        return;
+      dots.push(p);
+      const mini =
+        exact && z >= 9 && dots.slice(0, -1).every((v) => v.distanceTo(p) > 30);
+      let m = marker(
+        a.lat,
+        a.lng,
+        mini ? sculpture(a.k, Math.floor(Math.abs(a.lng * 912) % 1400)) : "",
+        (mini ? "scene mini " : "dot ") + a.k,
+        mini ? 32 : z > 7 ? 11 : 8,
+        true,
+      );
+      m.getElement()?.setAttribute("aria-label", a.name + " · " + summary(a));
+      m.on("click", () =>
+        pick(
+          a.areaSource || a,
+          !!a.areaSource ||
+            z <
+              ({ river: 12, power: 10, fire: 10, alert: 8, tornado: 8 }[a.k] ||
+                8),
+        ),
+      ).bindTooltip(esc(a.name + " · " + (exact ? a.sat : summary(a))));
+    };
+    let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
+    geography(z, extent);
+    const fallbacks = [];
+    if (z > 6)
+      for (const a of items.filter((x) => x.paths && shown(x))) {
+        const view = extent.pad(0.25);
+        if (!a.pathBounds)
+          a.pathBounds = a.paths.map((ring) => L.latLngBounds(ring));
+        const paths = a.paths.filter((ring, i) =>
+          view.intersects(a.pathBounds[i]),
+        );
+        if (paths.length) warningArea(a, paths);
+        if (
+          !visible.some((x) => x.k === a.k) &&
+          !fallbacks.some((x) => x.k === a.k)
+        ) {
+          const anchor = areaAnchor(a, extent);
+          if (anchor)
+            fallbacks.push({
+              ...a,
+              lat: anchor.lat,
+              lng: anchor.lng,
+              areaSource: a,
+            });
+        }
+      }
+    // Include individual reports if the group center is outside the viewport.
+    if (!us && z > 7)
+      for (const k of ["fire", "power"]) {
+        if (!enabled.has(k) || visible.some((x) => x.k === k)) continue;
+        for (const a of items) {
+          if (a.k !== k || !shown(a)) continue;
+          const record =
+            k === "fire"
+              ? a.points?.find(([lat, lng]) => inView(lat, lng))
+              : z >= 9 &&
+                !late(a.key) &&
+                a.incidents?.find(([lat, lng]) => inView(lat, lng));
+          if (!record) continue;
+          const [lat, lng, v, src] = record;
+          fallbacks.push(
+            k === "fire"
+              ? { ...a, lat, lng, t: v, sat: src, single: true }
+              : {
+                  ...a,
+                  lat,
+                  lng,
+                  incident:
+                    (src ? nice(src) + " · " : "") + summary({ ...a, n: v }),
+                },
+          );
+          break;
+        }
+      }
+    visible.push(...fallbacks);
+    if (selected && inView(selected.lat, selected.lng))
+      visible = [selected, ...visible.filter((a) => a.uid !== selected.uid)];
+    if (selected?.paths && z <= 6) warningArea(selected, selected.paths);
+    const layout = reserveIcons(
+      visible,
+      selected,
+      artFor,
+      (a) => point(a.lat, a.lng),
+      size,
+      spec,
+      gap,
+      us,
+    );
+    let rest = [];
+    for (let a of [
+      ...layout.keys(),
+      ...visible.filter((x) => !layout.has(x)),
+    ]) {
+      const pin = layout.get(a),
+        actual = point(a.lat, a.lng);
+      let p = pin ? L.point(pin.x, pin.y) : actual,
+        sel = a === selected;
+      if (
+        !pin &&
+        (!inside(p) ||
+          (us && p.x > size.x - 162 && p.y > size.y - 93) ||
+          p.x < spec * 0.45 ||
+          p.x > size.x - spec * 0.45 ||
+          p.y < spec * 0.7 ||
+          p.y > size.y - 38 ||
+          (p.x > size.x - 75 && p.y > size.y - 235) ||
+          (p.x > size.x - 161 && p.y < 86) ||
+          (p.x < 120 && p.y > size.y - 52))
+      )
+        continue;
+      if (
+        !pin &&
+        ((!us && z < 6 && a.k === "fire" && a.n < 14) ||
+          used.some((v) => v.distanceTo(p) < gap) ||
+          (z < 6 && a.score < 7 && a.k !== "river"))
+      ) {
+        rest.push(a);
+        continue;
+      }
+      if (
+        !pin &&
+        a.k === "river" &&
+        !a.rank &&
+        z < 6 &&
+        used.some((v) => v.distanceTo(p) < gap * 1.05)
+      ) {
+        rest.push(a);
+        continue;
+      }
+      const anchor = map.containerPointToLatLng(p);
+      if (pin && p.distanceTo(actual) > 3) {
+        const ends = [[a.lat, a.lng], anchor];
+        for (const [color, weight] of [
+          ["#15202b", 3],
+          ["#fff", 1.45],
+        ])
+          L.polyline(ends, {
+            interactive: false,
+            color,
+            weight,
+            opacity: 0.93,
+          }).addTo(markers);
+        L.circleMarker(ends[0], {
+          interactive: false,
+          color: "#fff",
+          weight: 1.5,
+          fillColor: "#102f49",
+          fillOpacity: 1,
+          radius: 3,
+        }).addTo(markers);
+      }
+      used.push(p);
+      if (sel && z >= 8 && ["power", "river"].includes(a.k))
+        used.push(p.add([0, 31]));
+      const phase = Math.floor(Math.abs(a.lat * 9767) % 1500);
+      const art = artFor(a),
+        dim = a.k === "city" ? 30 : sel ? spec + 24 : spec;
+      const reading = a.k === "river" ? reportData[a.q]?.rows : null;
+      const stat =
+        sel && z >= 8 && !late(a.key)
+          ? us && a.k === "river"
+            ? num(a.stage) + " ft"
+            : reading && matchRiver(a) && reading.avg7 != null
+              ? diffLabel(reading) +
+                t(" vs. média de 7 dias", " vs. 7-day avg.")
+              : a.k === "power" && !a.incident
+                ? num(a.n) + t(" sem luz", " out")
+                : ""
+          : "";
+      const caption = stat
+        ? '<span class="map-value">' + esc(stat) + "</span>"
+        : "";
+      let m = marker(
+        anchor.lat,
+        anchor.lng,
+        a.k === "city" ? icon("pin", 18) : sculpture(art, phase) + caption,
+        (a.k === "city" ? "orb " : "scene ") + a.k + (sel ? " selected" : ""),
+        dim,
+        true,
+      );
+      m.bindTooltip(esc(a.name + " · " + summary(a)), {
+        direction: "top",
+        offset: [0, -dim * 0.7],
+      }).on("click", () =>
+        pick(
+          a.areaSource || a,
+          !!a.areaSource ||
+            z <
+              ({ river: 12, power: 10, fire: 10, alert: 8, tornado: 8 }[a.k] ||
+                8),
+        ),
+      );
+      m.getElement()?.setAttribute("aria-label", a.name + " · " + summary(a));
+    }
+    if (z > 7 && enabled.has("fire"))
+      for (let a of items)
+        if (a.k === "fire" && a.points)
+          for (let [lat, lng, time, sat] of a.points) {
+            if (!inView(lat, lng)) continue;
+            let p = point(lat, lng);
+            if (inside(p))
+              dot({ ...a, lat, lng, sat, t: time, single: true }, p, true);
+          }
+    if (z >= 9 && enabled.has("power"))
+      for (const a of items)
+        if (a.incidents && !late(a.key))
+          for (const [lat, lng, n, area] of a.incidents) {
+            if (!inView(lat, lng)) continue;
+            let p = point(lat, lng);
+            if (
+              !inside(p) ||
+              used.some((v) => v.distanceTo(p) < 40) ||
+              dots.some((v) => v.distanceTo(p) < 23)
+            )
+              continue;
+            dots.push(p);
+            const info =
+              (area ? nice(area) + " · " : "") + summary({ ...a, n });
+            const m = marker(
+              lat,
+              lng,
+              sculpture("power"),
+              "scene power mini",
+              31,
+              true,
+            );
+            m.getElement()?.setAttribute("aria-label", info);
+            m.bindTooltip(esc(info)).on("click", () =>
+              pick({ ...a, lat, lng, incident: info }, false),
+            );
+          }
+    for (let a of rest) dot(a, point(a.lat, a.lng));
+    if (labels && mode === "sat") {
+      let placed = [];
+      const label = (txt, lat, lng, country = false) => {
+        let p = point(lat, lng);
+        if (!inside(p) || p.y > size.y - 32 || (p.y > size.y - 68 && p.x < 126))
+          return;
+        let w = txt.length * (country ? 5.4 : 3.9) + 6,
+          h = 11;
+        if (
+          (us && p.x > size.x - w - 162 && p.y > size.y - 93) ||
+          p.x < w ||
+          p.x > size.x - w ||
+          p.y < h ||
+          p.y > size.y - h ||
+          (p.x > size.x - w - 64 && p.y > size.y - 245) ||
+          (p.x > size.x - w - 165 && p.y < 80)
+        )
+          return;
+        for (let dy of country ? [0] : [0, 38, -46, 65, -68]) {
+          let y = p.y + dy;
+          if (
+            y < h ||
+            y > size.y - h ||
+            dots.some((v) => Math.abs(v.x - p.x) < w && Math.abs(v.y - y) < 11)
+          )
+            continue;
+          if (
+            used.some(
+              (v) =>
+                Math.abs(v.x - p.x) < w + spec * 0.68 &&
+                y > v.y - spec - 14 &&
+                y < v.y + spec * 0.42 + 10,
+            ) ||
+            placed.some(
+              (v) => Math.abs(v.x - p.x) < w + v.w && Math.abs(v.y - y) < 22,
+            )
+          )
+            continue;
+          placed.push({ x: p.x, y, w });
+          marker(
+            map.containerPointToLatLng([p.x, y]).lat,
+            lng,
+            "<span>" + esc(txt) + "</span>",
+            country ? "country" : "town",
+          );
+          break;
+        }
+      };
+      let places = us
+        ? z >= 8
+          ? cities
+          : cities.filter((c) => c[3])
+        : z < 6
+          ? chartPlaces
+          : Object.values(cities).filter((c) => c[3] || z >= 8);
+      if (z < 6 && us)
+        label(t("ESTADOS UNIDOS", "UNITED STATES"), 40, -103, true);
+      if (z < 6 && !us)
+        [
+          [t("BRASIL", "BRAZIL"), -11.3, -52.8],
+          [t("BOLÍVIA", "BOLIVIA"), -16.6, -65],
+          [t("PERU", "PERU"), -9.4, -76],
+          [t("ARGENTINA", "ARGENTINA"), -31.5, -63],
+          [t("COLÔMBIA", "COLOMBIA"), 3.5, -73.7],
+          [t("PARAGUAI", "PARAGUAY"), -23.5, -59.2],
+          [t("URUGUAI", "URUGUAY"), -32.6, -56],
+        ].forEach((a) => label(...a, true));
+      for (const a of places) if (inView(a[1], a[2])) label(a[0], a[1], a[2]);
+    }
+    let km =
+      map.distance(
+        map.containerPointToLatLng([0, size.y / 2]),
+        map.containerPointToLatLng([96, size.y / 2]),
+      ) / 1000;
+    let step =
+      [1000, 500, 300, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05].find(
+        (n) => n <= km,
+      ) || 0.025;
+    $("#scale").innerHTML =
+      (step >= 1 ? step + " km" : Math.round(step * 1000) + " m") +
+      '<i style="width:' +
+      (96 * step) / km +
+      'px"></i>';
+  }
+  map.on("moveend", draw);
+  const ext = (url, txt) =>
+    '<a target="_blank" rel="noopener noreferrer" href="' +
+    esc(url) +
+    '">' +
+    esc(txt) +
+    "</a>";
+  const massUrl = "https://massoutage.com/";
+  const gaPower = "https://outagemap.georgiapower.com/";
+  const emc = "https://georgiaemc.com/page/outages";
+  const gaLinks = () =>
+    ext(gaPower, "Georgia Power") + " · " + ext(emc, "Georgia EMC");
+  function georgiaReport() {
+    const r = data.power?.companies?.find(([name]) =>
+      /^Georgia Power( Co(mpan(y)?)?\.?)?( \(Southern Co\))?$/i.test(name),
+    );
+    return r
+      ? "<p>" +
+          ext(gaPower, "Georgia Power") +
+          " · " +
+          num(r[1]) +
+          t(
+            " sem luz em toda a área da empresa",
+            " out across the service area",
+          ) +
+          "<br><small>" +
+          ext(pomUrl, "Power Out Map") +
+          " · " +
+          stamp(r[2]) +
+          "</small></p>"
+      : "";
+  }
+  const pomUrl = "https://poweroutmap.com/";
+  const powerCredit = () =>
+    ext(pomUrl, "Power Out Map") + " · " + ext(massUrl, "MassOutage");
+  function usPowerInfo(a) {
+    const other = a.source === "pom" && a.providers.length;
+    return (
+      "<p>" +
+      t("Estimativa parcial do condado.", "Partial county estimate.") +
+      " " +
+      (a.source === "pom"
+        ? ext(pomUrl, "Power Out Map")
+        : ext(massUrl, "MassOutage")) +
+      "</p>" +
+      (other
+        ? "<small>" +
+          ext(massUrl, "MassOutage") +
+          " · " +
+          stamp(a.otherTime) +
+          "<br>" +
+          t(
+            "Relatos independentes. Não some os totais.",
+            "Independent reports. Do not add these to the estimate.",
+          ) +
+          "</small>"
+        : "") +
+      a.providers
+        .map(
+          ([, name, n]) =>
+            '<p class="line">' + esc(name) + "<b>" + num(n) + "</b></p>",
+        )
+        .join("") +
+      (a.county.startsWith("GA")
+        ? "<p>" + gaLinks() + "</p>" + georgiaReport()
+        : "") +
+      "<small>" +
+      t(
+        "O contorno indica o condado. Confirme com a distribuidora.",
+        "The outline marks the county. Confirm outage details with the utility.",
+      ) +
+      "</small>" +
+      (data.power?.delayed
+        ? "<p>" +
+          esc(
+            data.power.notice || t("Dados em atraso.", "Delayed reporting."),
+          ) +
+          "</p>"
+        : "")
+    );
+  }
+  async function usAlerts(feed) {
+    const missing = feed.rows.filter((a) => a.counties);
+    if (!missing.length) return feed;
+    try {
+      const countyDB = (geometry.uscounties ??= await get("/uscounties.json"));
+      for (const a of missing) {
+        const paths = [];
+        for (const code of a.counties) {
+          if (!countyDB[code]) {
+            feed.partial = true;
+            continue;
+          }
+          for (const s of countyDB[code]) paths.push(decodeLine(s, 10000));
+        }
+        if (!paths.length) continue;
+        a.paths = paths;
+        const ring = paths.reduce((a, b) => (a.length > b.length ? a : b));
+        const p = L.latLngBounds(ring).getCenter();
+        a.lat = p.lat;
+        a.lng = p.lng;
+      }
+    } catch {
+      feed.partial = true;
+    }
+    return feed;
+  }
+  function noticeInfo(a) {
+    const note = a.counties
+      ? t(
+          "Área aproximada dos condados citados no aviso.",
+          "Generalized boundaries of counties named in the notice.",
+        )
+      : a.k === "tornado"
+        ? t(
+            "Área do aviso do NWS. A trajetória não é determinada pelo marcador.",
+            "NWS alert area. The marker does not track a tornado’s path.",
+          )
+        : "";
+    return (
+      (note ? "<p>" + note + "</p>" : "") +
+      "<p>" +
+      esc(a.text) +
+      "</p><b>" +
+      t("Válido até ", "Valid until ") +
+      stamp(a.end) +
+      "</b><p>" +
+      esc(a.source) +
+      "</p>"
+    );
+  }
+
+  const usaLink = (a) =>
+    a.k === "power"
+      ? a.source === "pom"
+        ? pomUrl
+        : massUrl
+      : a.k === "river"
+        ? "https://water.noaa.gov/gauges/" + encodeURIComponent(a.id)
+        : a.k === "fire"
+          ? "https://data-nifc.opendata.arcgis.com/"
+          : "https://api.weather.gov/alerts/" + encodeURIComponent(a.id);
+  function usRiverInfo(a) {
+    return (
+      "<h3>" +
+      num(a.stage) +
+      " ft</h3><small>" +
+      stamp(a.t) +
+      " · NOAA · " +
+      esc(a.id) +
+      "</small>" +
+      (a.action != null
+        ? '<p class="line">' +
+          t("Cota de atenção", "Action stage") +
+          "<b>" +
+          num(a.action) +
+          " ft</b></p>"
+        : "") +
+      (a.flood == null
+        ? "<p>" +
+          t(
+            "A NOAA não informa a cota de inundação.",
+            "NOAA does not list a flood threshold here.",
+          ) +
+          "</p>"
+        : '<p class="line">' +
+          t("Cota de inundação", "Flood stage") +
+          "<b>" +
+          num(a.flood) +
+          " ft</b></p>")
+    );
+  }
+  function usFireInfo(a) {
+    return (
+      "<p>" +
+      esc(a.county || "") +
+      "</p>" +
+      (a.contained != null
+        ? "<p>" + num(a.contained) + t("% controlado", "% contained") + "</p>"
+        : "") +
+      "<p>" +
+      t("Atualização", "Updated") +
+      " · " +
+      stamp(a.t) +
+      "</p><p>" +
+      t(
+        "Local de origem informado pelo NIFC. A área queimada pode se estender além do ponto.",
+        "NIFC point of origin. The fire may extend beyond this point.",
+      ) +
+      "</p>"
+    );
+  }
+  function usSources(line) {
+    dialog(
+      t("Fontes e cobertura", "Sources & coverage"),
+      "<p>" +
+        t(
+          "Atualização a cada 5 minutos. Horários em UTC. Veja os avisos oficiais em emergências.",
+          "Updates every 5 minutes. Times in UTC. Follow official instructions in emergencies.",
+        ) +
+        "</p>" +
+        line(
+          "NOAA · National Water Prediction Service",
+          "river",
+          "https://water.noaa.gov/",
+        ) +
+        "<p>" +
+        t(
+          "Estações com leitura nas últimas 6 horas. Níveis em pés.",
+          "Stations with a reading within 6 hours. Flood thresholds are shown when available. Stages are in feet.",
+        ) +
+        "</p>" +
+        line("NIFC · WFIGS", "fire", "https://data-nifc.opendata.arcgis.com/") +
+        "<p>" +
+        t(
+          "Incêndios florestais atualizados em até 72 horas, sem data de extinção ou indicação de controle total.",
+          "Wildfires updated within 72 hours with no reported extinguishment or full containment.",
+        ) +
+        "</p>" +
+        line(
+          "National Weather Service",
+          "alert",
+          "https://www.weather.gov/alerts",
+        ) +
+        "<p>" +
+        t(
+          "Avisos terrestres com polígonos. Tornados também podem usar limites aproximados de condados citados pelo NWS. Textos oficiais em inglês.",
+          "Mapped land alerts. Tornado notices can also use approximate boundaries for the counties named by NWS. Official text is in English.",
+        ) +
+        "</p>" +
+        line(title("power"), "power", pomUrl) +
+        "<p>" +
+        powerCredit() +
+        "</p>" +
+        "<p>" +
+        t(
+          "Contagens parciais. Para a Geórgia, consulte também ",
+          "Partial utility counts. In Georgia, also check ",
+        ) +
+        gaLinks() +
+        ".</p>" +
+        georgiaReport() +
+        ext(
+          "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
+          "U.S. Census Bureau",
+        ) +
+        " · " +
+        ext("/licenses.txt", t("Licenças", "Licenses")),
+    );
+  }
+  const link = (a) =>
+    us
+      ? usaLink(a)
+      : a.k === "river"
+        ? "https://sace.sgb.gov.br/niveis/relatorio.php?apenas_grafico=sim&" +
+          a.q
+        : a.k === "alert"
+          ? "https://idapfile.mdr.gov.br/idap/api/rss/cap"
+          : a.k === "fire"
+            ? "https://data.inpe.br/queimadas/dados-abertos/"
+            : directory.find((r) => r[3] === a.key)?.[2];
+  const err = (k) => !!data[k]?.error,
+    late = (k) =>
+      data[k]?.backup ||
+      Date.now() -
+        (data[k]?.rows?.[0]?.t && power.includes(k)
+          ? data[k].rows[0].t
+          : data[k]?.at) >
+        (k === "fire" ? 3 : 1.5) * 3600000;
+  const condition = (k) =>
+    data[k]?.delayed
+      ? t("Em atraso", "Delayed")
+      : err(k)
+        ? t("Indisponível", "Unavailable")
+        : late(k)
+          ? t("Arquivo", "Archive")
+          : data[k]?.partial
+            ? t("Parcial", "Partial")
+            : !data[k]
+              ? "…"
+              : "";
+  function top() {
+    document.documentElement.lang = locale();
+    $("#created").textContent = t("Criado por", "Created by");
+    $("#on").textContent = t("no", "on");
+    $("#country").innerHTML = flag(country) + country + icon("down", 14);
+    $("#country").setAttribute(
+      "aria-label",
+      countryName(country) + " · " + t("Trocar país", "Change country"),
+    );
+    $("#country").title = countryName(country);
+    $("#lang").innerHTML = (en ? "EN" : "PT") + icon("down", 14);
+    $("#lang").title = t("Escolher idioma", "Choose language");
+    $("#lang").setAttribute(
+      "aria-label",
+      (en ? "EN" : "PT") + " · " + $("#lang").title,
+    );
+    $("#lang").setAttribute("aria-haspopup", "dialog");
+    $("#glass").innerHTML = icon("search");
+    $("#query").placeholder = us
+      ? t("Buscar cidade", "Search cities")
+      : t("Buscar município", "Search municipalities");
+    $("#query").setAttribute("aria-label", $("#query").placeholder);
+    $("#subscribe").innerHTML =
+      icon("bell", 19) + t("Receber alertas", "Get alerts");
+    $("#sources").innerHTML = icon("info", 16) + t("Fontes", "Sources");
+    $("#bell").innerHTML = icon("bell");
+    $("#bell").ariaLabel = $("#subscribe").textContent;
+    $("#handle").ariaLabel = t("Expandir ou recolher", "Expand or collapse");
+    $("#style").innerHTML =
+      icon("layers", 18) +
+      (mode === "sat" ? t("Satélite", "Satellite") : t("Ruas", "Streets")) +
+      icon("down", 15);
+    $("#modes").innerHTML = ["sat", "street", "labels"]
+      .map(
+        (m, i) =>
+          '<button data-mode="' +
+          m +
+          '">' +
+          [
+            t("Satélite", "Satellite"),
+            t("Ruas", "Streets"),
+            t("Nomes no satélite", "Satellite labels"),
+          ][i] +
+          (mode === m || (m === "labels" && labels) ? icon("check", 17) : "") +
+          "</button>",
+      )
+      .join("");
+    $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
+      .map(
+        (k, i) =>
+          '<button id="' +
+          k +
+          '" title="' +
+          [
+            us
+              ? t("Ver EUA", "Fit United States")
+              : t("Ver Brasil", "Fit Brazil"),
+            t("Minha localização", "My location"),
+            t("Aproximar", "Zoom in"),
+            t("Afastar", "Zoom out"),
+          ][i] +
+          '">' +
+          icon(k, 21) +
+          "</button>",
+      )
+      .join("");
+    if (us) {
+      $("#nav").insertAdjacentHTML(
+        "afterbegin",
+        '<div class="regions"><button data-region="AK" aria-label="Alaska">AK</button><button data-region="HI" aria-label="Hawaii">HI</button></div>',
+      );
+      all("[data-region]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            clear();
+            fit(b.dataset.region);
+          }),
+      );
+    }
+    $("#fit").onclick = () => {
+      clear();
+      fit();
+    };
+    $("#locate").onclick = () => {
+      map.locate({ enableHighAccuracy: false, timeout: 8500 });
+    };
+    $("#plus").onclick = () => map.zoomIn();
+    $("#minus").onclick = () => map.zoomOut();
+  }
+  function updateFooter() {
+    let issue = feeds.some((k) => condition(k) && data[k]);
+    $("#refresh").innerHTML =
+      icon("refresh", 15) +
+      (loading
+        ? t("Consultando…", "Checking…")
+        : issue
+          ? t("Dados parciais", "Partial data")
+          : stamp(checked, false));
+    $("#refresh").title = t("Atualizar dados", "Refresh data");
+    $("#refresh").disabled = loading;
+  }
+  function row(a, desc) {
+    return (
+      '<button class="row" data-id="' +
+      esc(a.uid) +
+      '">' +
+      badge(a.k, artFor(a)) +
+      "<div><b>" +
+      esc(a.name) +
+      "</b><small>" +
+      esc(desc || summary(a)) +
+      (late(a.key) ? " · " + t("arquivo", "archive") : "") +
+      "</small></div>" +
+      icon("chev", 17) +
+      "</button>"
+    );
+  }
+  function main() {
+    updateFooter();
+    if (selected) {
+      detail();
+      return;
+    }
+    let on = enabled.size;
+    const featured = (
+      us
+        ? ["tornado", "river", "fire", "power", "alert"]
+        : ["river", "fire", "power", "alert"]
+    )
+      .map((k) => items.find((a) => a.k === k && shown(a)))
+      .filter(Boolean);
+    $("#main").innerHTML =
+      '<div class="line"><h2>' +
+      t("Camadas", "Layers") +
+      '</h2><button class="text" id="toggle">' +
+      (on ? t("Ocultar todas", "Hide all") : t("Mostrar todas", "Show all")) +
+      '</button></div><div class="layers">' +
+      types
+        .map((k) => {
+          let keys = k === "power" ? power : [k === "tornado" ? "alert" : k],
+            state = keys.every((key) => !data[key])
+              ? t("Consultando…", "Checking…")
+              : keys.every(err)
+                ? t("Indisponível", "Unavailable")
+                : keys.every(late)
+                  ? t("Arquivo", "Archive")
+                  : keys.some((x) => data[x] && condition(x))
+                    ? t("Parcial", "Partial")
+                    : sub(k);
+          if (us && k === "power" && data.power?.delayed)
+            state = t("Informações em atraso", "Delayed reports");
+          if (
+            us &&
+            k === "tornado" &&
+            data.alert?.rows &&
+            !data.alert.partial &&
+            !items.some((a) => a.k === "tornado")
+          )
+            state = t("Sem avisos mapeados", "No mapped alerts");
+          return (
+            '<button class="layer" role="switch" aria-checked="' +
+            enabled.has(k) +
+            '" data-k="' +
+            k +
+            '">' +
+            badge(k) +
+            "<div><b>" +
+            title(k) +
+            "</b><small>" +
+            state +
+            "</small></div><i></i></button>"
+          );
+        })
+        .join("") +
+      '</div><div class="line highlights"><h2>' +
+      t("Destaques", "Highlights") +
+      '</h2><button class="text" id="see">' +
+      t("Ver lista", "View list") +
+      "</button></div>" +
+      (featured.map((a) => row(a)).join("") ||
+        "<p>" +
+          (loading
+            ? t("Consultando fontes…", "Checking sources…")
+            : on
+              ? t("Sem registros disponíveis.", "No records available.")
+              : t(
+                  "Ative uma camada para ver os registros.",
+                  "Turn on a layer to see records.",
+                )) +
+          "</p>");
+    $("#toggle").onclick = () => {
+      enabled = on ? new Set() : new Set(types);
+      main();
+      draw();
+    };
+    $("#see").onclick = () => list();
+    all("[data-k]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          let k = b.dataset.k;
+          enabled.has(k) ? enabled.delete(k) : enabled.add(k);
+          main();
+          draw();
+        }),
+    );
+  }
+  function clear() {
+    selected = null;
+    document.body.classList.remove("detail", "expanded");
+    $("#main").scrollTop = 0;
+    main();
+    draw();
+  }
+  function pick(a, zoom = true) {
+    if (!a) return;
+    if (a.k !== "city") enabled.add(a.k);
+    selected = a;
+    document.body.classList.remove("expanded");
+    document.body.classList.add("detail");
+    $("#main").scrollTop = 0;
+    $("#results").hidden = true;
+    $("#query").value = "";
+    $("#query").blur();
+    if (mobile()) map.invalidateSize({ pan: false });
+    if (zoom)
+      map.setView(
+        [a.lat, a.lng],
+        {
+          river: 12,
+          power: mobile() ? 9.1 : 10,
+          fire: 10,
+          city: 9,
+          alert: 8,
+          tornado: 8,
+        }[a.k] || 8,
+        { animate: false },
+      );
+    else if (mobile()) map.panTo([a.lat, a.lng], { animate: false });
+    draw();
+    main();
+    if (!us && a.k === "river" && !reportData[a.q]) loadReport(a);
+  }
+  async function loadReport(a) {
+    if (reportPending.has(a.q) || reportData[a.q]) return;
+    reportPending.add(a.q);
+    try {
+      reportData[a.q] = await get("/api/report?q=" + encodeURIComponent(a.q));
+    } catch {
+      reportData[a.q] = { error: true };
+    }
+    reportPending.delete(a.q);
+    if (selected?.uid === a.uid) detail();
+    draw();
+  }
+  function measure(a) {
+    let d = reportData[a.q],
+      r = d?.rows;
+    if (!r)
+      return (
+        "<p>" +
+        (d?.error
+          ? t(
+              "Medição indisponível. Consulte o SGB.",
+              "Reading unavailable. Check SGB.",
+            )
+          : t("Buscando medição…", "Loading gauge…")) +
+        "</p>"
+      );
+    let list = r.points || [],
+      chart = "",
+      meter = (v) =>
+        (v / 100).toLocaleString(locale(), {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }) + " m";
+    if (list.length > 2) {
+      let vals = list.map((p) => p[1]),
+        min = Math.min(...vals),
+        max = Math.max(...vals),
+        start = list.at(-1)[0] - 86400000,
+        span = 86400000;
+      let pts = [],
+        prev = 0;
+      for (let [time, h] of list) {
+        if (time - prev > 5400000) pts.push([]);
+        pts
+          .at(-1)
+          .push([
+            3 + (274 * (time - start)) / span,
+            56 - (48 * (h - min)) / (max - min || 1),
+          ]);
+        prev = time;
+      }
+      chart =
+        '<svg class="graph" viewBox="0 0 280 66">' +
+        pts
+          .map(
+            (ps) =>
+              '<polygon points="' +
+              ps[0][0] +
+              ",65 " +
+              ps.join(" ") +
+              " " +
+              ps.at(-1)[0] +
+              ',65" fill="#e6f3ff"/><polyline fill="none" stroke="#1683ef" stroke-width="2" points="' +
+              ps.join(" ") +
+              '"/>',
+          )
+          .join("") +
+        "</svg><small>" +
+        t("Faixa em 24 h", "24h range") +
+        " · " +
+        meter(min) +
+        " – " +
+        meter(max) +
+        "</small>";
+    }
+    return (
+      "<h3>" +
+      meter(r.cm) +
+      "</h3><small>" +
+      esc(en ? r.time.replace(/(\d\d)\/(\d\d)\/(\d{4})/, "$3-$2-$1") : r.time) +
+      " · SGB</small>" +
+      (d.backup || Date.now() - r.t > 4 * 3600000
+        ? "<p>" + t("Medição anterior", "Older reading") + "</p>"
+        : "") +
+      waterInfo(a, r, meter) +
+      chart +
+      r.thresholds
+        .map(
+          ([s, v]) =>
+            '<p class="line">' +
+            esc(
+              en
+                ? /severa/i.test(s)
+                  ? "Severe flood stage"
+                  : /inund/i.test(s)
+                    ? "Flood stage"
+                    : /alert/i.test(s)
+                      ? "Alert stage"
+                      : s
+                : s,
+            ) +
+            "<b>" +
+            meter(v) +
+            "</b></p>",
+        )
+        .join("")
+    );
+  }
+  function detail() {
+    let a = selected;
+    let header =
+      '<div class="line">' +
+      badge(a.k, artFor(a)) +
+      '<b class="kind">' +
+      title(a.k) +
+      '</b><button id="back" aria-label="' +
+      t("Fechar", "Close") +
+      '">' +
+      icon("close") +
+      "</button></div><h1>" +
+      esc(a.name) +
+      "</h1>";
+    let body = "";
+    if (a.k !== "city") {
+      body = "<b>" + esc(summary(a)) + "</b>";
+      if (a.k === "river") body += us ? usRiverInfo(a) : measure(a);
+      if (a.k === "fire")
+        body += us
+          ? usFireInfo(a)
+          : "<p>" +
+            (a.single
+              ? t("Detecção selecionada", "Selected detection")
+              : t("Detecção mais recente", "Latest detection")) +
+            " · " +
+            esc(a.sat) +
+            "<br>" +
+            stamp(a.t) +
+            "</p><p>" +
+            esc(a.biome) +
+            " · " +
+            a.lat.toFixed(3) +
+            ", " +
+            a.lng.toFixed(3) +
+            "</p><p>" +
+            t(
+              "Um mesmo incêndio pode gerar várias detecções de calor.",
+              "One fire can produce multiple heat detections.",
+            ) +
+            "</p>";
+      if (us && a.k === "power") body += usPowerInfo(a);
+      else if (a.k === "power")
+        body +=
+          (a.incident ? "<p>" + esc(a.incident) + "</p>" : "") +
+          powerInfo(a) +
+          "<p>" +
+          esc(a.company) +
+          (a.total
+            ? " · " +
+              num(a.total) +
+              t(" unidades atendidas", " customers served")
+            : "") +
+          "</p>" +
+          (a.planned != null
+            ? "<p>" +
+              t("Manutenção programada", "Planned interruptions") +
+              " · " +
+              num(a.planned) +
+              "</p>"
+            : "") +
+          "<p>" +
+          t(
+            "O contorno amarelo indica o município. Apenas parte dele pode estar sem luz.",
+            "Gold outlines show municipal boundaries. Only part of the municipality may be affected.",
+          ) +
+          "</p>";
+      if (a.paths) body += noticeInfo(a);
+      body +=
+        '<div class="meta">' +
+        (late(a.key) ? t("Arquivo", "Archive") + " · " : "") +
+        (a.k === "power" && a.t
+          ? t("Atualização", "Updated")
+          : t("Consulta", "Checked")) +
+        " " +
+        stamp(a.k === "power" && a.t ? a.t : a.at) +
+        "<br>" +
+        ext(
+          link(a),
+          us && a.k === "power"
+            ? a.source === "pom"
+              ? "Power Out Map"
+              : "MassOutage"
+            : t("Fonte original", "Original source"),
+        ) +
+        "</div>";
+    }
+    body += overlap(a);
+    let nearby = items
+      .filter(
+        (x) =>
+          x.uid !== a.uid && shown(x) && !(a.paths && inAlert(a, x.lat, x.lng)),
+      )
+      .map((x) => [
+        x,
+        x.paths && inAlert(x, a.lat, a.lng)
+          ? 0
+          : map.distance([a.lat, a.lng], [x.lat, x.lng]) / 1000,
+      ])
+      .filter(([x, d]) => d <= 50)
+      .sort((a, b) => a[1] - b[1]);
+    let near = [
+      ...new Set([
+        ...types
+          .map((k) => nearby.find(([x]) => x.k === k && x.k !== a.k))
+          .filter(Boolean),
+        ...nearby,
+      ]),
+    ].slice(0, 7);
+    let local = items.filter((x) => x.k === "power" && x.id == a.id && a.id);
+    if (!us && a.k === "city" && a.id) {
+      body +=
+        "<p>" +
+        (!local.length
+          ? t(
+              "Sem contagem de energia para este município.",
+              "No outage count available for this municipality.",
+            )
+          : local
+              .map(
+                (x) =>
+                  esc(x.company) +
+                  " · " +
+                  summary(x) +
+                  " · " +
+                  stamp(x.t || x.at) +
+                  (late(x.key) ? t(" · arquivo", " · archive") : ""),
+              )
+              .join("<br>")) +
+        "</p>";
+    }
+    if (late(a.key))
+      header +=
+        '<p class="archive">' +
+        t("Arquivo de ", "Archive from ") +
+        stamp(a.at) +
+        "</p>";
+    $("#main").innerHTML =
+      header +
+      body +
+      '<h2 class="near">' +
+      t("Em até 50 km", "Within 50 km") +
+      "</h2>" +
+      (near
+        .map(([x, d]) =>
+          row(
+            x,
+            summary(x) +
+              " · " +
+              (d === 0 && x.k === "alert"
+                ? t("na área", "inside area")
+                : Math.round(d) + " km"),
+          ),
+        )
+        .join("") ||
+        "<p>" +
+          t(
+            "Nenhum registro próximo nas camadas visíveis.",
+            "No nearby records in visible layers.",
+          ) +
+          "</p>") +
+      '<button class="text" id="coverage">' +
+      t("Cobertura de energia", "Power coverage") +
+      "</button>";
+    if (us) $("#coverage").hidden = true;
+    else $("#coverage").onclick = utilities;
+    $("#back").onclick = clear;
+  }
+  function dialog(title, html) {
+    const d = $("#dialog");
+    d.innerHTML =
+      '<div class="line head"><h2>' +
+      title +
+      '</h2><button id="close" aria-label="' +
+      t("Fechar", "Close") +
+      '">' +
+      icon("close") +
+      "</button></div>" +
+      html;
+    $("#close").onclick = () => d.close();
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+  }
+  function list(k = types.find((x) => enabled.has(x)) || "fire") {
+    dialog(
+      t("Registros", "Records"),
+      '<div class="tabs">' +
+        types
+          .map(
+            (x) =>
+              '<button class="' +
+              (k === x ? "active" : "") +
+              '" data-tab="' +
+              x +
+              '">' +
+              title(x) +
+              "</button>",
+          )
+          .join("") +
+        '</div><input id="filter" type="search" placeholder="' +
+        t("Filtrar locais", "Filter places") +
+        '"><div id="rows"></div>',
+    );
+    all("[data-tab]").forEach((b) => (b.onclick = () => list(b.dataset.tab)));
+    let render = () => {
+      let a = items.filter(
+        (x) =>
+          x.k === k &&
+          (k !== "power" || x.n > 0) &&
+          fold(x.name).includes(fold($("#filter").value)),
+      );
+      $("#rows").innerHTML =
+        a
+          .slice(0, 200)
+          .map((x) => row(x))
+          .join("") +
+          (a.length > 200
+            ? "<p>" +
+              t(
+                "Mostrando os primeiros 200. Refine a busca.",
+                "Showing the first 200. Narrow your search.",
+              ) +
+              "</p>"
+            : "") ||
+        "<p>" +
+          (condition(us && k === "tornado" ? "alert" : k) ||
+            t("Nenhum registro encontrado.", "No matching records.")) +
+          "</p>";
+    };
+    $("#filter").oninput = render;
+    render();
+  }
+  function utilities() {
+    dialog(
+      t("Distribuidoras", "Electric utilities"),
+      "<p>" +
+        t(
+          "As 51 distribuidoras do ranking de 2025 da ANEEL. A cobertura varia dentro de cada estado.",
+          "The 51 utilities in ANEEL’s 2025 ranking. Coverage varies within each state.",
+        ) +
+        '</p><input type="search" id="filter" placeholder="' +
+        t("Empresa ou UF", "Utility or state code") +
+        '"><div id="rows"></div>',
+    );
+    function render() {
+      let found = directory.filter((r) =>
+        fold(r[0] + " " + r[1]).includes(fold($("#filter").value)),
+      );
+      $("#rows").innerHTML =
+        found
+          .map(
+            ([n, s, u, k]) =>
+              '<div class="utility">' +
+              ext(u, n) +
+              "<small>" +
+              s +
+              " · " +
+              (k === "portal"
+                ? t("Painel externo", "External portal")
+                : k
+                  ? condition(k) || t("No mapa", "On map")
+                  : t("Sem integração", "Not connected")) +
+              "</small></div>",
+          )
+          .join("") || "<p>" + t("Nenhum resultado", "No results") + "</p>";
+    }
+    $("#filter").oninput = render;
+    render();
+  }
+  function sources() {
+    const line = (name, k, url) =>
+      '<div class="utility">' +
+      ext(url, name) +
+      "<small>" +
+      (condition(k) || t("Consulta", "Checked")) +
+      " " +
+      (data[k]?.at ? stamp(data[k].at) : "") +
+      "</small></div>";
+    if (us) return usSources(line);
+    dialog(
+      t("Fontes e cobertura", "Sources & coverage"),
+      "<p>" +
+        t(
+          "O Geowatch consulta as fontes a cada 5 minutos com a página aberta. As imagens de satélite são de referência. Consulte os avisos oficiais em emergências.",
+          "Geowatch checks sources every 5 minutes while open. Satellite imagery is a basemap. Follow official warnings in emergencies.",
+        ) +
+        "</p>" +
+        line(
+          "INPE · " + title("fire"),
+          "fire",
+          "https://data.inpe.br/queimadas/dados-abertos/",
+        ) +
+        "<p>" +
+        t(
+          "Detecções em 24 h agrupadas por município, na posição do último foco. Aproxime para ver mais pontos.",
+          "24h detections grouped by municipality at the latest hotspot. Zoom for more points.",
+        ) +
+        "</p>" +
+        line(
+          "Serviço Geológico do Brasil (SGB) · SACE",
+          "river",
+          "https://sace.sgb.gov.br/",
+        ) +
+        "<p>" +
+        t(
+          "Abra uma estação para consultar o nível e as cotas de referência disponíveis.",
+          "Select a station for its level and available local thresholds.",
+        ) +
+        "</p>" +
+        "<p>" +
+        ext(
+          "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Hidrografia/MapServer",
+          "ANA · Hidrografia",
+        ) +
+        " · " +
+        ext(
+          "https://www.openstreetmap.org/copyright",
+          "© OpenStreetMap contributors",
+        ) +
+        " (" +
+        ext("/channels.json", "ODbL") +
+        ") · " +
+        t(
+          "Trechos de até 5 km para cada lado da estação em alerta ou acima da média dos 7 dias anteriores. O traçado não delimita a inundação.",
+          "Up to 5 km either side of a gauge at alert stage or above its preceding 7-day mean. The line does not show flood extent.",
+        ) +
+        "</p>" +
+        line(
+          "Defesa Civil · CAP",
+          "alert",
+          "https://idapfile.mdr.gov.br/idap/api/rss/cap",
+        ) +
+        "<p>" +
+        t(
+          "Avisos públicos vigentes com polígonos.",
+          "Active public warnings with polygons. Official messages remain in Portuguese.",
+        ) +
+        "</p>" +
+        "<h2>" +
+        title("power") +
+        "</h2>" +
+        power
+          .map((k) =>
+            line(
+              k === "cpfl"
+                ? "CPFL · RGE"
+                : k === "copel"
+                  ? "Copel"
+                  : "Enel " + k.toUpperCase(),
+              k,
+              directory.find((d) => d[3] === k)[2],
+            ),
+          )
+          .join("") +
+        "<p>" +
+        t(
+          "CPFL e RGE usam totais emergenciais por bairro. Copel inclui só interrupções confirmadas não programadas. A Enel informa o total sem luz. Ausência de marcadores não indica serviço normal.",
+          "CPFL and RGE use neighborhood emergency counts. Copel includes confirmed unplanned interruptions only. Enel reports all affected customers. Missing markers do not imply normal service.",
+        ) +
+        '</p><button class="text" id="browse">' +
+        t("Ver distribuidoras", "Browse utilities") +
+        "</button><p>" +
+        ext(
+          "https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/distribuicao/ranking-de-continuidade/2025",
+          "ANEEL",
+        ) +
+        " · " +
+        ext(
+          "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3",
+          "IBGE",
+        ) +
+        " · " +
+        ext(
+          "https://github.com/kelvins/municipios-brasileiros",
+          t("Municípios", "Cities"),
+        ) +
+        " · " +
+        ext("/licenses.txt", t("Licenças", "Licenses")) +
+        "</p>",
+    );
+    $("#browse").onclick = utilities;
+  }
+  function signup() {
+    let draft = stored(us ? "geowatch.us.alerts" : "geowatch.alerts") || {
+      email: "",
+      zip: "",
+      topics: types,
+    };
+    dialog(
+      t("Alertas por e-mail", "Email alerts"),
+      "<p>" +
+        t(
+          "Escolha o que acompanhar perto de você. O envio ainda não está ativo. O rascunho fica só neste dispositivo.",
+          "Choose what to monitor near you. Email delivery is off. Your draft stays on this device.",
+        ) +
+        '</p><form id="signup"><label>' +
+        t("E-mail", "Email") +
+        '<input autocomplete="email" type="email" name="email" required maxlength="254" value="' +
+        esc(draft.email) +
+        '" placeholder="' +
+        t("voce@exemplo.com", "you@example.com") +
+        '"></label><label>' +
+        t("CEP ou ZIP Code", "Postal code (CEP or ZIP)") +
+        '<input autocomplete="postal-code" name="zip" required pattern="[0-9]{5}([\\-]?[0-9]{3,4})?" maxlength="10" title="01310-100 / 10001" value="' +
+        esc(draft.zip) +
+        '" placeholder="01310-100"></label><fieldset><legend>' +
+        t("Monitorar", "Monitor") +
+        "</legend>" +
+        types
+          .map(
+            (k) =>
+              '<label class="choice">' +
+              badge(k) +
+              title(k) +
+              '<input type="checkbox" name="topics" value="' +
+              k +
+              '" ' +
+              (draft.topics.includes(k) ? "checked" : "") +
+              "></label>",
+          )
+          .join("") +
+        '</fieldset><button class="primary">' +
+        t("Salvar rascunho", "Save draft") +
+        '</button><p id="feedback" role="status"></p></form>' +
+        (draft.email
+          ? '<button id="remove" class="text">' +
+            t("Excluir rascunho", "Delete draft") +
+            "</button>"
+          : ""),
+    );
+    if (us) {
+      const postal = $("#signup input[name=zip]");
+      postal.placeholder = "10001";
+      postal.pattern = "[0-9]{5}(-?[0-9]{4})?";
+      postal.title = "10001 / 10001-1234";
+      postal.parentNode.firstChild.textContent = "ZIP Code";
+    }
+    if ($("#remove"))
+      $("#remove").onclick = () => {
+        save(us ? "geowatch.us.alerts" : "geowatch.alerts", null);
+        signup();
+      };
+    $("#signup").onsubmit = (e) => {
+      e.preventDefault();
+      let fd = new FormData(e.target),
+        topics = fd.getAll("topics");
+      if (!topics.length) {
+        $("#feedback").textContent = t(
+          "Escolha pelo menos um assunto.",
+          "Choose at least one topic.",
+        );
+        return;
+      }
+      if (
+        !save(us ? "geowatch.us.alerts" : "geowatch.alerts", {
+          email: fd.get("email"),
+          zip: fd.get("zip"),
+          topics,
+        })
+      ) {
+        $("#feedback").textContent = t(
+          "Não foi possível salvar neste navegador.",
+          "Could not save in this browser.",
+        );
+        return;
+      }
+      dialog(
+        t("Rascunho salvo", "Draft saved"),
+        "<p>" +
+          t(
+            "Preferências salvas neste dispositivo. Nenhum e-mail será enviado.",
+            "Preferences saved on this device. No email will be sent.",
+          ) +
+          '</p><button class="primary" id="done">' +
+          t("Concluir", "Done") +
+          "</button>",
+      );
+      $("#done").onclick = () => $("#dialog").close();
+    };
+  }
+  $("#sources").onclick = sources;
+  $("#subscribe").onclick = $("#bell").onclick = signup;
+  $("#style").onclick = () => ($("#modes").hidden = !$("#modes").hidden);
+  $("#modes").onclick = (e) => {
+    let m = e.target.closest("button")?.dataset.mode;
+    if (!m) return;
+    if (m === "labels") labels = !labels;
+    else {
+      mode = m;
+      imagery();
+      borders();
+    }
+    $("#modes").hidden = true;
+    top();
+    draw();
+  };
+  $("#lang").onclick = () => {
+    const active = en ? "en" : "pt";
+    dialog(
+      t("Escolha o idioma", "Choose a language"),
+      [
+        ["pt", "Português"],
+        ["en", "English"],
+      ]
+        .map(
+          ([id, name]) =>
+            '<button class="select-country language" data-lang="' +
+            id +
+            '" aria-pressed="' +
+            (active === id) +
+            '" lang="' +
+            id +
+            '"><span aria-hidden="true">' +
+            id.toUpperCase() +
+            "</span>" +
+            name +
+            icon(active === id ? "check" : "chev", active === id ? 20 : 16) +
+            "</button>",
+        )
+        .join(""),
+    );
+    all("[data-lang]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const next = b.dataset.lang;
+          $("#dialog").close();
+          save("geowatch.lang", next);
+          if (next === active) return;
+          en = next === "en";
+          top();
+          main();
+          draw();
+        }),
+    );
+  };
+  $("#brand").onclick = () => {
+    clear();
+    fit();
+  };
+  $("#handle").onclick = () => document.body.classList.toggle("expanded");
+  let y0;
+  $("#panel").addEventListener(
+    "touchstart",
+    (e) => (y0 = e.touches[0].clientY),
+    { passive: true },
+  );
+  $("#panel").addEventListener(
+    "touchend",
+    (e) => {
+      if (!mobile() || $("#main").scrollTop > 0) return;
+      let delta = e.changedTouches[0].clientY - y0;
+      if (delta < -48) document.body.classList.add("expanded");
+      if (delta > 48) {
+        if (!document.body.classList.contains("expanded") && selected) clear();
+        document.body.classList.remove("expanded");
+      }
+    },
+    { passive: true },
+  );
+  document.addEventListener("click", (e) => {
+    if (e.target === $("#dialog")) {
+      let box = e.target.getBoundingClientRect();
+      if (
+        e.clientX < box.left ||
+        e.clientX > box.right ||
+        e.clientY < box.top ||
+        e.clientY > box.bottom
+      )
+        e.target.close();
+    }
+    if (!e.target.closest("#mapTools")) $("#modes").hidden = true;
+    if (!e.target.closest(".search")) $("#results").hidden = true;
+    let btn = e.target.closest("[data-id]");
+    if (btn) {
+      $("#dialog").close();
+      pick(items.find((a) => a.uid === btn.dataset.id));
+    }
+  });
+  const query = $("#query"),
+    results = $("#results");
+  query.oninput = query.onfocus = () => {
+    let s = fold(query.value);
+    results.hidden = !s;
+    if (!s) {
+      results.replaceChildren();
+      return;
+    }
+    let matches = Object.keys(cities)
+      .filter((id) => fold(cityName(id)).includes(s))
+      .sort(
+        (a, b) =>
+          fold(cityName(a)).indexOf(s) - fold(cityName(b)).indexOf(s) ||
+          cities[b][3] - cities[a][3] ||
+          cities[a][0].length - cities[b][0].length,
+      )
+      .slice(0, 7);
+    results.innerHTML =
+      matches
+        .map(
+          (id) =>
+            '<button data-city="' +
+            id +
+            '">' +
+            icon("pin", 17) +
+            esc(cityName(id)) +
+            "</button>",
+        )
+        .join("") ||
+      "<p>" +
+        (us
+          ? t("Cidade não encontrada", "No city found")
+          : t("Município não encontrado", "No municipality found")) +
+        "</p>";
+    all("[data-city]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          let id = b.dataset.city;
+          pick({
+            k: "city",
+            name: cityName(id),
+            lat: cities[id][1],
+            lng: cities[id][2],
+            uid: "city" + id,
+            id,
+          });
+        }),
+    );
+  };
+  query.onkeydown = (e) => {
+    if (results.hidden) return;
+    if (e.key === "Enter") $("#results button")?.click();
+    if (e.key === "ArrowDown") $("#results button")?.focus();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("#dialog").open) {
+      results.hidden = true;
+      $("#modes").hidden = true;
+      if (selected) clear();
+    }
+  });
+  map.on("locationfound", (e) =>
+    pick({
+      k: "city",
+      name: t("Minha localização", "My location"),
+      uid: "here",
+      lat: e.latlng.lat,
+      lng: e.latlng.lng,
+    }),
+  );
+  map.on("locationerror", () =>
+    dialog(
+      t("Localização indisponível", "Location unavailable"),
+      "<p>" +
+        t("Pesquise o nome do município.", "Try searching by municipality.") +
+        "</p>",
+    ),
+  );
+  async function refresh() {
+    if (stream.signal.aborted || loading) return;
+    loading = true;
+    updateFooter();
+    reportData = {};
+    const readings = [];
+    function renderFeed() {
+      normalize();
+      if (!selected) document.body.classList.remove("detail");
+      main();
+      draw();
+    }
+    async function gauges() {
+      await Promise.all(
+        ["usriver", "usrivermore"].map(async (name) => {
+          try {
+            readings.push(await get("/api/" + name));
+          } catch {
+            readings.push({ error: true });
+          }
+          const good = readings.filter((x) => x.rows);
+          if (good.length) {
+            const gauges = new Map();
+            for (const part of good)
+              for (const r of part.rows)
+                if (r.t > Date.now() - 21600000) gauges.set(r.id, r);
+            data.river = {
+              at: Math.min(...good.map((x) => x.at)),
+              rows: [...gauges.values()],
+              partial: good.length < 2 || good.some((x) => x.partial),
+              backup: good.some((x) => x.backup),
+            };
+            renderFeed();
+          } else if (readings.length === 2) {
+            data.river = { error: true };
+            renderFeed();
+          }
+        }),
+      );
+    }
+    await Promise.all(
+      feeds.map(async (k) => {
+        if (us && k === "river") return gauges();
+        try {
+          data[k] = await get(
+            !us && k === "alert"
+              ? "/api/alert?format=delta"
+              : "/api/" + (us ? "us" : "") + k,
+          );
+          if (us && k === "alert") await usAlerts(data[k]);
+          if (k === "alert" && !us)
+            for (const row of data[k].rows)
+              if (row.encoded) {
+                row.paths = row.encoded.map((s) => decodeLine(s, 1000));
+                delete row.encoded;
+              }
+          if (data[k].backup && Date.now() - data[k].at > 86400000)
+            data[k] = { error: true };
+        } catch {
+          data[k] = { error: true };
+        }
+        normalize();
+        if (!selected) document.body.classList.remove("detail");
+        main();
+        draw();
+      }),
+    );
+    checked = Date.now();
+    loading = false;
+    updateFooter();
+    if (!us && selected?.k === "river") loadReport(selected);
+  }
+  $("#refresh").onclick = refresh;
+  new ResizeObserver(() => {
+    map.invalidateSize({ pan: false });
+    if (!selected && map.getZoom() < 6) fit(region);
+    else if (selected)
+      map.panTo([selected.lat, selected.lng], { animate: false });
+    draw();
+  }).observe($("#stage"));
+  top();
+  main();
+  draw();
+  Promise.all(
+    (us
+      ? ["usplaces", "usboundaries", "usoutline"]
+      : ["cities", "states", "brazil", "directory"]
+    ).map((k) => get("/" + k + ".json")),
+  ).then((r) => {
+    [cities, states, bounds, directory] = r;
+    borders();
+    refresh();
+    setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 300000);
+    setInterval(() => {
+      if (data.alert?.rows?.some((a) => a.end <= Date.now())) {
+        data.alert.rows = data.alert.rows.filter((a) => a.end > Date.now());
+        normalize();
+        if (!selected) document.body.classList.remove("detail");
+        main();
+        draw();
+      }
+    }, 15000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && Date.now() - checked > 300000) refresh();
+    });
+  });
+})();

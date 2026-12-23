@@ -1,0 +1,654 @@
+const origins = {
+  fire: "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/",
+  river: "https://sace.sgb.gov.br/niveis/estacoes_mapa.php?bacia=brasil",
+  alert: "https://idapfile.mdr.gov.br/idap/api/rss/cap",
+  cpfl: "https://www.cpfl.com.br/monitoramento-interrupcoes-fornecimento/dados",
+  copel:
+    "https://cdn.copel.com/aneel-informacoes/api/portal/mapa_poligonos_data",
+};
+for (const [k, v] of Object.entries({
+  sp: "pt-saopaulo",
+  ce: "pt-ceara",
+  rj: "pt",
+}))
+  origins[k] =
+    "https://www.enel.com.br/content/enel-br/" +
+    v +
+    "/megamenu/Informativos/mapa-falta-de-luz.html";
+const decode = (s) =>
+  s
+    .replace(/&#34;|&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;/g, "'");
+const read = async (u) => {
+  const ac = new AbortController(),
+    timer = setTimeout(
+      () => ac.abort(),
+      u === origins.alert
+        ? 60000
+        : u === origins.river ||
+            u === usOrigins.usriver ||
+            u === usOrigins.usrivermore ||
+            u.startsWith("https://sace.sgb.gov.br/")
+          ? 38000
+          : 14000,
+    );
+  try {
+    const res = await fetch(u, {
+      signal: ac.signal,
+      headers: {
+        Accept: "*/*",
+        ...(u.startsWith("https://api.weather.gov/")
+          ? {
+              "User-Agent":
+                "Geowatch (https://github.com/Tokens4Humanity/geowatch)",
+            }
+          : {}),
+      },
+    });
+    if (!res.ok) throw Error("Upstream " + res.status);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+};
+const brTime = (s) =>
+  Date.parse(
+    s
+      .replace(/(\d\d)\/(\d\d)\/(\d{4})/, "$3-$2-$1")
+      .slice(0, 19)
+      .replace(" ", "T") + "-03:00",
+  );
+const fold = (s) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+function fire(csv, now) {
+  if (!csv.startsWith("id,lat,lon,data_hora_gmt")) throw Error("CSV");
+  let data = {};
+  for (const row of csv.trim().split("\n").slice(1)) {
+    let [, lat, lng, dt, sat, place, state, , id, , , , , , biome] =
+      row.split(",");
+    let t = Date.parse(dt?.replace(" ", "T") + "Z");
+    if (!(+lat && +lng && t > now - 86400000 && t <= now && /^\d{7}$/.test(id)))
+      continue;
+    let a = (data[id] ??= { id, place, biome, n: 0, points: [] });
+    a.n++;
+    a.points.push([+lat, +lng, t, sat]);
+    if (!a.t || t > a.t) Object.assign(a, { lat: +lat, lng: +lng, t, sat });
+  }
+  return Object.values(data);
+}
+function river(html) {
+  let data = [];
+  for (let p of html.split('src="relatorio.php?apenas_grafico=sim&').slice(1)) {
+    let q = p.split('"')[0],
+      color = p.match(/fillColor: "(#[a-fA-F0-9]+)"/)?.[1],
+      m = p.match(
+        /bindTooltip\("([^"]+)"[^\n]*?bounds.push\(\[([\d.-]+),\s*([\d.-]+)/,
+      );
+    if (!m || !color || !/^bacia=[a-z0-9_]+&pm=\d+&s=\d+&sr=\d*$/.test(q))
+      continue;
+    let name = m[1]
+      .replace(/^[^-]+ - /, "")
+      .replace(/^\d+ - /, "")
+      .replace(/ - WEB| \(\d+\)$/g, "");
+    data.push({
+      lat: +m[2],
+      lng: +m[3],
+      name,
+      q,
+      rank:
+        { "#ff0033": 4, "#ff9933": 3, "#ff6600": 2, "#00ff33": 0 }[
+          color.toLowerCase()
+        ] ?? 1,
+    });
+  }
+  if (data.length < 10) throw Error("SACE");
+  return data;
+}
+function report(h) {
+  let cm = h.match(/([-\d.]+)\s*Cota \(cm\)/)?.[1],
+    time = h.match(/Última medição:\s*<b>([^<]+)/)?.[1];
+  if (!cm || !time) throw Error("No reading");
+  let labels =
+    h
+      .match(/const labels = \[([^\]]+)/)?.[1]
+      ?.replaceAll("'", "")
+      .split(", ") || [];
+  let arr =
+    h
+      .match(/const valoresCota = \[([^\]]+)/)?.[1]
+      ?.split(",")
+      .map((x) => parseFloat(x)) || [];
+  let points = [],
+    last = brTime(time),
+    days = Array.from({ length: 7 }, () => []);
+  for (let i = 0; i < labels.length; i++) {
+    let t = brTime(labels[i]);
+    if (!Number.isFinite(t) || !Number.isFinite(arr[i]) || t > last) continue;
+    if (t >= last - 86400000) points.push([t, arr[i]]);
+    if (t < last && t >= last - 7 * 86400000)
+      days[Math.floor((last - t - 1) / 86400000)].push(arr[i]);
+  }
+  const mean = (vs) => vs.reduce((sum, n) => sum + n, 0) / vs.length;
+  const avg7 = days.every((d) => d.length >= 4)
+    ? Math.round(10 * mean(days.map(mean))) / 10
+    : null;
+  return {
+    avg7,
+    cm: +cm.replaceAll(".", ""),
+    time,
+    t: last,
+    desc: h.match(/<strong>\s*([^<]+)<\/strong>/)?.[1],
+    status: h.match(/Situação:.*?<\/span>([^<]+)/)?.[1],
+    thresholds: [
+      ...h.matchAll(/nome: "([^"]+)", cor: "[^"]+", valor: "([^"]+)"/g),
+    ].map((m) => [JSON.parse('"' + m[1] + '"'), +m[2]]),
+    points: points.slice(-300),
+  };
+}
+// Lossless delta encoding for the coordinates published at thousandth-degree precision.
+function compactAlerts(rows) {
+  for (const row of rows) {
+    if (
+      !row.paths.every((path) =>
+        path.every(
+          ([x, y]) =>
+            Math.round(x * 1000) / 1000 === x &&
+            Math.round(y * 1000) / 1000 === y,
+        ),
+      )
+    )
+      continue;
+    row.encoded = row.paths.map((path) => {
+      let x = 0,
+        y = 0,
+        line = "";
+      function emit(n) {
+        n = n < 0 ? -2 * n - 1 : 2 * n;
+        while (n >= 32) {
+          line += String.fromCharCode(95 + (n & 31));
+          n >>= 5;
+        }
+        line += String.fromCharCode(63 + n);
+      }
+      for (const [lat, lng] of path) {
+        const a = Math.round(lat * 1000),
+          b = Math.round(lng * 1000);
+        emit(a - x);
+        emit(b - y);
+        x = a;
+        y = b;
+      }
+      return line;
+    });
+    delete row.paths;
+  }
+  return rows;
+}
+function alerts(xml, now) {
+  if (!xml.includes("<feed") || !xml.includes("</feed>")) throw Error("CAP");
+  let out = [],
+    replaced = new Set();
+  for (const a of xml.split("<entry>").slice(1)) {
+    const field = (key) => {
+      const start = a.indexOf("<" + key + ">");
+      if (start < 0) return "";
+      const end = a.indexOf("</" + key + ">", start);
+      return end < 0 ? "" : decode(a.slice(start + key.length + 2, end).trim());
+    };
+    if (field("status") != "Actual" || field("scope") != "Public") continue;
+    if (["Update", "Cancel"].includes(field("msgType")))
+      field("references")
+        .split(/\s+/)
+        .forEach((s) => replaced.add(s.split(",")[1]));
+    if (!["Update", "Alert"].includes(field("msgType"))) continue;
+    let end = Date.parse(field("expires")),
+      t = Date.parse(field("onset") || field("sent"));
+    if (!(end > now && t <= now)) continue;
+    const paths = [];
+    for (const m of a.matchAll(/<polygon>([^<]+)<\/polygon>/g)) {
+      const points = [];
+      for (const pair of m[1].matchAll(/(-?[\d.]+),(-?[\d.]+)/g)) {
+        const lat = +pair[1],
+          lng = +pair[2],
+          prev = points[points.length - 1];
+        if (
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lng) ||
+          Math.abs(lat) > 90 ||
+          Math.abs(lng) > 180
+        )
+          continue;
+        if (!prev || lat !== prev[0] || lng !== prev[1])
+          points.push([lat, lng]);
+      }
+      if (points.length >= 3) paths.push(points);
+    }
+    if (!paths.length) continue;
+    let poly = paths.reduce((a, b) => (a.length > b.length ? a : b)),
+      [lat, lng] = [0, 1].map(
+        (i) => poly.reduce((n, p) => p[i] + n, 0) / poly.length,
+      );
+    out.push({
+      id: field("identifier"),
+      name: field("areaDesc"),
+      event: field("event").split(" - ").pop(),
+      text: field("description") || field("headline"),
+      source: field("senderName"),
+      t,
+      end,
+      paths,
+      lat,
+      lng,
+    });
+  }
+  return out.filter((a) => !replaced.has(a.id));
+}
+function power(k, str, cities) {
+  if (k === "cpfl") {
+    const d = JSON.parse(str).dados[0],
+      t = brTime(d.ultimaAtualizacao);
+    return d.cidades
+      .filter(
+        (c) => cities[c.codIbge] && fold(cities[c.codIbge][0]) === fold(c.nome),
+      )
+      .map((c) => ({
+        id: c.codIbge,
+        t,
+        company:
+          c.idDistribuidora === "RGE" ? "RGE" : "CPFL " + c.idDistribuidora,
+        total: c.quantidadeClientesAtivos,
+        districts: c.bairros
+          .filter((b) => b.nome && b.totalEmergencias > 0)
+          .sort((a, b) => b.totalEmergencias - a.totalEmergencias)
+          .slice(0, 5)
+          .map((b) => [b.nome, b.totalEmergencias]),
+        n: c.bairros.reduce((s, b) => s + b.totalEmergencias, 0),
+        planned: c.bairros.reduce((s, b) => s + b.totalProgramadas, 0),
+      }));
+  }
+  if (k === "copel") {
+    const events = JSON.parse(str).ocorrencias,
+      lookup = Object.fromEntries(
+        Object.keys(cities)
+          .filter((id) => id.startsWith("41"))
+          .map((id) => [fold(cities[id][0]), id]),
+      );
+    let group = {};
+    for (let e of events) {
+      let id = lookup[fold(e.municipio)];
+      if (!id || e.tipo_evento !== "INTERRUPCAO (Confirmado)") continue;
+      let row = (group[id] ??= {
+        id,
+        n: 0,
+        planned: 0,
+        company: "Copel",
+        incidents: [],
+      });
+      row[e.eh_programada ? "planned" : "n"] += +e.qtd_consumidores;
+      if (
+        !e.eh_programada &&
+        +e.qtd_consumidores > 0 &&
+        e.latitude > -27 &&
+        e.latitude < -22 &&
+        e.longitude > -55 &&
+        e.longitude < -48
+      )
+        row.incidents.push([
+          +Number(e.latitude).toFixed(4),
+          +Number(e.longitude).toFixed(4),
+          +e.qtd_consumidores,
+          e.bairro || "",
+        ]);
+    }
+    return Object.values(group);
+  }
+  let d = JSON.parse(
+      decode(str.match(/id="faltaEnergiaTableData"\s+value="([^"]+)"/)[1]),
+    ),
+    t = brTime(d.Operacao.DataDaAtualizacao);
+  return d.MapaClientes.filter((c) => cities[c.IdMunicipio]).map((c) => ({
+    t,
+    id: c.IdMunicipio,
+    n: c.ClientesSemLuz,
+    total: c.ClientesTotais,
+    company: "Enel " + k.toUpperCase(),
+  }));
+}
+const usOrigins = {
+  uspower: "https://massoutage.com/api/v1/live/county-utilities",
+  usfire:
+    "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27%20AND%20FireOutDateTime%20IS%20NULL&outFields=UniqueFireIdentifier,IncidentName,POOState,IncidentSize,PercentContained,ModifiedOnDateTime_dt,FireDiscoveryDateTime,POOCounty&f=geojson",
+  usriver:
+    "https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/0/query?where=units%3D%27ft%27%20AND%20flood%3C%3E%27%27&outFields=gaugelid,status,location,waterbody,state,obstime,action,flood,observed&geometryPrecision=5&f=geojson",
+  usalert:
+    "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&region_type=land",
+};
+usOrigins.usrivermore = usOrigins.usriver.replace(
+  "flood%3C%3E%27%27",
+  "observed%3C%3E%27%27%20AND%20%28flood%3D%27%27%20OR%20flood%20IS%20NULL%29",
+);
+function usOutages(str, at, index) {
+  const { data, meta } = JSON.parse(str),
+    t = Date.parse(data?.updated_at);
+  if (!Array.isArray(data?.rows) || !Number.isFinite(t) || at - t > 5400000)
+    throw Error("No current outage report");
+  const groups = new Map();
+  for (const s of data.rows) {
+    const id = String(s.fips).padStart(5, "0"),
+      geo = index[id],
+      n = Number(s.customers_out);
+    if (!geo || !Number.isSafeInteger(n) || n <= 0) continue;
+    if (!groups.has(id))
+      groups.set(id, {
+        id,
+        t,
+        county: geo[0],
+        name: geo[1],
+        lat: geo[2],
+        lng: geo[3],
+        n: 0,
+        providers: [],
+      });
+    const row = groups.get(id);
+    row.providers.push([String(s.utility_id), s.utility_name || "Utility", n]);
+    row.n += n;
+  }
+  const delayed = meta?.live?.status === "delayed" || at - t > 1800000;
+  return {
+    at,
+    rows: [...groups.values()],
+    delayed,
+    notice: delayed ? meta?.live?.notice : null,
+    updated: t,
+  };
+}
+function usFeed(key, str, at) {
+  const d = JSON.parse(str),
+    rows = [];
+  if (!Array.isArray(d.features)) throw Error("Missing GeoJSON");
+  const states = new Set(
+    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(
+      " ",
+    ),
+  );
+  for (const f of d.features) {
+    const g = f.geometry,
+      p = f.properties;
+    if (!p) continue;
+    if (key === "usalert") {
+      let end = Math.min(
+          Date.parse(p.expires),
+          p.ends ? Date.parse(p.ends) : Infinity,
+        ),
+        t = Date.parse(p.effective || p.sent);
+      if (
+        !(p.status === "Actual" && t <= at && at < end) ||
+        !p.geocode?.UGC?.some((s) => states.has(s.slice(0, 2)))
+      )
+        continue;
+      const tornado = /^Tornado (Watch|Warning|Emergency)$/i.test(p.event);
+      const event = {
+        id: p.id || f.id,
+        name: p.areaDesc || p.event,
+        event: p.event,
+        source: p.senderName,
+        text:
+          [p.description, p.instruction].filter(Boolean).join("\n\n") ||
+          p.headline,
+        t,
+        end,
+        tornado,
+      };
+      if (!["Polygon", "MultiPolygon"].includes(g?.type)) {
+        if (tornado) {
+          const counties = p.geocode.UGC.filter(
+            (code) =>
+              /^[A-Z]{2}C[0-9]{3}$/.test(code) && states.has(code.slice(0, 2)),
+          );
+          if (counties.length) rows.push({ ...event, counties });
+        }
+        continue;
+      }
+      const paths = (g.type === "Polygon" ? [g.coordinates] : g.coordinates)
+        .filter((a) => a[0]?.length >= 3)
+        .map((a) => a[0].map(([x, y]) => [y, x]));
+      if (!paths.length) continue;
+      const poly = paths.reduce((a, b) => (a.length > b.length ? a : b));
+      const [lat, lng] = [0, 1].map(
+        (i) => poly.slice(1).reduce((s, v) => s + v[i], 0) / (poly.length - 1),
+      );
+      rows.push({ ...event, paths, lat, lng });
+    } else {
+      if (!g || g.type !== "Point") continue;
+      const [lng, lat] = g.coordinates;
+      if (g.type !== "Point" || !Number.isFinite(lat) || !Number.isFinite(lng))
+        continue;
+      if (key === "usfire") {
+        const state = p.POOState?.replace(/^US-/, ""),
+          t = p.ModifiedOnDateTime_dt;
+        if (
+          !states.has(state) ||
+          !(t > at - 72 * 3600000 && t <= at) ||
+          p.PercentContained === 100
+        )
+          continue;
+        rows.push({
+          id: p.UniqueFireIdentifier || f.id,
+          name: (p.IncidentName || p.POOCounty || "Wildfire") + ", " + state,
+          acres: p.IncidentSize,
+          contained: p.PercentContained,
+          county: p.POOCounty,
+          t,
+          lat,
+          lng,
+        });
+      } else {
+        const t = Date.parse(p.obstime?.replace(" ", "T") + "Z");
+        if (
+          !states.has(p.state) ||
+          !(t > at - 6 * 3600000 && t <= at) ||
+          !p.observed?.trim() ||
+          !Number.isFinite(+p.observed) ||
+          ![
+            "not_defined",
+            "action",
+            "minor",
+            "moderate",
+            "major",
+            "no_flooding",
+            "low_threshold",
+          ].includes(p.status)
+        )
+          continue;
+        const name = [
+          p.waterbody,
+          p.location !== p.waterbody ? p.location : "",
+          p.state,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        rows.push({
+          id: p.gaugelid,
+          name,
+          stage: +p.observed,
+          action: p.action?.trim() ? +p.action : null,
+          flood: p.flood?.trim() && Number.isFinite(+p.flood) ? +p.flood : null,
+          rank: { major: 6, moderate: 5, minor: 4, action: 2 }[p.status] || 0,
+          t,
+          lat,
+          lng,
+        });
+      }
+    }
+  }
+  if (key.startsWith("usriver") && !rows.length)
+    throw Error("No current gauge readings");
+  return {
+    at,
+    rows,
+    partial: !!(
+      d.properties?.exceededTransferLimit ||
+      d.exceededTransferLimit ||
+      d.pagination?.next
+    ),
+  };
+}
+const pomApi = "https://poweroutmap.com/api/v1/outages/";
+function pomTimestamp(page, at) {
+  const t = Date.parse(page?.meta?.updated);
+  if (
+    !Array.isArray(page?.data) ||
+    !Number.isFinite(t) ||
+    t > at + 120000 ||
+    at - t > 1800000
+  )
+    throw Error("Stale county report");
+  return t;
+}
+async function nationalOutages(at, index, load = read) {
+  const result = new Map();
+  const [mass, first, names] = await Promise.allSettled([
+    load(usOrigins.uspower).then((s) => usOutages(s, at, index)),
+    load(pomApi + "counties?limit=500").then(JSON.parse),
+    load(pomApi + "utilities?limit=100").then(JSON.parse),
+  ]);
+  const base = mass.value;
+  for (const a of base?.rows || []) result.set(a.id, a);
+  let pomTime,
+    companies = [],
+    incomplete = false;
+  try {
+    const top = names.value,
+      t = pomTimestamp(top, at);
+    for (const p of top.data) {
+      const stamp = p.reported_at ? Date.parse(p.reported_at) : t;
+      if (
+        !p.previous_reading &&
+        stamp > at - 1800000 &&
+        stamp <= at + 120000 &&
+        Number.isSafeInteger(p.customers_out) &&
+        p.customers_out > 0 &&
+        typeof p.name === "string"
+      )
+        companies.push([p.name, p.customers_out, stamp]);
+    }
+  } catch {}
+  try {
+    const page = first.value,
+      t = pomTimestamp(page, at);
+    const count = Math.ceil(page.meta.count / 500);
+    if (!Number.isInteger(count) || count > 7)
+      throw Error("Invalid page count");
+    const pages = await Promise.allSettled(
+      Array.from({ length: Math.max(0, count - 1) }, (_, i) =>
+        load(pomApi + "counties?limit=500&offset=" + (i + 1) * 500).then(
+          JSON.parse,
+        ),
+      ),
+    );
+    pomTime = t;
+    const seen = new Set();
+    for (const p of [page, ...pages.map((x) => x.value)]) {
+      if (p?.meta?.updated !== page.meta.updated || !Array.isArray(p?.data)) {
+        incomplete = true;
+        continue;
+      }
+      for (const s of p.data) {
+        const id = String(s.fips).padStart(5, "0"),
+          geo = index[id],
+          n = s.customers_out;
+        if (!geo || !Number.isSafeInteger(n) || n <= 0) continue;
+        seen.add(id);
+        const prev = result.get(id);
+        result.set(id, {
+          id,
+          t,
+          n,
+          county: geo[0],
+          name: geo[1],
+          lat: geo[2],
+          lng: geo[3],
+          source: "pom",
+          providers: prev?.providers || [],
+          otherTime: prev?.t,
+        });
+      }
+    }
+    if (seen.size < page.meta.count) incomplete = true;
+  } catch {
+    incomplete = true;
+  }
+  if (!base && !pomTime) throw Error("No current reports");
+  return {
+    at,
+    rows: [...result.values()],
+    companies,
+    pomTime,
+    updated: base?.updated,
+    delayed: base?.delayed,
+    notice: base?.notice,
+    partial: incomplete || !base,
+  };
+}
+async function collect(key, cities, q) {
+  let at = Date.now(),
+    rows,
+    partial = false;
+  if (key === "uspower")
+    return nationalOutages(at, JSON.parse(assets["/uscountyindex.json"][1]));
+  if (Object.hasOwn(usOrigins, key))
+    return usFeed(key, await read(usOrigins[key]), at);
+  if (key === "report") {
+    if (!/^bacia=[a-z0-9_]{2,20}&pm=\d{1,5}&s=\d{1,5}&sr=\d{0,5}$/.test(q))
+      throw Error("Station");
+    rows = report(
+      await read(
+        "https://sace.sgb.gov.br/niveis/relatorio.php?apenas_grafico=sim&" + q,
+      ),
+    );
+  } else if (key === "fire") {
+    let res = await Promise.allSettled(
+      [0, 1].map(async (n) => {
+        let day = new Date(at - n * 86400000)
+          .toISOString()
+          .slice(0, 10)
+          .replaceAll("-", "");
+        return fire(
+          await read(origins.fire + "focos_diario_br_" + day + ".csv"),
+          at,
+        );
+      }),
+    );
+    if (res.every((r) => r.status === "rejected")) throw Error("INPE");
+    partial = res.some((r) => r.status === "rejected");
+    let map = new Map();
+    for (let item of res.flatMap((r) => r.value || [])) {
+      let a = map.get(item.id);
+      if (!a) map.set(item.id, item);
+      else {
+        a.n += item.n;
+        a.points.push(...item.points);
+      }
+    }
+    rows = [...map.values()];
+  } else {
+    let raw = await read(origins[key]);
+    rows =
+      key === "alert"
+        ? alerts(raw, at)
+        : key === "river"
+          ? river(raw)
+          : power(key, raw, cities);
+    if (!["alert", "copel"].includes(key) && !rows.length)
+      throw Error("No records");
+  }
+  return { at, rows, partial };
+}
+export { collect, origins };
