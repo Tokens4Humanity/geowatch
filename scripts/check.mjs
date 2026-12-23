@@ -373,7 +373,6 @@ test("country choices isolate all startup assets and polling endpoints", async (
           "/api/usfire",
           "/api/usriver",
           "/api/usrivermore",
-          "/api/ushistory",
           "/api/uspower",
           "/api/usalert",
         ]
@@ -384,7 +383,6 @@ test("country choices isolate all startup assets and polling endpoints", async (
           "/directory.json",
           "/api/fire",
           "/api/river",
-          "/api/history",
           "/api/alert?format=delta",
           "/api/sp",
           "/api/rj",
@@ -1080,32 +1078,31 @@ test("trend charts leave gaps for missed polls and never add half of the US gaug
   );
   assert.equal(trendValues({}, "fire").length, 0);
 });
-test("overall activity weights layers equally and hides without enough data", async () => {
+test("Sources loads only the selected country's history and renders its chart", async () => {
   const code = await fs.readFile("src/app.js", "utf8");
-  const { trendIndex } = vm.runInNewContext(
-    code.slice(
-      code.indexOf("  function trendValues("),
-      code.indexOf("  function trendPanel("),
-    ) + ";({trendIndex})",
-    { us: false, power: ["sp", "ce"] },
-  );
-  const flat = (n) => Array(48).fill(n);
-  // Fire averages 100 and ends at 200. Both power feeds stay flat.
-  const fire = [...flat(100).slice(2), 0, 200];
-  const index = trendIndex({ fire, sp: flat(9), ce: flat(5000) });
-  assert.deepEqual(
-    Array.from(index.layers, ([k, n]) => k + n),
-    ["fire200", "power100"],
-  );
-  assert.equal(index.last, 150);
-  // Rare events and short histories are left out.
-  assert.equal(trendIndex({ fire, river: flat(2) }), null);
-  assert.equal(
-    trendIndex({ fire, sp: flat(null).fill(9, 0, 11) }),
-    null,
-  );
-  // A missing layer leaves a gap, and an old index is not shown as current.
-  const gap = flat(9).fill(null, 20, 22);
-  assert.equal(trendIndex({ fire, sp: gap }).values[20], null);
-  assert.equal(trendIndex({ fire, sp: flat(9).fill(null, 45) }), null);
+  for (const us of [false, true]) {
+    const calls = [];
+    const node = { dataset: { trend: "fire" } };
+    const loadTrends = vm.runInNewContext(
+      code.slice(
+        code.indexOf("  function trendLines("),
+        code.indexOf("  function sources("),
+      ) + ";loadTrends",
+      {
+        us,
+        all: () => [node],
+        get: async (path) => {
+          calls.push(path);
+          return { series: { fire: [2, 4], usfire: [7, 9] } };
+        },
+        power: us ? ["power"] : ["sp"],
+        t: (p, e) => e,
+        num: String,
+        esc: String,
+      },
+    );
+    await loadTrends();
+    assert.deepEqual(calls, [us ? "/api/ushistory" : "/api/history"]);
+    assert.match(node.innerHTML, us ? /latest 9 · max 9/ : /latest 4 · max 4/);
+  }
 });

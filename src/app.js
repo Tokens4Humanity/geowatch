@@ -959,7 +959,6 @@
     mode = "sat",
     labels = true,
     enabled = new Set(types),
-    trends = null,
     reportData = {},
     focus = null;
   const map = L.map("map", {
@@ -2667,9 +2666,7 @@
           );
         })
         .join("") +
-      "</div>" +
-      trendPanel() +
-      '<div class="line highlights"><h2>' +
+      '</div><div class="line highlights"><h2>' +
       t("Destaques", "Highlights") +
       '</h2><button class="text" id="see">' +
       t("Ver lista", "View list") +
@@ -2691,7 +2688,6 @@
       draw();
     };
     $("#see").onclick = () => list();
-    if ($("#trendInfo")) $("#trendInfo").onclick = trendInfo;
     all("[data-k]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -3212,137 +3208,6 @@
     const more = series.usrivermore || [];
     return (series.usriver || []).map((n, i) =>
       n == null || more[i] == null ? null : n + more[i],
-    );
-  }
-  // Feeds count different things. Compare each with its own 24-hour mean, then
-  // weight layers equally so five power feeds do not outvote one fire feed.
-  function trendIndex(series) {
-    const mean = (vs) => vs.reduce((sum, n) => sum + n, 0) / vs.length,
-      present = (vs) => vs.filter((n) => n != null),
-      enough = (vs) => present(vs).length >= 12;
-    const layers = [];
-    for (const k of ["fire", "river", "power", "alert"]) {
-      const parts = (k === "power" ? power : [k])
-        .map((key) => trendValues(series, key))
-        // Six hours of readings, and enough events for a stable percentage.
-        .filter((vs) => enough(vs) && mean(present(vs)) >= 5)
-        .map((vs) => {
-          const base = mean(present(vs));
-          return vs.map((n) => (n == null ? null : (100 * n) / base));
-        });
-      if (!parts.length) continue;
-      layers.push([
-        k,
-        parts[0].map((_, i) => {
-          const at = present(parts.map((vs) => vs[i]));
-          return at.length ? mean(at) : null;
-        }),
-      ]);
-    }
-    if (layers.length < 2) return null;
-    // A slot needs every layer. Otherwise a missing feed would look like a change.
-    const values = layers[0][1].map((_, i) =>
-      layers.every(([, vs]) => vs[i] != null)
-        ? mean(layers.map(([, vs]) => vs[i]))
-        : null,
-    );
-    if (!enough(values) || !present(values.slice(-3)).length) return null;
-    const latest = values.findLastIndex((n) => n != null);
-    return {
-      layers: layers.map(([k, vs]) => [k, vs[latest]]),
-      values,
-      last: values[latest],
-    };
-  }
-  function trendPanel() {
-    const index = trends && trendIndex(trends);
-    if (!index) return "";
-    const diff = Math.round(index.last - 100),
-      max = Math.max(120, ...index.values.filter((n) => n != null)),
-      mid = (62 - 5600 / max).toFixed(1);
-    const text =
-      Math.abs(diff) < 10
-        ? t("Perto da média de 24 h", "Near the 24h average")
-        : num(Math.abs(diff)) +
-          "% " +
-          (diff > 0
-            ? t("acima da média de 24 h", "above the 24h average")
-            : t("abaixo da média de 24 h", "below the 24h average"));
-    return (
-      '<div class="trend"><div class="line"><h2>' +
-      t("Atividade geral", "Overall activity") +
-      '</h2><button class="text" id="trendInfo" aria-label="' +
-      t("Como é calculado", "How this is calculated") +
-      '" title="' +
-      t("Como é calculado", "How this is calculated") +
-      '">' +
-      icon("info") +
-      "</button></div><b>" +
-      text +
-      '</b><svg class="graph" viewBox="0 0 280 66" role="img" aria-label="' +
-      text +
-      '">' +
-      trendLines(index.values, max) +
-      '<path d="M3 ' +
-      mid +
-      'h274" stroke="#626e80" stroke-dasharray="3 4"/></svg><small>' +
-      index.layers.map(([k]) => title(k)).join(" · ") +
-      "</small><small>" +
-      t(
-        "Tracejado: média de 24 h. Compara o número de registros e não mede risco.",
-        "Dashed: 24h average. Compares record counts and does not measure risk.",
-      ) +
-      "</small></div>"
-    );
-  }
-  function trendInfo() {
-    const index = trends && trendIndex(trends);
-    if (!index) return;
-    const percent = (n) => num(Math.round(n)) + "%";
-    dialog(
-      t("Como é calculado", "How this is calculated"),
-      "<p>" +
-        t(
-          "Cada fonte conta coisas diferentes, como municípios com focos ou estações em atenção. Por isso, comparamos cada uma com a própria média das últimas 24 h, que vale 100%.",
-          "Each source counts something different, such as wildfires or gauges at action stage. We compare each one with its own average over the last 24 hours, which equals 100%.",
-        ) +
-        "</p><p>" +
-        (us
-          ? ""
-          : t(
-              "As distribuidoras de energia formam uma única camada. ",
-              "The power utilities are combined into a single layer. ",
-            )) +
-        t(
-          "O resultado é a média das camadas, todas com o mesmo peso.",
-          "The result is the average of the layers, all weighted equally.",
-        ) +
-        "</p>" +
-        index.layers
-          .map(
-            ([k, n]) =>
-              '<div class="plant-stat"><span>' +
-              title(k) +
-              "</span><b>" +
-              percent(n) +
-              "</b></div>",
-          )
-          .join("") +
-        '<div class="plant-stat"><b>' +
-        t("Média das camadas", "Layer average") +
-        "</b><b>" +
-        percent(index.last) +
-        "</b></div><p>" +
-        t(
-          "Há um ponto a cada 30 minutos. Uma fonte entra com pelo menos 6 h de leituras e média de 5 ou mais registros. Falhas de coleta aparecem como lacunas.",
-          "There is one point every 30 minutes. A source needs at least 6 hours of readings and an average of 5 or more records. Missed readings appear as gaps.",
-        ) +
-        "</p><p>" +
-        t(
-          "Compara o número de registros, não a gravidade. Abaixo da média não significa seguro. Siga os avisos oficiais.",
-          "This compares record counts, not severity. Below average does not mean safe. Follow official warnings.",
-        ) +
-        "</p>",
     );
   }
   async function loadTrends() {
@@ -4656,12 +4521,6 @@
       data.river = combineGauges(gaugeParts);
       renderFeed();
     }
-    get("/api/" + (us ? "us" : "") + "history", "no-store")
-      .catch(() => null)
-      .then((feed) => {
-        trends = feed?.series || null;
-        if (!selected && !plantMode) main();
-      });
     await Promise.all(
       feeds.map(async (k) => {
         if (k === "river") return gauges();

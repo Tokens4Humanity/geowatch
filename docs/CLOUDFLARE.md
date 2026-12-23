@@ -91,7 +91,7 @@ Steady state is one current object per alert feed plus recently opened station r
 
 The `feed_history` table backs the 24-hour curves under **Sources**. The first successful poll in each half hour stores one count per source. Each source has 48 slots that are overwritten a day later, so 13 sources never exceed 624 rows or about 624 writes per day. No cleanup job is needed. Missed polls appear as gaps. River counts include only gauges at action stage or above. Outage counts include only places with customers out. `/api/history` (Brazil) and `/api/ushistory` are cached at the edge for five minutes. The standalone preview has no history.
 
-**Overall activity** in the side panel divides each feed by its own 24-hour mean, averages the utilities into one power layer, then averages the layers equally. A feed needs 12 half-hour readings and a mean of at least five records. The panel stays hidden with fewer than two layers or no recent value. It compares record counts and does not measure risk.
+The browser requests this history only when someone opens **Sources** from the alerts view. Map refreshes and the main sidebar do not request it.
 
 ## Daily generation imports
 
