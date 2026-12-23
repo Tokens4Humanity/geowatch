@@ -27,9 +27,10 @@ target = args.output / (args.country + ".json")
 def fetch(name, url):
     dest = args.cache / name
     if not args.offline:
+        print("Downloading", name, flush=True)
         tmp = dest.with_suffix(".tmp")
         subprocess.run(["curl", "--proto", "=https", "-fsSL", "--retry", "2",
-                        "--max-time", "120", url, "-o", str(tmp)], check=True)
+                        "--connect-timeout", "12", "--max-time", "120", url, "-o", str(tmp)], check=True)
         tmp.replace(dest)
     return dest
 
@@ -213,6 +214,19 @@ if len(result["rows"]) < 2000 or len(result["history"]) < 100:
     raise ValueError("Incomplete data")
 if target.exists():
     old = json.loads(target.read_bytes())
+    if len(result["rows"]) < 0.9 * len(old["rows"]):
+        raise ValueError("Unexpected loss of facilities. Check the registry format.")
+    if not result["demand"]:
+        result["demand"] = old["demand"]
     if old["times"][-1] > result["times"][-1] or old["asof"] > result["asof"]:
         raise ValueError("Refusing to publish an older snapshot")
-target.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":")))
+for row in result["rows"]:
+    key = row[10]
+    if key and key != row[0] and not result["labels"].get(key):
+        raise ValueError("Unlabelled combined plant series")
+if any(len(series) != len(result["times"]) for series in result["history"].values()):
+    raise ValueError("Mismatched timestamps")
+payload = json.dumps(result, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+staging = target.with_suffix(".tmp")
+staging.write_text(payload)
+staging.replace(target)

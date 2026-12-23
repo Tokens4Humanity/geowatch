@@ -298,7 +298,7 @@
     plantError = false;
     if (plantMode) main();
     try {
-      const d = await get("/api/plants-" + country.toLowerCase());
+      const d = await get("/api/plants-" + country.toLowerCase() + "?schema=1");
       if (d.country !== country || !Array.isArray(d.rows) || !d.times?.length)
         throw Error("registry");
       plants = d;
