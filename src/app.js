@@ -3979,30 +3979,179 @@
     clear();
     fit();
   };
-  $("#handle").onclick = () => document.body.classList.toggle("expanded");
-  let y0;
-  $("#panel").addEventListener(
-    "touchstart",
-    (e) => (y0 = e.touches[0].clientY),
-    { passive: true },
-  );
-  $("#panel").addEventListener(
-    "touchend",
-    (e) => {
-      if (!mobile() || $("#main").scrollTop > 0) return;
-      let delta = e.changedTouches[0].clientY - y0;
-      if (delta < -48) document.body.classList.add("expanded");
-      if (delta > 48) {
-        if (
-          !document.body.classList.contains("expanded") &&
-          (selected || plant)
-        )
-          clear();
-        document.body.classList.remove("expanded");
+  function setupSheet() {
+    const panel = $("#panel"),
+      handle = $("#handle"),
+      list = $("#main");
+    const classes = document.body.classList;
+    let drag,
+      motion,
+      suppressClick = false;
+    const expanded = () => classes.contains("expanded");
+    const height = () => panel.getBoundingClientRect().height;
+    function settle(open, dismiss = false) {
+      const from = height();
+      motion?.cancel();
+      motion = null;
+      panel.style.height = "";
+      panel.classList.remove("dragging");
+      if (dismiss) clear();
+      classes.toggle("expanded", open);
+      handle.setAttribute("aria-expanded", String(open));
+      if (!open && !classes.contains("detail")) list.scrollTop = 0;
+      const to = height();
+      if (
+        mobile() &&
+        Math.abs(from - to) > 1 &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        motion = panel.animate(
+          [{ height: from + "px" }, { height: to + "px" }],
+          { duration: 220, easing: "cubic-bezier(.22,.8,.25,1)" },
+        );
       }
-    },
-    { passive: true },
-  );
+    }
+    function start(e, point) {
+      suppressClick = false;
+      if (!mobile() || e.target.closest("select,input,textarea")) return;
+      const inList = list.contains(e.target);
+      // Leave scrolling inside an open list to the browser. The handle
+      // and the tab bar remain draggable at any scroll position.
+      if (
+        inList &&
+        list.scrollTop > 1 &&
+        (expanded() || classes.contains("detail"))
+      )
+        return;
+      drag = {
+        x: point.clientX,
+        y: point.clientY,
+        last: point.clientY,
+        time: e.timeStamp,
+        open: expanded(),
+        initial: height(),
+        inList,
+        moving: false,
+        velocity: 0,
+      };
+    }
+    function move(e, point) {
+      if (!drag) return;
+      const dy = point.clientY - drag.y;
+      if (!drag.moving) {
+        if (Math.max(Math.abs(dy), Math.abs(point.clientX - drag.x)) < 5)
+          return;
+        if (
+          Math.abs(dy) < Math.abs(point.clientX - drag.x) ||
+          (drag.open && drag.inList && dy < 0) ||
+          (!drag.open && !classes.contains("detail") && dy > 0)
+        ) {
+          drag = null;
+          return;
+        }
+        drag.moving = true;
+        motion?.cancel();
+        panel.classList.add("dragging");
+        // Measure the actual snap points, including the bottom safe area.
+        classes.remove("expanded");
+        drag.low = height();
+        classes.add("expanded");
+        drag.high = height();
+        if (!drag.open && classes.contains("detail") && dy > 0) {
+          drag.dismiss = true;
+          drag.low = Math.min(
+            drag.low,
+            (plant ? 199 : us ? 215 : 212) +
+              parseFloat(getComputedStyle(panel).paddingBottom),
+          );
+          classes.remove("expanded");
+        }
+      }
+      if (e.cancelable) e.preventDefault();
+      const elapsed = e.timeStamp - drag.time;
+      if (elapsed > 0) drag.velocity = (point.clientY - drag.last) / elapsed;
+      drag.last = point.clientY;
+      drag.time = e.timeStamp;
+      const current = Math.max(
+        drag.low,
+        Math.min(drag.high, drag.initial - dy),
+      );
+      panel.style.height = current + "px";
+    }
+    function end(e, cancel = false) {
+      const d = drag;
+      drag = null;
+      if (!d?.moving) return;
+      if (e.cancelable) e.preventDefault();
+      suppressClick = true;
+      const delta = d.last - d.y;
+      const flick =
+        e.timeStamp - d.time < 100 &&
+        Math.abs(d.velocity) > 0.42 &&
+        d.velocity * delta > 0;
+      const commit = !cancel && Math.abs(delta) >= (flick ? 12 : 32);
+      settle(commit ? delta < 0 : d.open, commit && d.dismiss && delta > 0);
+    }
+    panel.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) start(e, e.touches[0]);
+        else end(e, true);
+      },
+      { passive: true },
+    );
+    panel.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches.length === 1) move(e, e.touches[0]);
+      },
+      { passive: false },
+    );
+    panel.addEventListener("touchend", (e) => end(e), { passive: false });
+    panel.addEventListener("touchcancel", (e) => end(e, true));
+    // Mouse and pen support for narrow windows and tablets.
+    panel.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch" || e.button !== 0 || !e.isPrimary) return;
+      start(e, e);
+      if (drag) {
+        drag.pointer = e.pointerId;
+        // A fast swipe can leave the sheet before the very first move.
+        e.target.setPointerCapture(e.pointerId);
+      }
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (drag?.pointer !== e.pointerId) return;
+      move(e, e);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      window.addEventListener(type, (e) => {
+        if (drag?.pointer === e.pointerId) end(e, type !== "pointerup");
+      });
+    }
+    panel.addEventListener(
+      "click",
+      (e) => {
+        if (suppressClick && e.detail) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        suppressClick = false;
+      },
+      true,
+    );
+    const syncState = () =>
+      handle.setAttribute("aria-expanded", String(expanded()));
+    new MutationObserver(syncState).observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    syncState();
+    handle.onclick = () => settle(!expanded());
+    window.addEventListener("resize", (e) => {
+      if (drag) end(e, true);
+    });
+  }
+  setupSheet();
   document.addEventListener("click", (e) => {
     if (e.target === $("#dialog")) {
       let box = e.target.getBoundingClientRect();

@@ -282,7 +282,12 @@ test("country choices isolate all startup assets and polling endpoints", async (
         className: "",
         remove() {},
         insertAdjacentHTML() {},
-        classList: { add() {}, remove() {}, toggle() {} },
+        classList: {
+          add() {},
+          remove() {},
+          toggle() {},
+          contains: () => false,
+        },
         style: {},
         setAttribute() {},
         addEventListener() {},
@@ -343,6 +348,9 @@ test("country choices isolate all startup assets and polling endpoints", async (
       L,
       window: { geowatchSatellite: () => layer, addEventListener() {} },
       matchMedia: () => ({ matches: false }),
+      MutationObserver: class {
+        observe() {}
+      },
       ResizeObserver: class {
         observe() {}
       },
@@ -801,4 +809,86 @@ test("river feeds recheck stale caches and show gauge counts up to the 24-hour b
     now,
   );
   assert.equal(usa.gaugeLabel(partial, now), "1 river gauge · partial");
+});
+
+test("mobile sheet follows touch motion, snaps both ways and yields to scrolling", async () => {
+  const app = await fs.readFile("src/app.js", "utf8");
+  const source = app.slice(
+    app.indexOf("  function setupSheet()"),
+    app.indexOf("  setupSheet();") + "  setupSheet();".length,
+  );
+  const expanded = new Set();
+  const classList = {
+    contains: (key) => expanded.has(key),
+    add: (key) => expanded.add(key),
+    remove: (key) => expanded.delete(key),
+    toggle: (key, on) => (on ? expanded.add(key) : expanded.delete(key)),
+  };
+  const handlers = {};
+  const handle = { closest: () => null, setAttribute() {} };
+  const list = {
+    closest: () => null,
+    scrollTop: 0,
+    contains: (t) => t === list,
+  };
+  const panel = {
+    classList,
+    style: {},
+    addEventListener: (name, fn) => (handlers[name] = fn),
+    getBoundingClientRect: () => ({
+      height:
+        parseFloat(panel.style.height) ||
+        (expanded.has("expanded") ? 728 : 212),
+    }),
+  };
+  vm.runInNewContext(source, {
+    $: (id) => ({ "#panel": panel, "#handle": handle, "#main": list })[id],
+    document: { body: { classList } },
+    window: { addEventListener() {} },
+    MutationObserver: class {
+      observe() {}
+    },
+    matchMedia: () => ({ matches: true }),
+    mobile: () => true,
+  });
+  const touch = (type, y, time, target = handle) => {
+    let blocked = false;
+    handlers["touch" + type]({
+      timeStamp: time,
+      target,
+      touches: [{ clientX: 110, clientY: y }],
+      cancelable: true,
+      preventDefault: () => (blocked = true),
+    });
+    return blocked;
+  };
+  touch("start", 645, 0);
+  assert.ok(touch("move", 500, 100));
+  assert.equal(panel.style.height, "357px");
+  touch("end", 500, 115);
+  assert.ok(expanded.has("expanded"));
+  list.scrollTop = 100;
+  touch("start", 300, 200, list);
+  assert.equal(touch("move", 410, 300, list), false);
+  touch("end", 410, 330, list);
+  assert.ok(expanded.has("expanded"));
+  touch("start", 130, 350);
+  touch("move", 225, 420);
+  assert.equal(panel.style.height, "633px");
+  touch("end", 225, 440);
+  assert.ok(!expanded.has("expanded"));
+  assert.equal(list.scrollTop, 0);
+  touch("start", 650, 500, list);
+  touch("move", 585, 525, list);
+  touch("cancel", 585, 530, list);
+  assert.ok(!expanded.has("expanded"));
+  assert.equal(panel.style.height, "");
+  touch("start", 650, 600);
+  touch("move", 632, 627);
+  touch("end", 632, 635);
+  assert.ok(expanded.has("expanded"));
+  touch("start", 310, 700, list);
+  assert.equal(touch("move", 240, 750, list), false);
+  touch("end", 240, 755, list);
+  assert.ok(expanded.has("expanded"));
 });
