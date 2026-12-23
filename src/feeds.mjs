@@ -617,6 +617,10 @@ async function nationalOutages(at, index, load = read) {
           lat: geo[2],
           lng: geo[3],
           source: "pom",
+          // Only pair the county estimate with the denominator in that same reading.
+          ...(Number.isSafeInteger(s.customers) && s.customers >= n
+            ? { total: s.customers }
+            : {}),
           providers: prev?.providers || [],
           otherTime: prev?.t,
         });

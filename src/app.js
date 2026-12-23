@@ -1247,7 +1247,7 @@
     return box;
   }
   function inAlert(a, lat, lng) {
-    return a.paths.some((path) => {
+    function contains(path) {
       const box = ringBounds(path);
       if (
         lat < box.getSouth() ||
@@ -1264,7 +1264,10 @@
           inside = !inside;
       }
       return inside;
-    });
+    }
+    return a.paths.some(
+      (path, i) => contains(path) && !a.holes?.[i]?.some(contains),
+    );
   }
   function overlap(a) {
     if (!a.paths) return "";
@@ -1726,25 +1729,32 @@
     }
     return placed;
   }
-  function tornadoArea(a, paths) {
-    const watch = a.event === "Tornado Watch";
-    L.polygon(
-      paths.map((ring) => [ring]),
-      {
-        color: watch ? "#ff9b27" : "#ff414b",
-        weight: 2.8,
-        fillOpacity: 0.17,
-        interactive: false,
-        dashArray: watch ? "8 5" : null,
-      },
-    ).addTo(markers);
+  function tornadoArea(a, view) {
+    // County lists locate a watch icon. They do not describe the path of a storm.
+    if (
+      !a ||
+      a.k !== "tornado" ||
+      a.counties ||
+      !/^Tornado (Warning|Emergency)$/i.test(a.event)
+    )
+      return;
+    const polygons = [];
+    a.paths.forEach((ring, i) => {
+      if (!view || view.intersects(ringBounds(ring)))
+        polygons.push([ring, ...(a.holes?.[i] || [])]);
+    });
+    if (!polygons.length) return;
+    L.polygon(polygons, {
+      color: "#ff414b",
+      weight: 2.8,
+      fillOpacity: 0.17,
+      interactive: false,
+    }).addTo(markers);
   }
 
-  // Public alerts use megaphones only. Skip their geometry entirely when
-  // a marker is already visible. Tornadoes remain a separate area layer.
   function alertMarkers(visible, selected, extent, z) {
     if (z <= 6) {
-      if (selected?.k === "tornado") tornadoArea(selected, selected.paths);
+      tornadoArea(selected);
       return [];
     }
     const represented = new Set(visible.map((a) => a.k));
@@ -1752,16 +1762,9 @@
     const view = us ? extent.pad(0.25) : null;
     for (const a of items) {
       if (!a.paths || !shown(a)) continue;
-      const tornado = a.k === "tornado";
-      if (!tornado && represented.has(a.k)) continue;
-      a.pathBounds ??= a.paths.map(ringBounds);
-      if (tornado) {
-        const paths = a.paths.filter((_, i) =>
-          view.intersects(a.pathBounds[i]),
-        );
-        if (paths.length) tornadoArea(a, paths);
-      }
+      if (us) tornadoArea(a, view);
       if (represented.has(a.k)) continue;
+      a.pathBounds ??= a.paths.map(ringBounds);
       const anchor = areaAnchor(a, extent);
       if (!anchor) continue;
       fallbacks.push({ ...a, lat: anchor.lat, lng: anchor.lng, areaSource: a });
@@ -1776,7 +1779,7 @@
       extent.intersects(a.pathBounds[i]),
     );
     if (!matching.length) return;
-    if (inAlert({ paths: matching }, center.lat, center.lng)) return center;
+    if (inAlert(a, center.lat, center.lng)) return center;
     const bounds = L.bounds([0, 0], map.getSize());
     for (const path of matching) {
       const clipped = L.PolyUtil.clipPolygon(
@@ -1786,8 +1789,12 @@
       if (clipped.length < 3) continue;
       const mid = L.bounds(clipped).getCenter(),
         pos = map.containerPointToLatLng(mid);
-      if (inAlert({ paths: [path] }, pos.lat, pos.lng)) return pos;
-      return map.containerPointToLatLng(clipped[0]);
+      if (inAlert(a, pos.lat, pos.lng)) return pos;
+      if (!a.holes) return map.containerPointToLatLng(clipped[0]);
+      for (const pt of clipped) {
+        const candidate = map.containerPointToLatLng(pt);
+        if (inAlert(a, candidate.lat, candidate.lng)) return candidate;
+      }
     }
   }
 
@@ -2192,7 +2199,19 @@
     ext(pomUrl, "Power Out Map") + " · " + ext(massUrl, "MassOutage");
   function usPowerInfo(a) {
     const other = a.source === "pom" && a.providers.length;
+    const pct = outagePercent(a);
     return (
+      (pct
+        ? '<p class="comparison power">' +
+          pct +
+          t(" de ", " of ") +
+          num(a.total) +
+          t(
+            " clientes monitorados no condado",
+            " tracked customers in the county",
+          ) +
+          "</p>"
+        : "") +
       "<p>" +
       t("Estimativa parcial do condado.", "Partial county estimate.") +
       " " +
@@ -2265,8 +2284,8 @@
   function noticeInfo(a) {
     const note = a.counties
       ? t(
-          "Área aproximada dos condados citados no aviso.",
-          "Generalized boundaries of counties named in the notice.",
+          "O ícone representa os condados citados no aviso. A posição de um tornado é desconhecida.",
+          "The icon represents the counties named in the notice. It does not locate a tornado.",
         )
       : a.k === "tornado"
         ? t(
@@ -2381,8 +2400,8 @@
         ) +
         "<p>" +
         t(
-          "Avisos terrestres com polígonos. Tornados também podem usar limites aproximados de condados citados pelo NWS. Textos oficiais em inglês.",
-          "Mapped land alerts. Tornado notices can also use approximate boundaries for the counties named by NWS. Official text is in English.",
+          "As áreas em vermelho indicam alertas de tornado com limites publicados pelo NWS. Avisos por condado aparecem apenas como ícones. Textos oficiais em inglês.",
+          "Red areas show tornado warnings and emergencies with NWS boundaries. County-only notices use icons. Official text is in English.",
         ) +
         "</p>" +
         line(title("power"), "power", pomUrl) +

@@ -608,12 +608,23 @@ test("county estimates never sum overlapping feeds or convert missing reports to
             meta: { updated, count: 1 },
             data: u.includes("utilities")
               ? [{ name: "Georgia Power (Southern Co)", customers_out: 77 }]
-              : [{ fips: "13121", customers_out: 18 }],
+              : [{ fips: "13121", customers_out: 18, customers: 1200 }],
           },
     );
   const out = await parse(at, index, load);
   assert.equal(out.rows.length, 1);
   assert.equal(out.rows[0].n, 18);
+  assert.equal(out.rows[0].total, 1200);
+  for (const customers of [undefined, 0, 17, "unknown"]) {
+    const invalid = await parse(at, index, async (u) => {
+      if (!u.includes("counties?")) return load(u);
+      const page = JSON.parse(await load(u));
+      page.data[0].customers = customers;
+      return JSON.stringify(page);
+    });
+    assert.equal(invalid.rows[0].n, 18);
+    assert.equal(invalid.rows[0].total, undefined);
+  }
   assert.equal(out.rows[0].providers[0][2], 9);
   assert.equal(out.companies[0][1], 77);
   await assert.rejects(parse(at + 7200000, index, load));
@@ -1002,7 +1013,7 @@ test("public alerts keep megaphones without painting regions, including when sel
     ) + ";alertMarkers",
     {
       L: {
-        polygon: (paths, options) => ({ addTo: () => polygons.push(options) }),
+        polygon: (paths) => ({ addTo: () => polygons.push(paths) }),
       },
       markers: {},
       items,
@@ -1024,6 +1035,21 @@ test("public alerts keep megaphones without painting regions, including when sel
   items.push(tornado);
   render(items, tornado, extent, 9);
   render(items, tornado, extent, 5);
+  assert.equal(polygons.length, 0);
+  const county = { ...tornado, event: "Tornado Warning", counties: ["GAC121"] };
+  items.push(county);
+  render(items, county, extent, 8);
+  render(items, county, extent, 4);
+  assert.equal(polygons.length, 0);
+  const hole = [
+    [0.1, 0.2],
+    [0.2, 0.3],
+    [0.1, 0.3],
+  ];
+  const warning = { ...tornado, event: "Tornado Warning", holes: [[hole]] };
+  items.push(warning);
+  render(items, warning, extent, 8);
+  render(items, warning, extent, 5);
   assert.equal(polygons.length, 2);
-  assert.ok(polygons.every((p) => p.dashArray === "8 5"));
+  assert.ok(polygons.every((paths) => paths[0][1] === hole));
 });
