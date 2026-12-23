@@ -17,6 +17,13 @@ const unavailable = () =>
     { error: "Unavailable" },
     { status: 503, headers: { "cache-control": "no-store" } },
   );
+// Cloudflare can rewrite the browser TTL of a public cache hit to four
+// hours. Keep the shared edge object separate from the live browser response.
+export function browserFeed(response) {
+  const result = new Response(response.body, response);
+  result.headers.set("cache-control", "private, no-store");
+  return result;
+}
 const cities = () => cityIndex;
 // Reports are drill-downs. Only a fixed, known SGB station can trigger a read.
 async function report(env, q) {
@@ -105,10 +112,12 @@ export default {
       if (!known(id)) return new Response(null, { status: 404 });
       const delta =
         id === "alert" && url.searchParams.get("format") === "delta";
-      url.search = delta ? "?format=delta" : "";
+      const river = ["river", "usriver", "usrivermore"].includes(id);
+      const recheck = river && url.searchParams.get("recheck") === "1";
+      url.search = river ? "?snapshot=river-v2" : delta ? "?format=delta" : "";
       const cacheKey = new Request(url.toString());
-      const hit = await caches.default.match(cacheKey);
-      if (hit) return hit;
+      const hit = !recheck && (await caches.default.match(cacheKey));
+      if (hit) return browserFeed(hit);
       const item = await snapshot(env, id);
       if (!item) return unavailable();
       if (delta) item.rows = compactAlerts(item.rows);
@@ -119,7 +128,7 @@ export default {
         },
       });
       ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
-      return response;
+      return browserFeed(response);
     } catch {
       return unavailable();
     }

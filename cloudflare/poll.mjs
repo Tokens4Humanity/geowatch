@@ -89,10 +89,16 @@ export async function snapshot(env, id, now = seconds(), retry = true) {
   )
     .bind(id)
     .first();
-  if (!state?.object_key || now - state.last_ok >= state.max_age_s) return null;
+  if (!state?.object_key) return null;
+  const river = ["river", "usriver", "usrivermore"].includes(id);
+  if (now - state.last_ok >= state.max_age_s)
+    return river && now - state.last_ok >= 86400
+      ? { archived: true, at: state.last_ok * 1000, rows: [] }
+      : null;
   const obj = await env.SNAPSHOTS.get(state.object_key);
   if (!obj) return retry ? snapshot(env, id, now, false) : null;
   const result = await obj.json();
+  if (river) result.at = state.last_ok * 1000;
   if (state.failures || now - state.last_ok > state.interval_s + 90)
     result.delayed = true;
   return result;

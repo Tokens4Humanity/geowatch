@@ -55,17 +55,17 @@ Keep credentials in the CLI keychain or CI secrets. The site has no admin endpoi
 1. Each minute the scheduled handler claims up to four groups of 100 due rows. D1 atomically assigns a random five-minute lease to each group. Only the source name and token go into the queue. URLs come from code. The queue is never a user-controlled URL fetcher.
 2. Up to four concurrent consumers process batches of two. Each message carries up to three jobs. A consumer claims each row once, fetches and validates its source, then writes a new R2 object. D1 switches its pointer only if the lease is still valid. Duplicate deliveries and late completions cannot overwrite a newer pointer. A lost claim expires after five minutes. After D1 commits the pointer, the consumer deletes the old object immediately. If publication loses a race, it deletes the losing object. Readers retry the pointer once if the old object has already gone. Two-day R2 lifecycle rules cover abandoned versions and station details.
 3. An upstream failure preserves the previous result. Retry intervals double from 60 seconds to one hour. Delivery or storage exceptions use the queue retry setting. A claim already started is skipped on redelivery and becomes eligible again when the lease expires. Success clears the failure count. A stale snapshot is marked delayed until its age limit, then the API returns 503. Source-specific timestamps and alert expiry still apply.
-4. Requests read D1 and R2 on cache misses. Public snapshots can stay at the edge for 30 seconds. The browser refreshes every five minutes while visible. A requested Brazilian gauge detail is the exception. Its ID must be in the local station list and its upstream response is reused for five minutes in R2. The email flow has its own same-origin routes below.
+4. Requests read D1 and R2 on cache misses. Snapshots can stay at the edge for 30 seconds. The Worker returns private, non-cacheable responses to browsers on both cache hits and misses. A stale river timestamp prompts a single recheck against D1 and R2. The browser refreshes every five minutes while visible. A requested Brazilian gauge detail is the exception. Its ID must be in the local station list and its upstream response is reused for five minutes in R2. The email flow has its own same-origin routes below.
 
 | Sources | Target interval | Snapshot expires |
 | --- | --- | --- |
 | Civil Defense, NWS | 2 minutes | 6 minutes |
-| River overview, both NOAA queries | 5 minutes | 30 minutes |
+| River overview, both NOAA queries | 5 minutes | 24 hours for display only |
 | Brazil distribution feeds and US outage aggregation | 5 minutes | 15 minutes |
 | NIFC | 10 minutes | 30 minutes |
 | INPE | 15 minutes | 60 minutes |
 
-The [migration](../cloudflare/migrations/0001_sources.sql) is authoritative. All DB times are Unix seconds. Payload times are Unix milliseconds. Check status with the production config and the following query.
+The [source registry](../cloudflare/migrations/0001_sources.sql) and [river retention update](../cloudflare/migrations/0006_river_retention.sql) define these limits. Delayed gauge lists retain the station count and last check age. After 24 hours without a successful poll, only the archive timestamp remains. River emails require a successful, current poll under 30 minutes old and a reading under three hours old. All DB times are Unix seconds. Payload times are Unix milliseconds. Check status with the production config and the following query.
 
 ```sql
 SELECT id, records, partial, datetime(last_ok,'unixepoch') AS utc,
@@ -114,7 +114,7 @@ After each successful poll, a separate queue message references the feed and sna
 | Rivers | Flood stage or higher within 5 km, measured less than three hours ago. Brazil also requires a dated station detail. Rising or above-average readings alone do not qualify. | One per reported severity per 12 hours. A higher severity can trigger sooner. |
 | Power | A reported CPFL or RGE emergency in the matched neighborhood and municipality under 45 minutes old, or an unplanned Copel incident in that municipality within 1 km. | One per six hours. |
 
-A city-wide count, county estimate or generation loss cannot establish which homes lost power. River proximity is an opt-in observation. A river can flood downstream and spare nearby homes on higher ground. A published flood warning covering the pin can reach users through public alerts independently of the gauge radius.
+A city-wide count, county estimate or generation loss cannot establish which homes lost power. All country topics are preselected. The user can uncheck any topic, and email consent is separate. Power preferences can be saved outside current coverage. Delivery requires a qualifying local report. A river can flood downstream and spare nearby homes on higher ground. A published flood warning covering the pin can reach users through public alerts independently of the gauge radius.
 
 ### Mail budget and operations
 

@@ -277,3 +277,43 @@ test("fall back only on confirmed Cloudflare quota rejection or allocated cycle 
   assert.equal(await send(6), "no-budget");
   assert.equal(backup.length, 2);
 });
+
+test("delayed station snapshots last 24 hours, then expose only the last successful time", async () => {
+  const { env, db, store } = harness();
+  db.exec(
+    readFileSync("cloudflare/migrations/0006_river_retention.sql", "utf8"),
+  );
+  for (const id of ["river", "usriver", "usrivermore"]) {
+    store.set(id, JSON.stringify({ at: 999000, rows: [{ id }] }));
+    db.prepare(
+      "UPDATE sources SET last_ok=1000,object_key=?,failures=1 WHERE id=?",
+    ).run(id, id);
+    const item = await snapshot(env, id, 1000 + 86399);
+    assert.equal(item.delayed, true);
+    assert.equal(item.rows.length, 1);
+    assert.deepEqual(await snapshot(env, id, 1000 + 86400), {
+      archived: true,
+      at: 1000000,
+      rows: [],
+    });
+  }
+  assert.equal(
+    db.prepare("SELECT max_age_s FROM sources WHERE id='alert'").get()
+      .max_age_s,
+    360,
+  );
+});
+test("an edge hit never passes Cloudflare's four-hour browser lifetime to a live feed", async () => {
+  const { browserFeed } = await import("../cloudflare/worker.mjs");
+  for (const ttl of [30, 14400]) {
+    const edge = Response.json(
+      { rows: [1] },
+      { headers: { "cache-control": "public, max-age=" + ttl } },
+    );
+    const response = browserFeed(edge);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(edge.headers.get("cache-control"), "public, max-age=" + ttl);
+    assert.equal(response.headers.get("content-type"), "application/json");
+    assert.deepEqual(await response.json(), { rows: [1] });
+  }
+});

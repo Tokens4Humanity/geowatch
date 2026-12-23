@@ -113,7 +113,7 @@ async function region(env, data, cities, request, preview) {
 export function topicsFor(r) {
   const types = ["alert", "fire", "river"];
   if (r.country === "US") types.push("tornado");
-  if (r.country === "BR" && (r.state === "PR" || r.cpfl)) types.push("power");
+  types.push("power");
   return types;
 }
 async function start(env, data, cities, ip, request) {

@@ -29,7 +29,7 @@ const preview = async (f) => {
   const r = await f.call("region", data);
   assert.equal(r.city, "São Paulo");
   assert.equal(r.area, "Bela Vista");
-  assert.ok(!r.topics.includes("power"));
+  assert.deepEqual(r.topics, ["alert", "fire", "river", "power"]);
 };
 const begin = async (f) => {
   await preview(f);
@@ -396,4 +396,22 @@ test("an available CEP street coordinate takes priority over a municipal fallbac
   });
   assert.equal(r.lat, -23.5632);
   assert.equal(r.area, "Bela Vista");
+});
+test("signup accepts all country topics, including power where reports are currently unavailable", async () => {
+  for (const country of ["BR", "US"]) {
+    const f = fixture(),
+      postal = country === "US" ? "10001" : "01310100";
+    const r = await f.call("region", { country, postal });
+    const expected = [
+      "alert",
+      "fire",
+      "river",
+      "power",
+      ...(country === "US" ? ["tornado"] : []),
+    ];
+    assert.deepEqual(r.topics.sort(), expected.sort());
+    const result = await f.call("start", { ...data, ...r, topics: expected });
+    assert.ok(result.pending);
+    assert.equal(f.sent.length, 1);
+  }
 });

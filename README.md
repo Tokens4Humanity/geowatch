@@ -29,11 +29,11 @@ At regional zooms, flame markers get the first available positions. For each vis
 
 The searchable directory uses the 51 distributors in [ANEEL’s 2025 continuity ranking](https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/distribuicao/ranking-de-continuidade/2025) and the [regulator's contact directory](https://www.gov.br/aneel/pt-br/canais_atendimento/fale-com-a-sua-distribuidora). This scope excludes many permission holders. State abbreviations guide discovery only. Some provider portals rejected or timed out on automated access. Unconnected entries may still have data through other channels. For a national historical baseline consider [ANEEL's distribution interruption records](https://dadosabertos.aneel.gov.br/dataset/interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao).
 
-The standalone preview can reuse a previous result for up to 24 hours on a Brazil source failure. The Cloudflare deployment enforces shorter per-feed freshness limits. The repository ships a gauge allowlist and no live snapshot. Use Sources to check status.
+The standalone preview can reuse a previous result for up to 24 hours on a Brazil source failure. The Cloudflare map retains delayed river snapshots for up to 24 hours and applies shorter limits to other feeds. Delayed gauge data cannot trigger an email. The repository ships a gauge allowlist and no live snapshot. Use Sources to check status.
 
 ## Get email alerts
 
-Choose **Get alerts**, enter a Brazilian CEP or five-digit US ZIP Code and check the suggested point. Move the map to refine the location. Choose topics and consent, then enter the four-digit code within 10 minutes or use the confirmation link within 24 hours. Opening the link shows a review page. Select **Activate alerts** to finish.
+Choose **Get alerts**, enter a Brazilian CEP or five-digit US ZIP Code and check the suggested point. Move the map to refine the location. All country topics are initially selected. Uncheck any you want to skip. Power preferences can be saved even where local reporting is unavailable. Give email consent, then enter the four-digit code within 10 minutes or use the confirmation link within 24 hours. Opening the link shows a review page. Select **Activate alerts** to finish.
 
 Pending requests remain in D1 until confirmed, replaced or deleted. If capacity runs out a link can be sent later. Otherwise one reminder may arrive after 24 hours. Only confirmed subscriptions receive monitoring emails. Repeating signup replaces preferences for that country after confirmation. Use the removal link in an email to delete the request or stop a subscription.
 

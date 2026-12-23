@@ -744,3 +744,61 @@ test("plant reports rank ahead of capacity, then expire after 48 hours", async (
   assert.equal(d.reports.size, 0);
   assert.equal(d.rows[0][0], "high");
 });
+
+test("river feeds recheck stale caches and show gauge counts up to the 24-hour boundary", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const now = Date.now(),
+    calls = [];
+  const methods = (us) =>
+    vm.runInNewContext(
+      code.slice(
+        code.indexOf("function riverCoverage("),
+        code.indexOf("const sub ="),
+      ) +
+        code.slice(
+          code.indexOf("async function getGauges("),
+          code.indexOf("let gaugeParts"),
+        ) +
+        ";({getGauges,combineGauges,gaugeLabel})",
+      {
+        us,
+        num: String,
+        t: (_, en) => en,
+        get: async (path, cache) => {
+          calls.push([path, cache]);
+          return {
+            at: path.includes("recheck") ? now : now - 7200000,
+            rows: [{ q: "one" }],
+          };
+        },
+      },
+    );
+  const br = methods(false);
+  const fresh = await br.getGauges("river");
+  assert.deepEqual(calls, [
+    ["/api/river", "no-store"],
+    ["/api/river?recheck=1", "no-store"],
+  ]);
+  assert.equal(
+    br.gaugeLabel(br.combineGauges([fresh], now), now),
+    "1 river gauge",
+  );
+  const old = { ...fresh, at: now - 86399999 };
+  assert.equal(
+    br.gaugeLabel(br.combineGauges([old], now), now),
+    "1 river gauge · 23 h ago",
+  );
+  const expired = br.combineGauges([old], now + 1);
+  assert.equal(expired.rows.length, 0);
+  assert.equal(br.gaugeLabel(expired, now + 1), "Archive");
+  assert.equal(br.combineGauges([{ error: true }], now).error, true);
+  const usa = methods(true);
+  const partial = usa.combineGauges(
+    [expired, { at: now, rows: [{ id: "us", t: now }] }],
+    now,
+  );
+  assert.equal(usa.gaugeLabel(partial, now), "1 river gauge · partial");
+});

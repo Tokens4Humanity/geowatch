@@ -107,7 +107,6 @@ export async function matchEvents(id, item, s, now, station) {
       const district = fold(s.area);
       const cpfl =
         id === "cpfl" &&
-        s.cpfl &&
         district &&
         fresh(r.t, 45 * minute) &&
         r.districts?.some(([name, n]) => n > 0 && fold(name) === district);

@@ -2366,24 +2366,28 @@
             : directory.find((r) => r[3] === a.key)?.[2];
   const err = (k) => !!data[k]?.error,
     late = (k) =>
-      data[k]?.backup ||
-      Date.now() -
-        (data[k]?.rows?.[0]?.t && power.includes(k)
-          ? data[k].rows[0].t
-          : data[k]?.at) >
-        (k === "fire" ? 3 : 1.5) * 3600000;
+      k === "river"
+        ? !!(data.river?.delayed || data.river?.archived)
+        : data[k]?.backup ||
+          Date.now() -
+            (data[k]?.rows?.[0]?.t && power.includes(k)
+              ? data[k].rows[0].t
+              : data[k]?.at) >
+            (k === "fire" ? 3 : 1.5) * 3600000;
   const condition = (k) =>
-    data[k]?.delayed
-      ? t("Em atraso", "Delayed")
-      : err(k)
-        ? t("Indisponível", "Unavailable")
-        : late(k)
-          ? t("Arquivo", "Archive")
-          : data[k]?.partial
-            ? t("Parcial", "Partial")
-            : !data[k]
-              ? "…"
-              : "";
+    data[k]?.archived
+      ? t("Arquivo", "Archive")
+      : data[k]?.delayed
+        ? t("Em atraso", "Delayed")
+        : err(k)
+          ? t("Indisponível", "Unavailable")
+          : late(k)
+            ? t("Arquivo", "Archive")
+            : data[k]?.partial
+              ? t("Parcial", "Partial")
+              : !data[k]
+                ? "…"
+                : "";
   function top() {
     document.documentElement.lang = locale();
     $("#created").textContent = t("Criado por", "Created by");
@@ -2525,7 +2529,12 @@
       esc(a.name) +
       "</b><small>" +
       esc(desc || summary(a)) +
-      (late(a.key) ? " · " + t("arquivo", "archive") : "") +
+      (late(a.key)
+        ? " · " +
+          (a.key === "river"
+            ? t("em atraso", "delayed")
+            : t("arquivo", "archive"))
+        : "") +
       "</small></div>" +
       icon("chev", 17) +
       "</button>"
@@ -2564,6 +2573,7 @@
                   : keys.some((x) => data[x] && condition(x))
                     ? t("Parcial", "Partial")
                     : sub(k);
+          if (k === "river" && data.river?.rows) state = gaugeLabel(data.river);
           if (us && k === "power" && data.power?.delayed)
             state = t("Informações em atraso", "Delayed reports");
           if (
@@ -2836,7 +2846,11 @@
       if (a.paths) body += noticeInfo(a);
       body +=
         '<div class="meta">' +
-        (late(a.key) ? t("Arquivo", "Archive") + " · " : "") +
+        (late(a.key)
+          ? (a.key === "river"
+              ? t("Em atraso", "Delayed")
+              : t("Arquivo", "Archive")) + " · "
+          : "") +
         (a.k === "power" && a.t
           ? t("Atualização", "Updated")
           : t("Consulta", "Checked")) +
@@ -2892,7 +2906,11 @@
                   summary(x) +
                   " · " +
                   stamp(x.t || x.at) +
-                  (late(x.key) ? t(" · arquivo", " · archive") : ""),
+                  (late(x.key)
+                    ? x.key === "river"
+                      ? t(" · em atraso", " · delayed")
+                      : t(" · arquivo", " · archive")
+                    : ""),
               )
               .join("<br>")) +
         "</p>";
@@ -2900,7 +2918,9 @@
     if (late(a.key))
       header +=
         '<p class="archive">' +
-        t("Arquivo de ", "Archive from ") +
+        (a.key === "river"
+          ? t("Última consulta em ", "Last checked ")
+          : t("Arquivo de ", "Archive from ")) +
         stamp(a.at) +
         "</p>";
     $("#main").innerHTML =
@@ -3423,7 +3443,7 @@
       point,
       post = draft?.zip || "",
       email = draft?.email || "",
-      topics = us ? ["alert", "tornado"] : ["alert"];
+      topics = [...types];
     const regionName = () =>
       esc([region.area, region.city, region.state].filter(Boolean).join(", "));
     const postcode = () =>
@@ -3584,10 +3604,12 @@
         power:
           region.state === "PR"
             ? t("Copel a até 1 km", "Copel within 1 km")
-            : t(
-                "Bairro identificado pela CPFL ou RGE",
-                "Neighborhood reported by CPFL or RGE",
-              ),
+            : region.cpfl
+              ? t(
+                  "Bairro identificado pela CPFL ou RGE",
+                  "Neighborhood reported by CPFL or RGE",
+                )
+              : t("Sem cobertura local por enquanto", "No local coverage yet"),
       };
       signupForm(
         t("Seus alertas", "Your alerts"),
@@ -3972,12 +3994,60 @@
         "</p>",
     ),
   );
+  // Only live polling reads bypass the device cache. Never trust a stale
+  // response as proof that the upstream service is still down.
+  async function getGauges(id) {
+    const path = "/api/" + id;
+    let feed = await get(path, "no-store");
+    if (!feed.archived && (feed.backup || Date.now() - feed.at > 390000)) {
+      try {
+        feed = await get(path + "?recheck=1", "no-store");
+      } catch {
+        feed = { ...feed, delayed: true };
+      }
+    }
+    return feed;
+  }
+  function combineGauges(parts, now = Date.now()) {
+    const valid = parts.filter(
+      (p) => Number.isFinite(p.at) && Array.isArray(p.rows),
+    );
+    const usable = valid.filter((p) => !p.archived && now - p.at < 86400000);
+    if (!usable.length)
+      return valid.length === parts.length
+        ? { archived: true, at: Math.max(...valid.map((p) => p.at)), rows: [] }
+        : { error: true };
+    const gauges = new Map();
+    for (const p of usable)
+      for (const row of p.rows) {
+        if (us && !(row.t > now - 86400000)) continue;
+        const key = us ? row.id : row.q;
+        if (!gauges.has(key) || row.t > gauges.get(key).t) gauges.set(key, row);
+      }
+    return {
+      rows: [...gauges.values()],
+      at: Math.min(...usable.map((p) => p.at)),
+      partial: usable.length !== parts.length || usable.some((p) => p.partial),
+      delayed: usable.some((p) => p.delayed || p.backup || now - p.at > 390000),
+    };
+  }
+  function gaugeLabel(feed, now = Date.now()) {
+    if (feed.archived) return t("Arquivo", "Archive");
+    const count = riverCoverage(feed.rows);
+    if (feed.delayed) {
+      const minutes = Math.max(1, Math.floor((now - feed.at) / 60000));
+      const age =
+        minutes >= 60 ? Math.floor(minutes / 60) + " h" : minutes + " min";
+      return count + " · " + t("há " + age, age + " ago");
+    }
+    return count + (feed.partial ? t(" · parcial", " · partial") : "");
+  }
+  let gaugeParts = [];
   async function refresh() {
     if (stream.signal.aborted || loading) return;
     loading = true;
     updateFooter();
     reportData = {};
-    const readings = [];
     function renderFeed() {
       normalize();
       if (plantMode) return;
@@ -3986,41 +4056,22 @@
       draw();
     }
     async function gauges() {
-      await Promise.all(
-        ["usriver", "usrivermore"].map(async (name) => {
-          try {
-            readings.push(await get("/api/" + name));
-          } catch {
-            readings.push({ error: true });
-          }
-          const good = readings.filter((x) => x.rows);
-          if (good.length) {
-            const gauges = new Map();
-            for (const part of good)
-              for (const r of part.rows)
-                if (r.t > Date.now() - 21600000) gauges.set(r.id, r);
-            data.river = {
-              at: Math.min(...good.map((x) => x.at)),
-              rows: [...gauges.values()],
-              partial: good.length < 2 || good.some((x) => x.partial),
-              backup: good.some((x) => x.backup),
-            };
-            renderFeed();
-          } else if (readings.length === 2) {
-            data.river = { error: true };
-            renderFeed();
-          }
-        }),
+      const names = us ? ["usriver", "usrivermore"] : ["river"];
+      gaugeParts = await Promise.all(
+        names.map((name) => getGauges(name).catch(() => ({ error: true }))),
       );
+      data.river = combineGauges(gaugeParts);
+      renderFeed();
     }
     await Promise.all(
       feeds.map(async (k) => {
-        if (us && k === "river") return gauges();
+        if (k === "river") return gauges();
         try {
           data[k] = await get(
             !us && k === "alert"
               ? "/api/alert?format=delta"
               : "/api/" + (us ? "us" : "") + k,
+            "no-store",
           );
           if (us && k === "alert") await usAlerts(data[k]);
           if (k === "alert" && !us)
@@ -4085,6 +4136,19 @@
         const before = plants.reports.size;
         indexPlantReports(plants);
         if (plants.reports.size !== before) {
+          main();
+          draw();
+        }
+      }
+      if (
+        data.river?.rows &&
+        !data.river.archived &&
+        Date.now() - data.river.at >= 86400000
+      ) {
+        data.river = combineGauges(gaugeParts);
+        normalize();
+        if (!plantMode) {
+          if (!selected) document.body.classList.remove("detail");
           main();
           draw();
         }
