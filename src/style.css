@@ -313,6 +313,15 @@ small,
   background: var(--soft);
   flex-shrink: 0;
 }
+.trend {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-top: 19px;
+}
+.trend b {
+  display: block;
+  margin-top: 8px;
+}
 .highlights,
 .near {
   border-top: 1px solid var(--line);

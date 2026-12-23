@@ -24,6 +24,43 @@ export async function schedule(env, now = seconds()) {
     if (results.length < 100) return;
   }
 }
+const STEP = 1800,
+  SLOTS = 48;
+// Gauge feeds list every station and some outage feeds list unaffected towns.
+// Count only gauges at action stage or above and places with customers out.
+export const activeCount = (id, rows) =>
+  rows.filter((r) =>
+    ["river", "usriver", "usrivermore"].includes(id)
+      ? r.rank >= 2
+      : ["sp", "ce", "rj", "copel", "cpfl", "uspower"].includes(id)
+        ? r.n > 0
+        : true,
+  ).length;
+// The first poll in each half hour fills the slot. Later ones write nothing.
+async function record(env, id, rows, now) {
+  const at = Math.floor(now / STEP) * STEP;
+  await env.DB.prepare(
+    `INSERT INTO feed_history(source,slot,at,n) VALUES(?,?,?,?)
+    ON CONFLICT(source,slot) DO UPDATE SET at=excluded.at,n=excluded.n
+    WHERE excluded.at>feed_history.at`,
+  )
+    .bind(id, (at / STEP) % SLOTS, at, activeCount(id, rows))
+    .run();
+}
+// Missed half hours stay null so an outage cannot look like zero events.
+export async function history(env, us, now = seconds()) {
+  const from = (Math.floor(now / STEP) - SLOTS + 1) * STEP;
+  const { results } = await env.DB.prepare(
+    "SELECT source,at,n FROM feed_history WHERE at>=? AND at<=?",
+  )
+    .bind(from, now)
+    .all();
+  const series = {};
+  for (const { source, at, n } of results)
+    if (source.startsWith("us") === us)
+      (series[source] ??= Array(SLOTS).fill(null))[(at - from) / STEP] = n;
+  return { from: from * 1000, step: STEP * 1000, series };
+}
 export const retrySeconds = (failures) =>
   Math.min(3600, 60 * 2 ** Math.min(6, failures));
 export async function pollOne(env, body, collect, now = seconds) {
@@ -81,7 +118,14 @@ export async function pollOne(env, body, collect, now = seconds) {
       console.warn("Snapshot cleanup deferred", id);
     }
   }
-  return res.meta.changes ? "published" : "superseded";
+  if (!res.meta.changes) return "superseded";
+  // The trend is optional. It cannot undo a successful publication either.
+  try {
+    await record(env, id, item.rows, done);
+  } catch {
+    console.warn("History write skipped", id);
+  }
+  return "published";
 }
 export async function snapshot(env, id, now = seconds(), retry = true) {
   const state = await env.DB.prepare(

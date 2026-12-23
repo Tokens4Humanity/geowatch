@@ -6,13 +6,16 @@ import {
   schedule,
   pollOne,
   snapshot,
+  history,
+  activeCount,
   retrySeconds,
 } from "../cloudflare/poll.mjs";
 import { origins, usOrigins } from "../worker/cloud.mjs";
 
 function harness() {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync("cloudflare/migrations/0001_sources.sql", "utf8"));
+  for (const name of ["0001_sources", "0007_feed_history"])
+    db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
   const batches = [],
     store = new Map();
   const env = {
@@ -84,6 +87,47 @@ test("duplicate delivery, parser failure, expiry and recovery", async () => {
   assert.equal((await snapshot(env, "uspower", t)).delayed, undefined);
   assert.equal(store.size, 1);
   assert.equal(retrySeconds(20), 3600);
+});
+test("history keeps one count per half hour in a fixed one-day ring", async () => {
+  const { env, db, batches } = harness();
+  const start = 1800 * 1000;
+  const poll = async (t, n) => {
+    db.exec("UPDATE sources SET due=0,lease_until=0");
+    await schedule(env, t);
+    return pollOne(
+      env,
+      batches.at(-1).find((j) => j.id === "usfire"),
+      async () => ({ at: t * 1000, rows: Array(n).fill({}) }),
+      () => t,
+    );
+  };
+  await poll(start, 3);
+  await poll(start + 600, 9);
+  await poll(start + 3600, 5);
+  let feed = await history(env, true, start + 3700);
+  assert.equal(feed.from, (start + 3600 - 47 * 1800) * 1000);
+  assert.equal(feed.series.usfire.length, 48);
+  assert.deepEqual(feed.series.usfire.slice(-3), [3, null, 5]);
+  assert.deepEqual((await history(env, false, start + 3700)).series, {});
+  for (let i = 3; i < 120; i++) await poll(start + i * 1800, i);
+  assert.equal(
+    db.prepare("SELECT count(*) AS n FROM feed_history").get().n,
+    48,
+  );
+  feed = await history(env, true, start + 119 * 1800);
+  assert.deepEqual(
+    feed.series.usfire,
+    Array.from({ length: 48 }, (_, i) => 72 + i),
+  );
+  assert.deepEqual((await history(env, true, start + 300 * 1800)).series, {});
+  // A missing table during a rolling release must not block the live feed.
+  db.exec("DROP TABLE feed_history");
+  assert.equal(await poll(start + 121 * 1800, 1), "published");
+});
+test("history counts events, not every station or unaffected town", () => {
+  assert.equal(activeCount("river", [{ rank: 0 }, { rank: 1 }, { rank: 2 }]), 1);
+  assert.equal(activeCount("sp", [{ n: 0 }, { n: 7 }]), 1);
+  assert.equal(activeCount("alert", [{}, {}]), 2);
 });
 test("a slow job cannot publish over its replacement", async () => {
   const { env, batches } = harness();
