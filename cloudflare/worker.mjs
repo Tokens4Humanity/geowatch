@@ -10,7 +10,7 @@ import {
   validGauge,
   cityIndex,
 } from "../worker/cloud.mjs";
-import { schedule, pollOne, snapshot } from "./poll.mjs";
+import { schedule, pollOne, snapshot, history } from "./poll.mjs";
 const known = (id) =>
   Object.hasOwn(origins, id) || Object.hasOwn(usOrigins, id);
 const unavailable = () =>
@@ -116,6 +116,20 @@ export default {
       if (id === "plants-br" || id === "plants-us")
         return await plantSnapshot(id);
       if (id === "report") return await report(env, url.searchParams.get("q"));
+      if (id === "history" || id === "ushistory") {
+        url.search = "";
+        const cacheKey = new Request(url.toString());
+        const hit = await caches.default.match(cacheKey);
+        if (hit) return browserFeed(hit);
+        const response = Response.json(await history(env, id === "ushistory"), {
+          headers: {
+            "cache-control": "public, max-age=300",
+            "x-content-type-options": "nosniff",
+          },
+        });
+        ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+        return browserFeed(response);
+      }
       if (!known(id)) return new Response(null, { status: 404 });
       const delta =
         id === "alert" && url.searchParams.get("format") === "delta";

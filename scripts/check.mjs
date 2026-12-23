@@ -1053,3 +1053,56 @@ test("public alerts keep megaphones without painting regions, including when sel
   assert.equal(polygons.length, 2);
   assert.ok(polygons.every((paths) => paths[0][1] === hole));
 });
+test("trend charts leave gaps for missed polls and never add half of the US gauges", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const { trendChart, trendValues } = vm.runInNewContext(
+    code.slice(
+      code.indexOf("  function trendLines("),
+      code.indexOf("  async function loadTrends("),
+    ) + ";({trendChart,trendValues})",
+    { us: true, t: (p, e) => e, num: String, esc: String },
+  );
+  const html = trendChart([0, 4, null, 2], "Alerts");
+  assert.equal(html.match(/<polyline/g).length, 2);
+  assert.match(html, /latest 2 · max 4/);
+  assert.doesNotMatch(trendChart([0, 0], "Alerts"), /NaN/);
+  assert.equal(trendChart([null, 1], "Alerts"), "");
+  assert.deepEqual(
+    [
+      ...trendValues(
+        { usriver: [1, 2, null], usrivermore: [3, null, 4] },
+        "river",
+      ),
+    ],
+    [4, null, null],
+  );
+  assert.equal(trendValues({}, "fire").length, 0);
+});
+test("Sources loads only the selected country's history and renders its chart", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  for (const us of [false, true]) {
+    const calls = [];
+    const node = { dataset: { trend: "fire" } };
+    const loadTrends = vm.runInNewContext(
+      code.slice(
+        code.indexOf("  function trendLines("),
+        code.indexOf("  function sources("),
+      ) + ";loadTrends",
+      {
+        us,
+        all: () => [node],
+        get: async (path) => {
+          calls.push(path);
+          return { series: { fire: [2, 4], usfire: [7, 9] } };
+        },
+        power: us ? ["power"] : ["sp"],
+        t: (p, e) => e,
+        num: String,
+        esc: String,
+      },
+    );
+    await loadTrends();
+    assert.deepEqual(calls, [us ? "/api/ushistory" : "/api/history"]);
+    assert.match(node.innerHTML, us ? /latest 9 · max 9/ : /latest 4 · max 4/);
+  }
+});

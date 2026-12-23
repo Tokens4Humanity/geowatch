@@ -3146,6 +3146,100 @@
     $("#filter").oninput = render;
     render();
   }
+  // Break the line at missed polls. The baseline is always zero.
+  function trendLines(values, max) {
+    const runs = [];
+    values.forEach((n, i) => {
+      if (n == null) return;
+      if (!i || values[i - 1] == null) runs.push([]);
+      runs
+        .at(-1)
+        .push([
+          +(3 + (274 * i) / (values.length - 1)).toFixed(1),
+          +(62 - (56 * n) / (max || 1)).toFixed(1),
+        ]);
+    });
+    return runs
+      .map((ps) => {
+        // A repeated point renders an isolated reading as a dot.
+        const line = (ps.length > 1 ? ps : [ps[0], ps[0]]).join(" ");
+        return (
+          '<polygon points="' +
+          ps[0][0] +
+          ",65 " +
+          line +
+          " " +
+          ps.at(-1)[0] +
+          ',65" fill="#e6f3ff"/><polyline fill="none" stroke="#1683ef" stroke-width="2" stroke-linecap="round" points="' +
+          line +
+          '"/>'
+        );
+      })
+      .join("");
+  }
+  function trendChart(values, label) {
+    const known = values.filter((n) => n != null);
+    if (known.length < 2) return "";
+    const max = Math.max(...known);
+    const text =
+      label +
+      " · 24 h · " +
+      t("último", "latest") +
+      " " +
+      num(known.at(-1)) +
+      " · " +
+      t("máx.", "max") +
+      " " +
+      num(max);
+    return (
+      '<svg class="graph" viewBox="0 0 280 66" role="img" aria-label="' +
+      esc(text) +
+      '">' +
+      trendLines(values, max) +
+      "</svg><small>" +
+      esc(text) +
+      "</small>"
+    );
+  }
+  function trendValues(series, k) {
+    if (!us) return series[k] || [];
+    if (k !== "river") return series["us" + k] || [];
+    // Two queries split the US gauges. Add them only where both were read.
+    const more = series.usrivermore || [];
+    return (series.usriver || []).map((n, i) =>
+      n == null || more[i] == null ? null : n + more[i],
+    );
+  }
+  async function loadTrends() {
+    const nodes = all("[data-trend]");
+    let feed;
+    try {
+      feed = await get("/api/" + (us ? "us" : "") + "history", "no-store");
+    } catch {
+      // The standalone preview keeps no history.
+      return;
+    }
+    for (const node of nodes) {
+      const k = node.dataset.trend;
+      node.innerHTML = trendChart(
+        trendValues(feed.series, k),
+        power.includes(k)
+          ? us
+            ? t("Condados com falta de energia", "Counties with outages")
+            : t("Municípios com falta de energia", "Municipalities with outages")
+          : {
+              fire: us
+                ? t("Incêndios ativos", "Active wildfires")
+                : t("Municípios com focos", "Municipalities with hotspots"),
+              river: t(
+                "Estações em atenção ou acima",
+                "Gauges at action stage or above",
+              ),
+              alert: t("Alertas vigentes", "Active alerts"),
+            }[k],
+      );
+    }
+  }
   function sources() {
     if (plantMode && plants)
       return dialog(
@@ -3197,8 +3291,14 @@
       (condition(k) || t("Consulta", "Checked")) +
       " " +
       (data[k]?.at ? stamp(data[k].at) : "") +
-      "</small></div>";
-    if (us) return usSources(line);
+      '</small><div data-trend="' +
+      k +
+      '"></div></div>';
+    if (us) {
+      usSources(line);
+      loadTrends();
+      return;
+    }
     dialog(
       t("Fontes e cobertura", "Sources & coverage"),
       "<p>" +
@@ -3304,6 +3404,7 @@
         "</p>",
     );
     $("#browse").onclick = utilities;
+    loadTrends();
   }
   const postalLabel = us ? "ZIP Code" : "CEP";
   const signupError = (code) =>
