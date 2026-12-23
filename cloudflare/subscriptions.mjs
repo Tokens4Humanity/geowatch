@@ -1,3 +1,4 @@
+import { verificationEmail } from "./mail-templates.mjs";
 import { snapshot } from "./poll.mjs";
 import {
   Problem,
@@ -16,15 +17,19 @@ const hex = (data) =>
     .join("");
 const fromHex = (s) => Uint8Array.from(s.match(/../g), (x) => parseInt(x, 16));
 const random = (n) => crypto.getRandomValues(new Uint8Array(n));
-async function digest(env, text) {
-  const k = await crypto.subtle.importKey(
+function signingKey(env) {
+  return crypto.subtle.importKey(
     "raw",
     bytes(env.ALERT_SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign"],
+    ["sign", "verify"],
   );
-  return hex(await crypto.subtle.sign("HMAC", k, bytes(text)));
+}
+async function digest(env, text) {
+  return hex(
+    await crypto.subtle.sign("HMAC", await signingKey(env), bytes(text)),
+  );
 }
 async function keyFor(env) {
   return crypto.subtle.importKey(
@@ -195,36 +200,7 @@ async function start(env, data, cities, ip, request) {
   await saveOutcome(db, id, outcome, false);
   return { id, expires, pending: true, queued: outcome !== "accepted" };
 }
-const home = "https://geowatch.tokens4humanity.com/";
 async function verificationMail(env, row, token, code, expires) {
-  const en = row.lang === "en";
-  const intro = code
-    ? en
-      ? "Enter " +
-        code +
-        " in Geowatch within 10 minutes. Never share this code."
-      : "Digite " +
-        code +
-        " no Geowatch em até 10 minutos. Não compartilhe o código."
-    : en
-      ? "Your Geowatch request is still pending."
-      : "Sua inscrição no Geowatch ainda está pendente.";
-  const text =
-    intro +
-    (en
-      ? "\n\nReview your area and confirm your alerts within 24 hours.\n"
-      : "\n\nRevise a região e confirme os alertas em até 24 horas.\n") +
-    home +
-    "?country=" +
-    row.country +
-    "#confirm/" +
-    token +
-    (en
-      ? "\n\nIf you didn’t request this, do not confirm. Delete the request or stop these emails here.\n"
-      : "\n\nSe não fez o pedido, não confirme. Exclua a solicitação ou cancele os e-mails aqui.\n") +
-    home +
-    "#stop/" +
-    row.removal;
   try {
     return await deliverAlert(env, {
       pending: row.id,
@@ -232,15 +208,7 @@ async function verificationMail(env, row, token, code, expires) {
         (code ? "code-" : "link-") + row.id + "-" + (row.attempts || 0),
       to: row.email,
       expires,
-      text,
-      unsubscribe: home + "api/signup/stop/" + row.removal,
-      subject: code
-        ? en
-          ? "Your Geowatch verification code"
-          : "Seu código de confirmação do Geowatch"
-        : en
-          ? "Confirm your Geowatch alerts"
-          : "Confirme seus alertas do Geowatch",
+      ...verificationEmail(row, token, code),
     });
   } catch (error) {
     const reason = /^E_[A-Z_]+$/.test(error?.code) ? error.code : "unknown";
@@ -316,16 +284,91 @@ export async function followUp(env, request = fetch) {
     await saveOutcome(db, row.id, outcome, true);
   }
 }
+// A pending ID and an email unsubscribe link are deliberately insufficient
+// to manage topics. Only successful activation issues this browser credential.
+// Replacing or deleting the subscription removes its ID, revoking access.
+async function activated(env, row) {
+  const proof = await digest(env, "manage:" + row.country + ":" + row.id);
+  return {
+    active: true,
+    country: row.country,
+    removal: row.removal,
+    access: row.id + "." + proof,
+  };
+}
+async function manage(env, data, update) {
+  const { country, access, topics } = data;
+  if (
+    !["BR", "US"].includes(country) ||
+    typeof access !== "string" ||
+    !/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(access)
+  )
+    throw new Problem("inactive", 403);
+  const [id, proof] = access.split(".");
+  if (
+    !(await crypto.subtle.verify(
+      "HMAC",
+      await signingKey(env),
+      fromHex(proof),
+      bytes("manage:" + country + ":" + id),
+    ))
+  )
+    throw new Problem("inactive", 403);
+
+  const available = topicsFor({ country });
+  let row;
+  if (update) {
+    if (
+      !Array.isArray(topics) ||
+      !topics.length ||
+      topics.length > available.length ||
+      !topics.every((k) => available.includes(k))
+    )
+      throw new Problem("topics");
+    row = await env.DB.prepare(
+      "UPDATE subscriptions SET settings=json_set(settings,'$.topics',json(?)) WHERE id=? AND country=? RETURNING settings,removal",
+    )
+      .bind(JSON.stringify([...new Set(topics)]), id, country)
+      .first();
+  } else {
+    row = await env.DB.prepare(
+      "SELECT settings,removal FROM subscriptions WHERE id=? AND country=?",
+    )
+      .bind(id, country)
+      .first();
+  }
+  if (!row) throw new Problem("inactive", 410);
+  const {
+    city,
+    area,
+    state,
+    postal,
+    cpfl,
+    topics: selected,
+  } = JSON.parse(row.settings);
+  return {
+    active: true,
+    city,
+    area,
+    state,
+    postal,
+    cpfl,
+    country,
+    selected,
+    topics: available,
+    removal: row.removal,
+  };
+}
 async function linkAction(env, data, activate) {
   if (typeof data.token !== "string" || !/^[a-f0-9]{64}$/.test(data.token))
     throw new Problem("expired");
   const proof = await digest(env, "link:" + data.token);
   const statement = activate
-    ? "UPDATE signup_codes SET verified=1 WHERE link_proof=? AND link_expires>unixepoch() RETURNING removal"
+    ? "UPDATE signup_codes SET verified=1 WHERE link_proof=? AND link_expires>unixepoch() RETURNING id,country,removal"
     : "SELECT settings,removal FROM signup_codes WHERE link_proof=? AND link_expires>unixepoch()";
   const row = await env.DB.prepare(statement).bind(proof).first();
   if (!row) throw new Problem("expired");
-  if (activate) return { active: true, removal: row.removal };
+  if (activate) return activated(env, row);
   const { city, area, state, country, postal, topics } = JSON.parse(
     row.settings,
   );
@@ -345,13 +388,13 @@ async function confirm(env, data) {
   // subscription and removes the pending row in the same D1 transaction.
   const row = await env.DB.prepare(
     `UPDATE signup_codes SET tries=tries+1,verified=(proof=?)
- WHERE id=? AND expires>unixepoch() AND tries<5 RETURNING verified,tries,removal`,
+ WHERE id=? AND expires>unixepoch() AND tries<5 RETURNING verified,tries,id,country,removal`,
   )
     .bind(proof, id)
     .first();
   if (!row || (!row.verified && row.tries >= 5)) throw new Problem("expired");
   if (!row.verified) throw new Problem("code");
-  return { active: true, removal: row.removal };
+  return activated(env, row);
 }
 const json = (data, status = 200) =>
   Response.json(data, {
@@ -414,6 +457,7 @@ export async function subscriptions(req, env, cities, request = fetch) {
     }
     if (!env.ALERT_SECRET || env.ALERT_SECRET.length < 32)
       throw new Problem("paused", 503);
+    if (op === "manage") return json(await manage(env, data, false));
     const ip = await digest(
       env,
       "ip:" + (req.headers.get("cf-connecting-ip") || "local"),
@@ -434,6 +478,7 @@ export async function subscriptions(req, env, cities, request = fetch) {
       const r = await region(env, data, cities, request, true);
       return json({ ...r, topics: topicsFor(r) });
     }
+    if (op === "preferences") return json(await manage(env, data, true));
     if (op === "start")
       return json(await start(env, data, cities, ip, request));
     if (op === "review" || op === "activate")

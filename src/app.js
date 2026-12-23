@@ -163,6 +163,8 @@
     }
   }
   const us = country === "US";
+  const accessKey = (c) => "geowatch.alertAccess." + c;
+  let access = stored(accessKey(country));
   document.body.classList.toggle("us", us);
   document.body.classList.remove("pending");
   $("#country").onclick = async () => {
@@ -2439,11 +2441,8 @@
         ? t("Buscar cidade", "Search cities")
         : t("Buscar município", "Search municipalities");
     $("#query").setAttribute("aria-label", $("#query").placeholder);
-    $("#subscribe").innerHTML =
-      icon("bell", 19) + t("Receber alertas", "Get alerts");
+    alertButton();
     $("#sources").innerHTML = icon("info", 16) + t("Fontes", "Sources");
-    $("#bell").innerHTML = icon("bell");
-    $("#bell").ariaLabel = $("#subscribe").textContent;
     $("#handle").ariaLabel = t("Expandir ou recolher", "Expand or collapse");
     $("#style").innerHTML =
       icon("layers", 18) +
@@ -3246,6 +3245,11 @@
         "Muitas tentativas. Aguarde antes de tentar novamente.",
         "Too many attempts. Please wait before trying again.",
       ),
+      topics: t("Escolha ao menos um alerta.", "Choose at least one alert."),
+      inactive: t(
+        "Esta inscrição não está mais ativa.",
+        "This subscription is no longer active.",
+      ),
       preferences: t(
         "Escolha um alerta e autorize o envio.",
         "Choose a topic and agree to email alerts.",
@@ -3321,7 +3325,176 @@
       }
     };
   }
-  function stopAlerts(removal) {
+  function topicChoices(region, topics) {
+    const notes = {
+      alert: t(
+        "Avisos oficiais que incluem seu ponto",
+        "Official alert areas covering your pin",
+      ),
+      tornado: t(
+        "Avisos com área definida no mapa",
+        "Warnings with mapped areas covering your pin",
+      ),
+      fire: t("Detecções a até 5 km", "Detections within 5 km"),
+      river: t(
+        "Cota de inundação a até 5 km",
+        "Gauges at flood stage within 5 km",
+      ),
+      power:
+        region.state === "PR"
+          ? t("Copel a até 1 km", "Copel within 1 km")
+          : region.cpfl
+            ? t(
+                "Bairro identificado pela CPFL ou RGE",
+                "Neighborhood reported by CPFL or RGE",
+              )
+            : t("Sem cobertura local por enquanto", "No local coverage yet"),
+    };
+    return (
+      "<fieldset><legend>" +
+      t("Monitorar", "Monitor") +
+      "</legend>" +
+      region.topics
+        .map(
+          (k) =>
+            '<label class="choice">' +
+            badge(k) +
+            "<span>" +
+            title(k) +
+            "<small>" +
+            notes[k] +
+            '</small></span><input type="checkbox" name="topics" value="' +
+            k +
+            '" ' +
+            (topics.includes(k) ? "checked" : "") +
+            "></label>",
+        )
+        .join("") +
+      "</fieldset>"
+    );
+  }
+  function alertButton() {
+    const label = access
+      ? t("Alertas ativos", "Alerts active")
+      : t("Receber alertas", "Get alerts");
+    $("#subscribe").innerHTML = icon(access ? "check" : "bell", 19) + label;
+    $("#bell").innerHTML = icon("bell") + (access ? icon("check", 13) : "");
+    $("#bell").ariaLabel = label;
+    $("#bell").title = label;
+    for (const button of [$("#subscribe"), $("#bell")])
+      button.classList.toggle("subscribed", !!access);
+  }
+  function remember(result) {
+    save(accessKey(result.country), result.access);
+    if (result.country === country) {
+      access = result.access;
+      alertButton();
+      const notice = $("#subscriptionNotice");
+      notice.textContent = t("Alertas ativos", "Alerts active");
+      setTimeout(() => (notice.textContent = ""), 3000);
+    }
+  }
+  function forget(key) {
+    if (!key || key !== access) return;
+    if (stored(accessKey(country)) === key) {
+      try {
+        localStorage.removeItem(accessKey(country));
+      } catch {}
+    }
+    access = null;
+    alertButton();
+  }
+  async function checkSubscription(show = false) {
+    const key = access;
+    if (!key) {
+      if (show) signup();
+      return;
+    }
+    const d = $("#dialog");
+    if (show)
+      dialog(
+        t("Seus alertas", "Your alerts"),
+        "<p>" + t("Carregando…", "Loading…") + "</p>",
+      );
+    const head = d.firstElementChild;
+    const current = () =>
+      show && d.open && d.firstElementChild === head && key === access;
+    try {
+      const info = await signupAPI("manage", { country, access: key });
+      if (current()) editTopics(info, key);
+    } catch (error) {
+      const visible = current();
+      if (error.message === "inactive") forget(key);
+      if (visible) {
+        dialog(
+          t("Seus alertas", "Your alerts"),
+          "<p>" +
+            signupError(error.message) +
+            '</p><button class="primary" id="retryAlerts">' +
+            (access
+              ? t("Tentar novamente", "Try again")
+              : t("Receber alertas", "Get alerts")) +
+            "</button>",
+        );
+        $("#retryAlerts").onclick = () => checkSubscription(true);
+      }
+    }
+  }
+  function editTopics(info, key) {
+    const place = [info.area, info.city, info.state].filter(Boolean).join(", ");
+    const postal = us
+      ? info.postal
+      : info.postal.slice(0, 5) + "-" + info.postal.slice(5);
+    signupForm(
+      t("Seus alertas", "Your alerts"),
+      '<div class="areaName">' +
+        esc(place) +
+        '</div><div class="postcode">' +
+        postalLabel +
+        " " +
+        esc(postal) +
+        "</div>" +
+        topicChoices(info, info.selected),
+      t("Salvar alterações", "Save changes"),
+      async (fd, current) => {
+        const topics = fd.getAll("topics");
+        if (!topics.length) throw Error("topics");
+        try {
+          await signupAPI("preferences", { country, access: key, topics });
+        } catch (error) {
+          if (error.message === "inactive") forget(key);
+          throw error;
+        }
+        if (!current()) return;
+        dialog(
+          t("Alterações salvas", "Changes saved"),
+          "<p>" +
+            t(
+              "Seus alertas foram atualizados.",
+              "Your alert preferences have been updated.",
+            ) +
+            '</p><button id="done" class="primary">' +
+            t("Concluir", "Done") +
+            "</button>",
+        );
+        $("#done").onclick = () => $("#dialog").close();
+      },
+      '<button class="text secondary" type="button" id="stop">' +
+        t("Cancelar inscrição", "Unsubscribe") +
+        "</button>",
+    );
+    $("#stop").onclick = () => stopAlerts(info.removal, key);
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key !== accessKey(country) && e.key !== null) return;
+    access = stored(accessKey(country));
+    alertButton();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkSubscription();
+  });
+  checkSubscription();
+  function stopAlerts(removal, key) {
     signupForm(
       t("Cancelar alertas?", "Stop alerts?"),
       "<p>" +
@@ -3333,6 +3506,8 @@
       t("Cancelar e excluir", "Stop and delete"),
       async (_, current) => {
         await signupAPI("stop", { removal });
+        if (key) forget(key);
+        else checkSubscription();
         if (current())
           dialog(
             t("Alertas cancelados", "Alerts stopped"),
@@ -3385,21 +3560,9 @@
         t("Ativar alertas", "Activate alerts"),
         async (_, current) => {
           const result = await signupAPI("activate", { token });
+          remember(result);
           if (!current()) return;
-          dialog(
-            t("Alertas ativados", "Alerts activated"),
-            "<p>" +
-              place +
-              " · " +
-              esc(code) +
-              '</p><button id="done" class="primary">' +
-              t("Concluir", "Done") +
-              '</button><button id="stop" class="text secondary">' +
-              t("Cancelar inscrição", "Unsubscribe") +
-              "</button>",
-          );
-          $("#done").onclick = () => d.close();
-          $("#stop").onclick = () => stopAlerts(result.removal);
+          $("#dialog").close();
         },
         '<button class="text secondary" id="stop" type="button">' +
           t("Excluir solicitação", "Delete request") +
@@ -3408,6 +3571,18 @@
       $("#stop").onclick = () => stopAlerts(info.removal);
     } catch (error) {
       if (!d.open || old !== d.firstElementChild) return;
+      if (error.message === "expired" && access) {
+        dialog(
+          t("Alertas ativos", "Alerts active"),
+          "<p>" +
+            t(
+              "Este link expirou ou já foi usado. Você pode gerenciar seus alertas neste navegador.",
+              "This link has expired or was already used. You can manage your active alerts in this browser.",
+            ) +
+            "</p>",
+        );
+        return;
+      }
       dialog(
         t("Confirmar alertas", "Confirm alerts"),
         "<p>" +
@@ -3587,30 +3762,6 @@
       };
     }
     function preferences() {
-      const notes = {
-        alert: t(
-          "Avisos oficiais que incluem seu ponto",
-          "Official alert areas covering your pin",
-        ),
-        tornado: t(
-          "Avisos com área definida no mapa",
-          "Warnings with mapped areas covering your pin",
-        ),
-        fire: t("Detecções a até 5 km", "Detections within 5 km"),
-        river: t(
-          "Cota de inundação a até 5 km",
-          "Gauges at flood stage within 5 km",
-        ),
-        power:
-          region.state === "PR"
-            ? t("Copel a até 1 km", "Copel within 1 km")
-            : region.cpfl
-              ? t(
-                  "Bairro identificado pela CPFL ou RGE",
-                  "Neighborhood reported by CPFL or RGE",
-                )
-              : t("Sem cobertura local por enquanto", "No local coverage yet"),
-      };
       signupForm(
         t("Seus alertas", "Your alerts"),
         '<button type="button" id="editPin" class="regionLink">' +
@@ -3631,26 +3782,7 @@
           '" placeholder="' +
           t("voce@exemplo.com", "you@example.com") +
           '"></label>' +
-          "<fieldset><legend>" +
-          t("Monitorar", "Monitor") +
-          "</legend>" +
-          region.topics
-            .map(
-              (k) =>
-                '<label class="choice">' +
-                badge(k) +
-                "<span>" +
-                title(k) +
-                "<small>" +
-                notes[k] +
-                '</small></span><input type="checkbox" name="topics" value="' +
-                k +
-                '" ' +
-                (topics.includes(k) ? "checked" : "") +
-                "></label>",
-            )
-            .join("") +
-          "</fieldset>" +
+          topicChoices(region, topics) +
           '<label class="permission"><input type="checkbox" name="consent" required><span>' +
           t(
             "Aceito receber a confirmação, um lembrete se necessário e os alertas escolhidos.",
@@ -3680,8 +3812,8 @@
           t("Como usamos seus dados", "How we use your data") +
           "</summary><p>" +
           t(
-            "Mesmo sem confirmação, guardamos seu e-mail criptografado, região, ponto e temas até você excluir a solicitação ou cancelar. Uma nova confirmação substitui as preferências deste país. Alertas dependem da cobertura e dos limites de envio. Consulte os canais oficiais em emergências.",
-            "We keep your encrypted email, area, pin and topics even if you don’t confirm, until you delete the request or unsubscribe. Confirming again replaces your settings for this country. Coverage and delivery limits apply. Use official channels for emergencies.",
+            "Mesmo sem confirmação, guardamos seu e-mail criptografado, região, ponto e temas até você excluir a solicitação ou cancelar. Este navegador poderá gerenciar a inscrição até você cancelar ou limpar os dados do site. Uma nova confirmação substitui as preferências deste país. Alertas dependem da cobertura e dos limites de envio. Consulte os canais oficiais em emergências.",
+            "We keep your encrypted email, area, pin and topics even if you don’t confirm, until you delete the request or unsubscribe. This browser can manage the subscription until you unsubscribe or clear site data. Confirming again replaces your settings for this country. Coverage and delivery limits apply. Use official channels for emergencies.",
           ) +
           "</p></details>",
       );
@@ -3753,29 +3885,10 @@
             id: challenge.id,
             code: fd.get("code"),
           });
+          remember(result);
           if (!current()) return;
           if (draft) save(draftKey, null);
-          dialog(
-            t("Alertas ativados", "Alerts activated"),
-            "<p>" +
-              t(
-                "Você receberá os alertas escolhidos para ",
-                "You’ll get the selected alerts for ",
-              ) +
-              "<strong>" +
-              regionName() +
-              "</strong> (" +
-              postalLabel +
-              " " +
-              postcode() +
-              ').</p><button id="done" class="primary">' +
-              t("Concluir", "Done") +
-              '</button><button id="stop" class="text secondary">' +
-              t("Cancelar inscrição", "Unsubscribe") +
-              "</button>",
-          );
-          $("#done").onclick = () => $("#dialog").close();
-          $("#stop").onclick = () => stopAlerts(result.removal);
+          $("#dialog").close();
         },
         '<div class="codeLinks"><button type="button" class="text" id="editMail">' +
           t("Editar e-mail", "Edit email") +
@@ -3810,7 +3923,7 @@
     findRegion();
   }
   $("#sources").onclick = sources;
-  $("#subscribe").onclick = $("#bell").onclick = signup;
+  $("#subscribe").onclick = $("#bell").onclick = () => checkSubscription(true);
   $("#style").onclick = () => ($("#modes").hidden = !$("#modes").hidden);
   $("#modes").onclick = (e) => {
     let m = e.target.closest("button")?.dataset.mode;

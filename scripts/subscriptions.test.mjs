@@ -415,3 +415,126 @@ test("signup accepts all country topics, including power where reports are curre
     assert.equal(f.sent.length, 1);
   }
 });
+
+test("HTML and plain text use the same signup links, keep raw URLs out of view, and escape feed content", async () => {
+  const { eventEmail, verificationEmail } = await import(
+    "../cloudflare/mail-templates.mjs"
+  );
+  const f = fixture();
+  const { code } = await begin(f);
+  const msg = f.sent[0];
+  assert.deepEqual(msg.from, {
+    name: "Geowatch",
+    email: "alerts@tokens4humanity.com",
+  });
+  assert.ok(msg.html.includes(">" + code + "</div>"));
+  assert.match(msg.html, /Revisar alertas/);
+  const token = linkFrom(msg);
+  const { removal } = await f.call("review", { token });
+  const en = { country: "US", lang: "en", removal };
+  const followup = verificationEmail(en, token, null);
+  const alert = eventEmail(
+    { ...en, state: "NY", city: "A & B", postal: "10001" },
+    { event: "<img src=x>", detail: "X < 0.1 km" },
+    removal,
+  );
+  assert.match(followup.html, /Review alerts/);
+  assert.doesNotMatch(followup.html, /10 minutes/);
+  assert.match(alert.html, /A &amp; B/);
+  assert.match(alert.html, /X &lt; 0.1 km/);
+  for (const mail of [msg, followup, alert]) {
+    const links = [...mail.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(links.length, 2);
+    assert.ok(links.every((link) => mail.text.includes(link)));
+    assert.ok(links[1].endsWith("#stop/" + removal));
+    assert.doesNotMatch(mail.html, /<img|<script/);
+    assert.doesNotMatch(
+      mail.html.replace(/<[^>]+>/g, ""),
+      /https?:|#confirm|#stop/,
+    );
+  }
+});
+
+test("only the verified browser can manage topics, without resending or changing address or location", async () => {
+  const f = fixture();
+  const challenge = await begin(f);
+  const { country } = data;
+  const token = linkFrom(f.sent[0]);
+  assert.equal((await f.call("review", { token })).access, undefined);
+  const { access, removal } = await f.call("confirm", challenge);
+  const cred = { country, access };
+  assert.ok(access);
+  for (const other of [
+    challenge.id,
+    removal,
+    token,
+    access.slice(0, -1) + (access.endsWith("0") ? "1" : "0"),
+  ]) {
+    assert.equal(
+      (await f.call("manage", { country, access: other })).error,
+      "inactive",
+    );
+  }
+  assert.equal(
+    (await f.call("manage", { ...cred, country: "US" })).error,
+    "inactive",
+  );
+  const before = await f.call("manage", cred);
+  assert.deepEqual(before.selected, data.topics);
+  assert.equal(before.email, undefined);
+  assert.equal(before.lat, undefined);
+  for (const topics of [[], ["tornado"], ["anything"], null, "fire"]) {
+    assert.equal(
+      (await f.call("preferences", { ...cred, topics })).error,
+      "topics",
+    );
+  }
+  const changed = await f.call("preferences", {
+    ...cred,
+    topics: ["power", "river"],
+    postal: "00000000",
+    email: "other@fixture.net",
+    lat: 0,
+  });
+  assert.equal(changed.postal, before.postal);
+  assert.deepEqual(changed.selected, ["power", "river"]);
+  const sub = f.db.prepare("select * from subscriptions").get();
+  assert.equal(await openMailbox(f.env, sub), data.email);
+  assert.equal(JSON.parse(sub.settings).lat, data.lat);
+  f.db.exec("UPDATE subscriptions SET confirmed=0");
+  assert.deepEqual((await f.call("manage", cred)).selected, changed.selected);
+  await deliverAlert(f.env, {
+    subscription: sub.id,
+    topic: "fire",
+    to: data.email,
+    subject: "Fire",
+    text: "test",
+    deliveryId: "stale-queued-fire-alert",
+    expires: Date.now() + 60000,
+  });
+  assert.equal(f.sent.length, 1);
+  await f.call("stop", { removal });
+  assert.equal((await f.call("manage", cred)).error, "inactive");
+  assert.equal(
+    (await f.call("preferences", { ...cred, topics: ["river"] })).error,
+    "inactive",
+  );
+});
+
+test("link activation also remembers the browser and replacing a subscription revokes old access", async () => {
+  const f = fixture();
+  const old = await f.call("confirm", await begin(f));
+  f.db.exec("DELETE FROM signup_limits");
+  await begin(f);
+  const { access, country } = await f.call("activate", {
+    token: linkFrom(f.sent.at(-1)),
+  });
+  assert.ok(access);
+  assert.equal((await f.call("manage", old)).error, "inactive");
+  assert.deepEqual(
+    (await f.call("preferences", { country, access, topics: ["fire"] }))
+      .selected,
+    ["fire"],
+  );
+  assert.equal(f.sent.length, 2);
+});

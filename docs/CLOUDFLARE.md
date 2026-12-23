@@ -103,6 +103,14 @@ The [production configuration](../scripts/production.mjs) enables Cloudflare Ema
 4. Requests without an initial slot stay pending. Each minute the Worker leases up to four due requests, rechecks MX and tries sending a link. Quota refusals defer the next attempt by 30 minutes. An accepted first message schedules one reminder after 24 hours if still pending. No further reminder is scheduled after the follow-up goes out. An uncertain outcome consumes its slot. Suppressed or blocked recipients stay pending without repeated sends.
 5. The stop link removes pending or active records after confirmation. The sender also includes [one-click unsubscribe headers](https://developers.cloudflare.com/email-service/reference/headers/). Expired credentials are cleared every ten minutes. Pending contact data stays until deletion, replacement or activation. Active data stays until deletion or replacement. Rate-limit records expire in 24 hours. Delivery records use opaque IDs and expire after 32 days. Keep D1 access restricted and review retention before expanding enrollment.
 
+### Browser access and message templates
+
+Both activation routes return a signed credential bound to the active subscription ID and country. The confirming browser keeps it under `geowatch.alertAccess.BR` or `geowatch.alertAccess.US` with no timer. Treat this value as a secret. Do not copy it into logs, links or analytics. Deletion or replacement revokes access. Subscriptions verified before this feature require a fresh verification to connect the browser.
+
+The same-origin POST routes `/api/signup/manage` and `/api/signup/preferences` validate the credential. The first returns the region, selected and available topics and the deletion token. The second updates only topics, leaving the encrypted mailbox, pin and original consent intact. The delivery reservation checks the topic again in D1 to account for edits while queued.
+
+The [templates](../cloudflare/mail-templates.mjs) render English and Brazilian Portuguese in HTML and plain text. The [named sender](https://developers.cloudflare.com/email-service/examples/email-sending/recipients/) is Geowatch. Confirmation and deletion links lead to explicit actions. The signup link is an alternative to entering the code.
+
 ### When an email qualifies
 
 After each successful poll, a separate queue message references the feed and snapshot version. [Matching](../cloudflare/notify.mjs) reads up to 40 active subscriptions per page from the same country. It rejects superseded, stale, delayed or archived snapshots. No map visit is required. Publication can be partial. Only actual matching rows can generate notices.

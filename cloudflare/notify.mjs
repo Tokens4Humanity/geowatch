@@ -1,7 +1,7 @@
 import { distance, fold, clean } from "./regions.mjs";
 import { openMailbox } from "./subscriptions.mjs";
 import { deliverAlert } from "./email.mjs";
-const home = "https://geowatch.tokens4humanity.com/";
+import { eventEmail } from "./mail-templates.mjs";
 const minute = 60000,
   hour = 60 * minute;
 export const topicFor = (id) =>
@@ -240,47 +240,15 @@ async function sendEvent(env, row, s, event) {
   const key = event.cooldown
     ? Math.floor(Date.now() / 1000 / event.cooldown)
     : await eventKey(event.key);
-  const en = s.lang === "en",
-    loc = [s.area, s.city, s.state].filter(Boolean).join(", ");
-  const postal =
-    s.country === "BR"
-      ? "CEP " + s.postal.slice(0, 5) + "-" + s.postal.slice(5)
-      : "ZIP Code " + s.postal;
-  const subject = "Geowatch · " + event.event + " · " + s.city;
-  const text =
-    subject +
-    "\n" +
-    loc +
-    " · " +
-    postal +
-    "\n\n" +
-    event.detail +
-    "\n\n" +
-    (en
-      ? "Open Geowatch for details and official sources. Follow local emergency guidance."
-      : "Abra o Geowatch para ver os detalhes e as fontes oficiais. Siga as orientações das autoridades locais.") +
-    "\n" +
-    home +
-    "?country=" +
-    s.country +
-    "\n\n" +
-    (en
-      ? "Stop emails and delete this subscription"
-      : "Cancelar e excluir esta inscrição") +
-    "\n" +
-    home +
-    "#stop/" +
-    row.removal;
   return deliverAlert(env, {
     subscription: row.id,
+    topic: event.topic,
     prefix,
     cooldown: event.cooldown,
     deliveryId: prefix + key,
     expires: event.expires,
     to: await openMailbox(env, row),
-    subject,
-    text,
-    unsubscribe: home + "api/signup/stop/" + row.removal,
+    ...eventEmail(s, event, row.removal),
   });
 }
 // A work item references only a publication and a cursor. A newer snapshot

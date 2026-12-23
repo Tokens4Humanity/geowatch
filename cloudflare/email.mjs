@@ -12,7 +12,8 @@ const rolling = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
   SELECT ?,unixepoch(),unixepoch()
   WHERE (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400)<200
     AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-2678400)<3000
-    AND (? IS NULL OR EXISTS (SELECT 1 FROM subscriptions WHERE id=?))
+    AND (? IS NULL OR EXISTS (SELECT 1 FROM subscriptions WHERE id=?
+      AND EXISTS (SELECT 1 FROM json_each(settings,'$.topics') WHERE value=?)))
     AND (? IS NULL OR (EXISTS (SELECT 1 FROM signup_codes WHERE id=?)
       AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400
         AND (delivery_id GLOB 'code-*' OR delivery_id GLOB 'link-*')) < 60))
@@ -54,6 +55,7 @@ export async function deliverAlert(env, message, request = fetch) {
           deliveryId,
           subscription,
           subscription,
+          message.topic ?? null,
           message.pending ?? null,
           message.pending ?? null,
           prefix ? prefix + "*" : "!",
@@ -71,7 +73,8 @@ export async function deliverAlert(env, message, request = fetch) {
       : auto
         ? "quota"
         : "no-budget";
-  const payload = { from: sender, to, subject, text };
+  const payload = { to, subject, text };
+  if (message.html) payload.html = message.html;
   if (message.unsubscribe)
     payload.headers = {
       "List-Unsubscribe": "<" + message.unsubscribe + ">",
@@ -80,7 +83,10 @@ export async function deliverAlert(env, message, request = fetch) {
   if (slot.cloudflare_at != null) {
     if (expires <= Date.now()) return "expired";
     try {
-      await env.EMAIL.send(payload);
+      await env.EMAIL.send({
+        ...payload,
+        from: { email: sender, name: "Geowatch" },
+      });
       return "accepted";
     } catch (error) {
       // Only a definitive daily-quota rejection is eligible for failover.
@@ -100,7 +106,7 @@ export async function deliverAlert(env, message, request = fetch) {
       "Content-Type": "application/json",
       "Idempotency-Key": "geowatch/" + deliveryId,
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, from: "Geowatch <" + sender + ">" }),
   });
   if (!response.ok)
     throw Error("Resend rejected delivery (" + response.status + ")");
