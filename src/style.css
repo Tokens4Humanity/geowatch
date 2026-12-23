@@ -1106,11 +1106,37 @@ legend {
 .water-edge {
   filter: drop-shadow(0 0 5px #31c6d5);
 }
-.grid-edge {
-  filter: drop-shadow(0 0 3px #ffae00);
+.scene.measured:before,
+.scene.measured:after,
+.scene.aggregate:before,
+.scene.aggregate:after {
+  display: none;
 }
-.current {
-  animation: current 2s linear infinite;
+.outage-share {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  fill: #ffbd19;
+  filter: drop-shadow(0 1px 2px #332302ad);
+  pointer-events: none;
+}
+.measured.selected .outage-share {
+  background: #10192766;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.scene.measured .sculpt {
+  width: 36px;
+  height: 36px;
+  inset: calc(50% - 33px) auto auto calc(50% - 18px);
+}
+.scene.measured.selected .sculpt {
+  width: 42px;
+  height: 42px;
+  inset: calc(50% - 31px) auto auto calc(50% - 3px);
+}
+.scene.measured .map-value {
+  top: calc(50% + 24px);
 }
 .ripples {
   animation: water 2s ease-in-out infinite alternate;
@@ -1123,11 +1149,6 @@ legend {
   to {
     transform: scale(1.85);
     opacity: 0;
-  }
-}
-@keyframes current {
-  to {
-    stroke-dashoffset: -52;
   }
 }
 @keyframes water {
@@ -1151,7 +1172,6 @@ main p.explain {
 @media (prefers-reduced-motion: reduce) {
   .sculpt,
   .scene.selected:after,
-  .current,
   .ripples {
     animation: none;
   }

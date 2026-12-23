@@ -1,3 +1,4 @@
+import { isRural } from "../worker/cloud.mjs";
 export class Problem extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -24,6 +25,17 @@ export const fold = (s) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+export function namedDistrict(area, city) {
+  const name = fold(area);
+  return (
+    !!name &&
+    !isRural(area) &&
+    name !== fold(city) &&
+    !/^(?:(?:area|zona|perimetro)?urban[ao]|sede|municipio|cidade|distritosede|naoinformad[ao]|sem(?:bairro|nome)|ignorado|outros|nd)$/.test(
+      name,
+    )
+  );
+}
 export function distance(a, b) {
   const rad = Math.PI / 180;
   const h =

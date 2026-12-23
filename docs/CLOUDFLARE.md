@@ -124,7 +124,7 @@ After each successful poll, a separate queue message references the feed and sna
 | Public alerts and US tornadoes | The confirmed point falls within a currently active official polygon. A county-only watch cannot trigger mail. | Once per source event ID per subscription within the delivery ledger. A new official ID can trigger an update. |
 | Fire | A Brazilian hotspot or US incident update less than six hours old within 5 km. | One per six hours. |
 | Rivers | Flood stage or higher within 5 km, measured less than three hours ago. Brazil also requires a dated station detail. Rising or above-average readings alone do not qualify. | One per reported severity per 12 hours. A higher severity can trigger sooner. |
-| Power | A reported CPFL or RGE emergency in the matched neighborhood and municipality under 45 minutes old, or an unplanned Copel incident in that municipality within 1 km. | One per six hours. |
+| Power | A CPFL or RGE emergency under 45 minutes old in the same named neighborhood and municipality, or a confirmed unplanned Copel incident within 1 km in the same municipality. Exclude rural reports, rural subscriber addresses and generic district matches. | One per six hours. |
 
 A city-wide count, county estimate or generation loss cannot establish which homes lost power. All country topics are preselected. The user can uncheck any topic, and email consent is separate. Power preferences can be saved outside current coverage. Delivery requires a qualifying local report. A river can flood downstream and spare nearby homes on higher ground. A published flood warning covering the pin can reach users through public alerts independently of the gauge radius.
 

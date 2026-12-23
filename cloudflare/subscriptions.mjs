@@ -2,6 +2,7 @@ import { verificationEmail } from "./mail-templates.mjs";
 import { snapshot } from "./poll.mjs";
 import {
   Problem,
+  namedDistrict,
   normalizePostal,
   resolveRegion,
   mailbox,
@@ -96,14 +97,14 @@ async function region(env, data, cities, request, preview) {
     .first();
   if (cached) {
     const saved = JSON.parse(cached.region);
-    if (!preview || saved.version === 3) return saved;
+    if (!preview || saved.version === 4) return saved;
   }
   if (!preview) throw new Problem("review");
   const result = await resolveRegion(country, postal, cities, request);
-  result.version = 3;
+  result.version = 4;
   if (
     result.country === "BR" &&
-    result.area &&
+    namedDistrict(result.area, result.city) &&
     ["SP", "PR", "RS", "MG"].includes(result.state)
   ) {
     const service = await snapshot(env, "cpfl").catch(() => null);
@@ -352,7 +353,7 @@ async function manage(env, data, update) {
     area,
     state,
     postal,
-    cpfl,
+    cpfl: cpfl && namedDistrict(area, city),
     country,
     selected,
     topics: available,

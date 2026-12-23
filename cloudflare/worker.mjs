@@ -2,6 +2,7 @@ import { subscriptions, prune, followUp } from "./subscriptions.mjs";
 import { notifyPage, topicFor } from "./notify.mjs";
 import {
   collect,
+  scopePower,
   plantSnapshot,
   origins,
   usOrigins,
@@ -130,6 +131,8 @@ export default {
         return unavailable();
       }
       if (delta) item.rows = compactAlerts(item.rows);
+      // Snapshots may predate the rural breakdown during a rolling release.
+      if (id === "cpfl" || id === "copel") item.rows.forEach(scopePower);
       const response = Response.json(item, {
         headers: {
           "cache-control": "public, max-age=30",

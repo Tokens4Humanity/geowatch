@@ -451,7 +451,7 @@ test("compact and legacy public alert responses coexist for open tabs", async ()
   );
   const api = vm.runInNewContext(
     code
-      .replace(/export \{\s*collect,\s*origins\s*\};?/, "")
+      .replace(/export \{\s*collect,\s*origins[^}]*\};?/, "")
       .replace("export default {", "const api={") + ";api",
     {
       URL,
@@ -891,4 +891,91 @@ test("mobile sheet follows touch motion, snaps both ways and yields to scrolling
   assert.equal(touch("move", 240, 750, list), false);
   touch("end", 240, 755, list);
   assert.ok(expanded.has("expanded"));
+});
+test("RGE separates rural customers before the neighborhood limit, including rural-only towns", async () => {
+  const source = await fs.readFile("src/feeds.mjs", "utf8");
+  const power = vm.runInNewContext(source.split("export {")[0] + ";power");
+  const town = {
+    codIbge: 4301875,
+    nome: "Barra do Quaraí",
+    quantidadeClientesAtivos: 1854,
+    idDistribuidora: "RGE",
+  };
+  const row = (districts) =>
+    power(
+      "cpfl",
+      JSON.stringify({
+        dados: [
+          {
+            ultimaAtualizacao: "2026-12-23 09:00:00",
+            cidades: [
+              {
+                ...town,
+                bairros: districts.map(([nome, totalEmergencias]) => ({
+                  nome,
+                  totalEmergencias,
+                  totalProgramadas: 0,
+                })),
+              },
+            ],
+          },
+        ],
+      }),
+      { 4301875: [town.nome] },
+    )[0];
+  const rural = row([["RURAL", 1]]);
+  assert.equal(rural.n, 0);
+  assert.equal(rural.rural, 1);
+  assert.equal(rural.districts.length, 0);
+  const mixed = row([
+    ["Área Rural", 200],
+    ["Centro", 5],
+    ["B", 4],
+    ["C", 3],
+    ["D", 2],
+    ["E", 1],
+    ["Vila Rural", 1],
+  ]);
+  assert.equal(mixed.n, 15);
+  assert.equal(mixed.total, 1854);
+  assert.equal(mixed.rural, 201);
+  assert.equal(mixed.districts[4][0], "E");
+  const [copel] = power(
+    "copel",
+    JSON.stringify({
+      ocorrencias: ["RURAL DE CURITIBA", "RURAIS", "Centro"].map(
+        (bairro, i) => ({
+          municipio: "Curitiba",
+          bairro,
+          tipo_evento: "INTERRUPCAO (Confirmado)",
+          qtd_consumidores: 2,
+          latitude: i ? -25.42 : null,
+          longitude: -49.27,
+        }),
+      ),
+    }),
+    { 4106902: ["Curitiba"] },
+  );
+  assert.equal(copel.n, 2);
+  assert.equal(copel.rural, 4);
+  assert.equal(copel.incidents.length, 1);
+});
+test("outage disk area follows customer share and has no invented denominator", async () => {
+  const source = await fs.readFile("src/app.js", "utf8");
+  const { outageSymbol, outagePercent } = vm.runInNewContext(
+    source.slice(
+      source.indexOf("function outageShare("),
+      source.indexOf("function powerInfo("),
+    ) + ";({outageSymbol,outagePercent})",
+    { locale: () => "en-US" },
+  );
+  for (const n of [1, 100, 250, 1000]) {
+    const radius = Number(
+      outageSymbol({ n, total: 1000 }).match(/ r="([^"]+)"/)[1],
+    );
+    assert.ok(Math.abs((radius / 20) ** 2 - n / 1000) < 1e-10);
+  }
+  assert.equal(outagePercent({ n: 1, total: 1854 }), "0.0539%");
+  for (const total of [undefined, 0, 1, NaN, Infinity])
+    assert.equal(outageSymbol({ n: 2, total }), "");
 });

@@ -250,6 +250,37 @@ function alerts(xml, now) {
   }
   return out.filter((a) => !replaced.has(a.id));
 }
+// Only classify explicit provider labels. A municipality reference cannot locate a fault.
+function isRural(area) {
+  return /\b(?:rural|rurais|interior)\b/i.test(
+    String(area || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, ""),
+  );
+}
+function scopePower(row) {
+  if (row.rural != null) return row;
+  let rural = 0;
+  if (row.districts) {
+    row.districts = row.districts
+      .filter(([name, n]) => {
+        if (!isRural(name)) return true;
+        rural += Number(n);
+        return false;
+      })
+      .slice(0, 5);
+  }
+  if (row.incidents) {
+    row.incidents = row.incidents.filter(([, , n, name]) => {
+      if (!isRural(name)) return true;
+      rural += Number(n);
+      return false;
+    });
+  }
+  row.rural = rural;
+  row.n = Math.max(0, row.n - rural);
+  return row;
+}
 function power(k, str, cities) {
   if (k === "cpfl") {
     const d = JSON.parse(str).dados[0],
@@ -267,11 +298,11 @@ function power(k, str, cities) {
         districts: c.bairros
           .filter((b) => b.nome && b.totalEmergencias > 0)
           .sort((a, b) => b.totalEmergencias - a.totalEmergencias)
-          .slice(0, 5)
           .map((b) => [b.nome, b.totalEmergencias]),
         n: c.bairros.reduce((s, b) => s + b.totalEmergencias, 0),
         planned: c.bairros.reduce((s, b) => s + b.totalProgramadas, 0),
-      }));
+      }))
+      .map(scopePower);
   }
   if (k === "copel") {
     const events = JSON.parse(str).ocorrencias,
@@ -289,8 +320,13 @@ function power(k, str, cities) {
         n: 0,
         planned: 0,
         company: "Copel",
+        rural: 0,
         incidents: [],
       });
+      if (!e.eh_programada && isRural(e.bairro)) {
+        row.rural += +e.qtd_consumidores;
+        continue;
+      }
       row[e.eh_programada ? "planned" : "n"] += +e.qtd_consumidores;
       if (
         !e.eh_programada &&
@@ -656,7 +692,7 @@ async function collect(key, cities, q) {
   }
   return { at, rows, partial };
 }
-export { collect, origins };
+export { collect, origins, isRural, scopePower };
 
 // Stream only the fixed, public, country-specific payload. The data branch
 // survives an upstream publishing interruption and contains its own as-of dates.

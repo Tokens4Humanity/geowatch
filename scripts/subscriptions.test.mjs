@@ -538,3 +538,64 @@ test("link activation also remembers the browser and replacing a subscription re
   );
   assert.equal(f.sent.length, 2);
 });
+test("outage mail skips rural reports, generic labels, and distant incidents in the same municipality", async () => {
+  const now = Date.now();
+  const s = {
+    ...data,
+    id: "4301875",
+    country: "BR",
+    city: "Barra do Quaraí",
+    topics: ["power"],
+    area: "Centro",
+    lat: -30.2,
+    lng: -57.5,
+  };
+  const events = (id, row, sub = s) =>
+    matchEvents(
+      id,
+      { at: now, rows: [{ n: 1, t: now, id: s.id, ...row }] },
+      sub,
+      now,
+    );
+  for (const area of [
+    "RURAL",
+    "Zona Rural",
+    "Área Rural do Município",
+    "Vila Rural São José",
+    "Rurais",
+    "Interior",
+    "Zona Urbana",
+    "Sede",
+    "Barra do Quaraí",
+  ]) {
+    assert.equal(
+      (await events("cpfl", { districts: [[area, 1]] }, { ...s, area })).length,
+      0,
+      area,
+    );
+  }
+  const incident = (area, lat = s.lat) => ({
+    incidents: [[lat, s.lng, 1, area]],
+  });
+  assert.equal(
+    (await events("copel", incident("RURAL DE CASCAVEL"))).length,
+    0,
+  );
+  assert.equal(
+    (await events("copel", incident("Centro"), { ...s, area: "Área rural" }))
+      .length,
+    0,
+  );
+  assert.equal((await events("copel", incident("Centro", -31.1))).length, 0);
+  assert.equal(
+    (
+      await events("cpfl", {
+        districts: [
+          ["Centro", 1],
+          ["Rural", 120],
+        ],
+      })
+    ).length,
+    1,
+  );
+});

@@ -1216,19 +1216,13 @@
           t: selected.t,
           sat: selected.sat,
         };
-      else if (
-        selected.incident &&
-        next.incidents?.some(
+      else if (next.k === "power" && !next.n) selected = null;
+      else if (selected.incident) {
+        const match = next.incidents?.find(
           ([lat, lng]) => lat === selected.lat && lng === selected.lng,
-        )
-      )
-        selected = {
-          ...next,
-          lat: selected.lat,
-          lng: selected.lng,
-          incident: selected.incident,
-        };
-      else selected = next;
+        );
+        selected = match ? incidentAt(next, match) : null;
+      } else selected = next;
     }
   }
   function inAlert(a, lat, lng) {
@@ -1246,7 +1240,12 @@
   function overlap(a) {
     if (!a.paths) return "";
     let marks = items.filter(
-      (x) => !x.paths && shown(x) && !late(x.key) && inAlert(a, x.lat, x.lng),
+      (x) =>
+        x.k !== "power" &&
+        !x.paths &&
+        shown(x) &&
+        !late(x.key) &&
+        inAlert(a, x.lat, x.lng),
     );
     let total = 0;
     if (enabled.has("fire") && !late("fire") && data.fire?.rows) {
@@ -1326,7 +1325,7 @@
       .then((db) => {
         geometry[key] = db;
         draw();
-        if (!us && selected?.k === "river" && key !== "municipal") detail();
+        if (!us && selected?.k === "river") detail();
       })
       .catch(() => {
         setTimeout(() => geoPending.delete(key), 30000);
@@ -1390,31 +1389,84 @@
         : "")
     );
   }
+  function outageShare(a) {
+    return a.n > 0 && a.total >= a.n && Number.isFinite(a.total)
+      ? a.n / a.total
+      : null;
+  }
+  function outagePercent(a) {
+    const share = outageShare(a);
+    return share == null
+      ? ""
+      : (100 * share).toLocaleString(locale(), {
+          maximumSignificantDigits: 3,
+        }) + "%";
+  }
+  function outageSymbol(a) {
+    const share = outageShare(a);
+    if (share == null) return "";
+    // The disk is a chart, in screen pixels. Its area equals the customer fraction.
+    return (
+      '<svg class="outage-share" aria-hidden="true" viewBox="0 0 40 40"><circle cx="20" cy="20" r="' +
+      20 * Math.sqrt(share) +
+      '"/></svg>'
+    );
+  }
+  function incidentAt(a, [lat, lng, n, area]) {
+    return {
+      ...a,
+      lat,
+      lng,
+      n,
+      incident: true,
+      location: area,
+      municipalCount: a.n,
+    };
+  }
   function powerInfo(a) {
-    let html = "";
-    const pct = (n, total) =>
-      ((100 * n) / total).toLocaleString(locale(), {
-        maximumSignificantDigits: 3,
-      }) + "%";
-    if (a.total > 0) {
-      const peers = data[a.key].rows.filter(
-        (x) => x.company === a.company && x.total > 0,
+    if (a.incident)
+      return (
+        "<p>" +
+        (a.location ? esc(nice(a.location)) + " · " : "") +
+        t(
+          "Ponto informado pela Copel.",
+          "Incident location reported by Copel.",
+        ) +
+        "</p><p>" +
+        t("Total no município", "Municipal total") +
+        " · " +
+        num(a.municipalCount) +
+        "</p>"
       );
+    const pct = outagePercent(a);
+    let html = pct
+      ? '<p class="comparison power">' +
+        pct +
+        t(
+          " dos clientes da distribuidora no município",
+          " of the utility’s customers in this municipality",
+        ) +
+        "</p>"
+      : "";
+    html +=
+      '<p class="explain">' +
+      (pct
+        ? t(
+            "O círculo mostra a proporção de clientes sem luz. O ícone marca a sede do município.",
+            "The circle shows the share of customers without power. The icon marks the town center.",
+          )
+        : t(
+            "O ícone indica o total municipal. A localização exata pode variar.",
+            "The icon shows a municipal total. Individual outages may be elsewhere.",
+          )) +
+      "</p>";
+    if (a.rural)
       html +=
-        '<p class="comparison power">' +
-        pct(a.n, a.total) +
-        t(" sem luz", " without power") +
-        (peers.length > 1
-          ? " · " +
-            pct(
-              peers.reduce((s, x) => s + Number(x.n), 0),
-              peers.reduce((s, x) => s + Number(x.total), 0),
-            ) +
-            " " +
-            t("na distribuidora agora", "across reporting towns now")
-          : "") +
+        '<p class="explain">' +
+        t("Fora dos alertas · zona rural", "Excluded from alerts · rural") +
+        " · " +
+        num(a.rural) +
         "</p>";
-    }
     if (a.districts?.length)
       html +=
         '<h2 class="near">' +
@@ -1443,52 +1495,6 @@
   function geography(z, extent) {
     $("#hydroCredit")?.remove();
     clearTimeout(gaugeDelay);
-    if (z >= 8 && enabled.has("power")) {
-      const nearby = extent.pad(0.45);
-      let towns = items.filter(
-        (a) =>
-          a.k === "power" &&
-          a.n > 0 &&
-          !late(a.key) &&
-          (nearby.contains([a.lat, a.lng]) ||
-            selected?.id == a.id ||
-            (z >= 10 && map.distance([a.lat, a.lng], map.getCenter()) < 90000)),
-      );
-      if (towns.length) needGeo(us ? "uscounties" : "municipal");
-      let painted = new Set();
-      for (const a of towns) {
-        const polygons = us
-          ? geometry.uscounties?.[a.county]?.map((s) => [s])
-          : geometry.municipal?.[a.id];
-        if (!polygons || painted.has(a.id)) continue;
-        painted.add(a.id);
-        const active = selected?.k === "power" && selected?.id == a.id,
-          intensity =
-            a.total > 0 ? Math.min(1, Math.sqrt(a.n / a.total) * 4) : 0.25;
-        const shape = polygons.map((poly) =>
-          poly.map((s) => decodeLine(s, us ? 10000 : 100000)),
-        );
-        const opts = { interactive: false, smoothFactor: 0.6, renderer: ink };
-        L.polygon(shape, {
-          ...opts,
-          color: active ? "#fff39c" : "#ffc547",
-          opacity: active ? 0.98 : 0.78,
-          weight: active ? 3 : 1.35,
-          fillColor: "#ffb500",
-          fillOpacity: (active ? 0.12 : 0.035) + 0.18 * intensity,
-          className: active ? "grid-edge" : "",
-        }).addTo(markers);
-        if (active)
-          L.polygon(shape, {
-            ...opts,
-            fill: false,
-            color: "#fff",
-            weight: 2.5,
-            dashArray: "6 46",
-            className: "current",
-          }).addTo(markers);
-      }
-    }
     if (us || z < 8 || !enabled.has("river")) return;
     const center = map.getCenter();
     const gauges = items
@@ -1842,13 +1848,7 @@
           if (a.k !== "power" || !shown(a) || late(a.key)) continue;
           const record = a.incidents?.find(([lat, lng]) => inView(lat, lng));
           if (!record) continue;
-          const [lat, lng, n, area] = record;
-          fallbacks.push({
-            ...a,
-            lat,
-            lng,
-            incident: (area ? nice(area) + " · " : "") + summary({ ...a, n }),
-          });
+          fallbacks.push(incidentAt(a, record));
           break;
         }
       }
@@ -1946,6 +1946,9 @@
           smallFire = a.single && !sel && a.k === "fire" && pin?.secondary,
           dim = a.k === "city" ? 30 : sel ? spec + 24 : smallFire ? 32 : spec;
         const reading = a.k === "river" ? reportData[a.q]?.rows : null;
+        const aggregate = a.k === "power" && !a.incident;
+        const chart =
+          aggregate && z >= 8 && !late(a.key) ? outageSymbol(a) : "";
         const stat =
           sel && z >= 8 && !late(a.key)
             ? us && a.k === "river"
@@ -1953,8 +1956,13 @@
               : reading && matchRiver(a) && reading.avg7 != null
                 ? diffLabel(reading) +
                   t(" vs. média de 7 dias", " vs. 7-day avg.")
-                : a.k === "power" && !a.incident
-                  ? num(a.n) + t(" sem luz", " out")
+                : a.k === "power"
+                  ? (aggregate
+                      ? (us
+                          ? t("Condado", "County")
+                          : t("Município", "Municipality")) + " · "
+                      : "") +
+                    (outagePercent(a) || num(a.n) + t(" sem luz", " out"))
                   : ""
             : "";
         const caption = stat
@@ -1963,14 +1971,28 @@
         let m = marker(
           anchor.lat,
           anchor.lng,
-          a.k === "city" ? icon("pin", 18) : sculpture(art, phase) + caption,
+          a.k === "city"
+            ? icon("pin", 18)
+            : chart + sculpture(art, phase) + caption,
           (a.k === "city" ? "orb " : smallFire ? "scene mini " : "scene ") +
             a.k +
+            (chart ? " measured" : aggregate && z >= 8 ? " aggregate" : "") +
             (sel ? " selected" : ""),
           dim,
           true,
         );
-        m.bindTooltip(esc(a.name + " · " + summary(a)), {
+        const label =
+          a.name +
+          " · " +
+          summary(a) +
+          (aggregate
+            ? " · " +
+              (us
+                ? t("Total do condado", "County total")
+                : t("Total municipal", "Municipal total")) +
+              (chart ? " · " + outagePercent(a) : "")
+            : "");
+        m.bindTooltip(esc(label), {
           direction: "top",
           offset: [0, -dim * 0.7],
         }).on("click", () =>
@@ -1983,7 +2005,7 @@
                 ] || 8),
           ),
         );
-        m.getElement()?.setAttribute("aria-label", a.name + " · " + summary(a));
+        m.getElement()?.setAttribute("aria-label", label);
       }
       if (z >= 6)
         for (const a of rest)
@@ -2013,7 +2035,7 @@
               );
               m.getElement()?.setAttribute("aria-label", info);
               m.bindTooltip(esc(info)).on("click", () =>
-                pick({ ...a, lat, lng, incident: info }, false),
+                pick(incidentAt(a, [lat, lng, n, area]), false),
               );
             }
       for (const a of rest)
@@ -2171,8 +2193,8 @@
         : "") +
       "<small>" +
       t(
-        "O contorno indica o condado. Confirme com a distribuidora.",
-        "The outline marks the county. Confirm outage details with the utility.",
+        "O ícone representa o condado. A localização exata da interrupção é desconhecida.",
+        "The icon represents the county. Exact outage locations are unknown.",
       ) +
       "</small>" +
       (data.power?.delayed
@@ -2816,7 +2838,6 @@
       if (us && a.k === "power") body += usPowerInfo(a);
       else if (a.k === "power")
         body +=
-          (a.incident ? "<p>" + esc(a.incident) + "</p>" : "") +
           powerInfo(a) +
           "<p>" +
           esc(a.company) +
@@ -2832,13 +2853,7 @@
               " · " +
               num(a.planned) +
               "</p>"
-            : "") +
-          "<p>" +
-          t(
-            "O contorno amarelo indica o município. Apenas parte dele pode estar sem luz.",
-            "Gold outlines show municipal boundaries. Only part of the municipality may be affected.",
-          ) +
-          "</p>";
+            : "");
       if (a.paths) body += noticeInfo(a);
       body +=
         '<div class="meta">' +
@@ -2867,7 +2882,10 @@
     let nearby = items
       .filter(
         (x) =>
-          x.uid !== a.uid && shown(x) && !(a.paths && inAlert(a, x.lat, x.lng)),
+          x.k !== "power" &&
+          x.uid !== a.uid &&
+          shown(x) &&
+          !(a.paths && inAlert(a, x.lat, x.lng)),
       )
       .map((x) => [
         x,
@@ -2899,7 +2917,18 @@
                 (x) =>
                   esc(x.company) +
                   " · " +
-                  summary(x) +
+                  (x.rural && !x.n
+                    ? t("Somente zona rural", "Rural only") +
+                      " · " +
+                      num(x.rural) +
+                      t(" (fora dos alertas)", " (excluded from alerts)")
+                    : summary(x) +
+                      (outagePercent(x) ? " · " + outagePercent(x) : "") +
+                      (x.rural
+                        ? t(" · Excluídos na zona rural", " · Rural excluded") +
+                          " · " +
+                          num(x.rural)
+                        : "")) +
                   " · " +
                   stamp(x.t || x.at) +
                   (late(x.key)
@@ -2910,6 +2939,16 @@
               )
               .join("<br>")) +
         "</p>";
+      for (const x of local)
+        if (x.n > 0)
+          body +=
+            '<button class="text" data-id="' +
+            esc(x.uid) +
+            '">' +
+            t("Ver detalhes", "View details") +
+            " · " +
+            esc(x.company) +
+            "</button>";
     }
     if (late(a.key))
       header +=
@@ -2923,7 +2962,14 @@
       header +
       body +
       '<h2 class="near">' +
-      t("Em até 50 km", "Within 50 km") +
+      (a.k === "power" && !a.incident
+        ? us
+          ? t(
+              "Até 50 km do centro do condado",
+              "Within 50 km of the county center",
+            )
+          : t("Até 50 km da sede municipal", "Within 50 km of the town center")
+        : t("Em até 50 km", "Within 50 km")) +
       "</h2>" +
       (near
         .map(([x, d]) =>
@@ -3184,8 +3230,8 @@
           .join("") +
         "<p>" +
         t(
-          "CPFL e RGE usam totais emergenciais por bairro. Copel inclui só interrupções confirmadas não programadas. A Enel informa o total sem luz. Ausência de marcadores não indica serviço normal.",
-          "CPFL and RGE use neighborhood emergency counts. Copel includes confirmed unplanned interruptions only. Enel reports all affected customers. Missing markers do not imply normal service.",
+          "CPFL e RGE usam totais emergenciais por bairro. Copel inclui só interrupções confirmadas não programadas. A Enel informa o total sem luz. Ocorrências identificadas como rurais ficam fora do mapa e dos alertas. Ausência de marcadores não indica serviço normal.",
+          "CPFL and RGE use neighborhood emergency counts. Copel includes confirmed unplanned interruptions only. Enel reports all affected customers. Reports identified as rural are excluded from map alerts and emails. Missing markers do not imply normal service.",
         ) +
         '</p><button class="text" id="browse">' +
         t("Ver distribuidoras", "Browse utilities") +
@@ -3339,7 +3385,10 @@
       ),
       power:
         region.state === "PR"
-          ? t("Copel a até 1 km", "Copel within 1 km")
+          ? t(
+              "Copel a até 1 km, exceto zona rural",
+              "Copel within 1 km, rural reports excluded",
+            )
           : region.cpfl
             ? t(
                 "Bairro identificado pela CPFL ou RGE",
