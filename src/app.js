@@ -1225,8 +1225,37 @@
       } else selected = next;
     }
   }
+  // Feed rows are re-normalized as other layers load. Cache by ring so
+  // marker placement and nearby-record checks can reuse the same bounds.
+  const alertBounds = new WeakMap();
+  function ringBounds(path) {
+    let box = alertBounds.get(path);
+    if (!box) {
+      let south = Infinity,
+        north = -Infinity,
+        west = Infinity,
+        east = -Infinity;
+      for (const [lat, lng] of path) {
+        if (lat < south) south = lat;
+        if (lat > north) north = lat;
+        if (lng < west) west = lng;
+        if (lng > east) east = lng;
+      }
+      box = L.latLngBounds([south, west], [north, east]);
+      alertBounds.set(path, box);
+    }
+    return box;
+  }
   function inAlert(a, lat, lng) {
     return a.paths.some((path) => {
+      const box = ringBounds(path);
+      if (
+        lat < box.getSouth() ||
+        lat > box.getNorth() ||
+        lng < box.getWest() ||
+        lng > box.getEast()
+      )
+        return false;
       let inside = false;
       for (let i = 0, j = path.length - 1; i < path.length; j = i++) {
         let [y, x] = path[i],
@@ -1697,23 +1726,48 @@
     }
     return placed;
   }
-  const warningColor = (a) =>
-    a.k === "tornado"
-      ? a.event === "Tornado Watch"
-        ? "#ff9b27"
-        : "#ff414b"
-      : "#b189ff";
-  function warningArea(a, paths) {
+  function tornadoArea(a, paths) {
+    const watch = a.event === "Tornado Watch";
     L.polygon(
       paths.map((ring) => [ring]),
       {
-        color: warningColor(a),
-        weight: a.k === "tornado" ? 2.8 : 2,
+        color: watch ? "#ff9b27" : "#ff414b",
+        weight: 2.8,
         fillOpacity: 0.17,
         interactive: false,
-        dashArray: a.event === "Tornado Watch" ? "8 5" : null,
+        dashArray: watch ? "8 5" : null,
       },
     ).addTo(markers);
+  }
+
+  // Public alerts use megaphones only. Skip their geometry entirely when
+  // a marker is already visible. Tornadoes remain a separate area layer.
+  function alertMarkers(visible, selected, extent, z) {
+    if (z <= 6) {
+      if (selected?.k === "tornado") tornadoArea(selected, selected.paths);
+      return [];
+    }
+    const represented = new Set(visible.map((a) => a.k));
+    const fallbacks = [];
+    const view = us ? extent.pad(0.25) : null;
+    for (const a of items) {
+      if (!a.paths || !shown(a)) continue;
+      const tornado = a.k === "tornado";
+      if (!tornado && represented.has(a.k)) continue;
+      a.pathBounds ??= a.paths.map(ringBounds);
+      if (tornado) {
+        const paths = a.paths.filter((_, i) =>
+          view.intersects(a.pathBounds[i]),
+        );
+        if (paths.length) tornadoArea(a, paths);
+      }
+      if (represented.has(a.k)) continue;
+      const anchor = areaAnchor(a, extent);
+      if (!anchor) continue;
+      fallbacks.push({ ...a, lat: anchor.lat, lng: anchor.lng, areaSource: a });
+      represented.add(a.k);
+    }
+    return fallbacks;
   }
   function areaAnchor(a, extent) {
     // An alert may cover the viewport even when its label is outside.
@@ -1800,30 +1854,7 @@
     else {
       let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
       geography(z, extent);
-      const fallbacks = [];
-      if (z > 6)
-        for (const a of items.filter((x) => x.paths && shown(x))) {
-          const view = extent.pad(0.25);
-          if (!a.pathBounds)
-            a.pathBounds = a.paths.map((ring) => L.latLngBounds(ring));
-          const paths = a.paths.filter((ring, i) =>
-            view.intersects(a.pathBounds[i]),
-          );
-          if (paths.length) warningArea(a, paths);
-          if (
-            !visible.some((x) => x.k === a.k) &&
-            !fallbacks.some((x) => x.k === a.k)
-          ) {
-            const anchor = areaAnchor(a, extent);
-            if (anchor)
-              fallbacks.push({
-                ...a,
-                lat: anchor.lat,
-                lng: anchor.lng,
-                areaSource: a,
-              });
-          }
-        }
+      const fallbacks = alertMarkers(visible, selected, extent, z);
       // A hotspot may be in view even with its municipality's latest detection outside.
       if (!us && z > 7 && enabled.has("fire")) {
         for (const a of items) {
@@ -1863,7 +1894,6 @@
                 (a.lat !== selected.lat || a.lng !== selected.lng)),
           ),
         ];
-      if (selected?.paths && z <= 6) warningArea(selected, selected.paths);
       const layout = reserveIcons(
         visible,
         selected,

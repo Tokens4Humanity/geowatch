@@ -488,7 +488,7 @@ test("every artwork keeps an icon at a shared map position and edges", async () 
   const reserve = vm.runInNewContext(
     code.slice(
       code.indexOf("function reserveIcons("),
-      code.indexOf("const warningColor"),
+      code.indexOf("function tornadoArea("),
     ) + ";reserveIcons",
   );
   for (const [x, y] of [
@@ -627,7 +627,7 @@ test("at local zoom each separated fire retains its location ahead of selected a
   const reserve = vm.runInNewContext(
     code.slice(
       code.indexOf("function reserveIcons("),
-      code.indexOf("const warningColor"),
+      code.indexOf("function tornadoArea("),
     ) + ";reserveIcons",
   );
   const gauge = { k: "river", x: 145, y: 180 },
@@ -978,4 +978,52 @@ test("outage disk area follows customer share and has no invented denominator", 
   assert.equal(outagePercent({ n: 1, total: 1854 }), "0.0539%");
   for (const total of [undefined, 0, 1, NaN, Infinity])
     assert.equal(outageSymbol({ n: 2, total }), "");
+});
+test("public alerts keep megaphones without painting regions, including when selected", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const alert = {
+    k: "alert",
+    paths: [
+      [
+        [0, 0],
+        [0, 2],
+        [2, 2],
+      ],
+    ],
+  };
+  const tornado = { ...alert, k: "tornado", event: "Tornado Watch" };
+  const polygons = [];
+  let bounds = 0;
+  const items = [alert];
+  const render = vm.runInNewContext(
+    code.slice(
+      code.indexOf("function tornadoArea("),
+      code.indexOf("function areaAnchor("),
+    ) + ";alertMarkers",
+    {
+      L: {
+        polygon: (paths, options) => ({ addTo: () => polygons.push(options) }),
+      },
+      markers: {},
+      items,
+      shown: () => true,
+      us: true,
+      ringBounds: () => ++bounds,
+      areaAnchor: () => ({ lat: 1, lng: 1 }),
+    },
+  );
+  const extent = { pad: () => ({ intersects: () => true }) };
+  for (const zoom of [4, 6, 7, 10, 16]) {
+    assert.equal(render([alert], alert, extent, zoom).length, 0);
+  }
+  assert.equal(bounds, 0);
+  const fallback = render([], null, extent, 10);
+  assert.equal(fallback.length, 1);
+  assert.equal(fallback[0].areaSource, alert);
+  assert.equal(polygons.length, 0);
+  items.push(tornado);
+  render(items, tornado, extent, 9);
+  render(items, tornado, extent, 5);
+  assert.equal(polygons.length, 2);
+  assert.ok(polygons.every((p) => p.dashArray === "8 5"));
 });
