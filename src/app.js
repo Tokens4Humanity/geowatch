@@ -2391,8 +2391,6 @@
   function top() {
     document.documentElement.lang = locale();
     $("#created").textContent = t("Criado por", "Created by");
-    if ($("#profile"))
-      $("#profile").ariaLabel = t("@igmarinelli no X", "@igmarinelli on X");
     $("#country").innerHTML = flag(country) + country + icon("down", 14);
     $("#country").setAttribute(
       "aria-label",

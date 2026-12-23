@@ -73,6 +73,10 @@ SELECT id, records, partial, datetime(last_ok,'unixepoch') AS utc,
 FROM sources WHERE enabled=1 ORDER BY due;
 ```
 
+## Observability
+
+In Cloudflare Workers Logs for Geowatch, filter structured logs by `event` for `poll`, `queue_retry`, `feed_unavailable` or `feed_error`. Polls include the source ID and result. The application also emits delivery and cleanup warnings. Keep query redaction enabled and automatic invocation logs and traces off because one-click unsubscribe URLs carry deletion credentials in the path. Do not log request bodies, raw URLs, mailbox details or browser access tokens. Use the Worker metrics dashboard for request totals and latency.
+
 ## Scaling to more providers
 
 The scheduler caps dispatch at 400 jobs per minute. At 2,904 sources a five-minute target would require at least 581 starts per minute before retries. Current settings cannot sustain that rate. Use shared feeds for providers on the same platform. Benchmark CPU time, memory, downstream request limits and wall time before raising concurrency. Isolate slow hosts, apply per-origin rate limits and jitter new rows across an interval. Keep alerts on a separate priority queue if traffic grows. Measure actual service time and queue age. Establish failure and cost alerts before enabling a large group.

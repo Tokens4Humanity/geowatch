@@ -74,6 +74,11 @@ export default {
               continue;
             }
             const result = await pollOne(env, job, process);
+            if (known(job.id)) {
+              const entry = { event: "poll", source: job.id, result };
+              if (result === "failed") console.warn(entry);
+              else console.log(entry);
+            }
             if (
               result === "published" &&
               env.EMAIL_ENABLED === "true" &&
@@ -88,6 +93,7 @@ export default {
           }
           msg.ack();
         } catch {
+          console.warn({ event: "queue_retry" });
           msg.retry({ delaySeconds: 30 });
         }
       }),
@@ -119,7 +125,10 @@ export default {
       const hit = !recheck && (await caches.default.match(cacheKey));
       if (hit) return browserFeed(hit);
       const item = await snapshot(env, id);
-      if (!item) return unavailable();
+      if (!item) {
+        console.warn({ event: "feed_unavailable", source: id });
+        return unavailable();
+      }
       if (delta) item.rows = compactAlerts(item.rows);
       const response = Response.json(item, {
         headers: {
@@ -130,6 +139,7 @@ export default {
       ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
       return browserFeed(response);
     } catch {
+      console.warn({ event: "feed_error", source: known(id) ? id : "detail" });
       return unavailable();
     }
   },

@@ -1482,11 +1482,6 @@ main p.explain {
 #creator a {
   padding: 5px 0;
 }
-#creator #profile {
-  color: var(--ink);
-  padding: 5px;
-  margin-left: 4px;
-}
 #creator a:hover {
   color: var(--blue);
 }
