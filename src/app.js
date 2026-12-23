@@ -3,8 +3,8 @@
   const $ = (s) => document.querySelector(s),
     all = (s) => [...document.querySelectorAll(s)];
   const stream = new AbortController();
-  const get = async (u) => {
-    let r = await fetch(u, { signal: stream.signal });
+  const get = async (u, cache = "default") => {
+    let r = await fetch(u, { signal: stream.signal, cache });
     if (!r.ok) throw Error(r.status);
     return r.json();
   };
@@ -292,13 +292,16 @@
       "</span>"
     );
   };
-  async function loadPlants() {
+  async function loadPlants(refreshRegistry = false) {
     if (plantPending) return;
     plantPending = true;
     plantError = false;
     if (plantMode) main();
     try {
-      const d = await get("/api/plants-" + country.toLowerCase() + "?schema=1");
+      const d = await get(
+        "/api/plants-" + country.toLowerCase() + "?schema=1",
+        refreshRegistry ? "reload" : "default",
+      );
       if (d.country !== country || !Array.isArray(d.rows) || !d.times?.length)
         throw Error("registry");
       plants = d;
@@ -3284,7 +3287,7 @@
     updateFooter();
     if (!us && selected?.k === "river") loadReport(selected);
   }
-  $("#refresh").onclick = () => (plantMode ? loadPlants() : refresh());
+  $("#refresh").onclick = () => (plantMode ? loadPlants(true) : refresh());
   new ResizeObserver(() => {
     map.invalidateSize({ pan: false });
     if (plant) map.panTo([plant[6], plant[7]], { animate: false });

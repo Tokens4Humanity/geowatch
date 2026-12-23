@@ -75,9 +75,11 @@ for (const path of Object.keys(assets)) {
   const name = path === "/" ? "index.html" : path.slice(1);
   fs.copyFileSync(
     "src/" + name,
-    output + "/" + (name === "app.js" ? "geowatch-v8.js" : name),
+    output + "/" + (name === "app.js" ? "geowatch-v9.js" : name),
   );
 }
+// Keep the last HTML release usable while caches roll over.
+fs.copyFileSync("src/app.js", output + "/geowatch-v8.js");
 const stations = JSON.parse(read("backup.json")).river.rows.map((r) => r.q);
 fs.writeFileSync(
   "worker/cloud.mjs",
