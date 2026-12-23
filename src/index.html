@@ -22,26 +22,17 @@
       crossorigin
     />
     <link rel="stylesheet" href="/leaflet.css" />
-    <link rel="stylesheet" href="/style.css?v=12" />
+    <link rel="stylesheet" href="/style.css?v=13" />
     <script defer src="/leaflet.js"></script>
     <script defer src="/satellite.js"></script>
-    <script defer src="/geowatch-v15.js"></script>
+    <script defer src="/geowatch-v16.js"></script>
   </head>
   <body class="pending">
     <aside>
       <header>
         <div class="top">
           <button id="brand">
-            <span class="globe" aria-hidden="true"></span
-            ><span class="identity"
-              >Geowatch<span class="byline"
-                >by
-                <span
-                  class="tokens"
-                  role="img"
-                  aria-label="Tokens4Humanity"
-                ></span></span
-            ></span>
+            <span class="globe" aria-hidden="true"></span>Geowatch
           </button>
           <div class="right">
             <button id="country"></button><button id="lang"></button
@@ -71,25 +62,40 @@
           <div class="line">
             <button id="sources"></button><button id="refresh"></button>
           </div>
-          <a
-            id="creator"
-            href="https://x.com/igmarinelli"
-            target="_blank"
-            rel="noopener noreferrer"
-            ><span id="created">Created by</span> <b>@igmarinelli</b>
-            <span id="on">on</span>
-            <svg
-              role="img"
-              aria-label="X"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              width="13"
-              height="13"
+          <div id="creator">
+            <a
+              href="https://tokens4humanity.com/"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <path
-                d="M18.901 1.153h3.68l-8.04 9.19L24 22.847h-7.406l-5.8-7.584-6.64 7.584H.467l8.6-9.83L0 1.154h7.594l5.243 6.932 6.064-6.932Zm-1.29 19.492h2.039L6.486 3.24H4.298z"
-              /></svg
-          ></a>
+              <span id="created">Created by</span>
+              <span
+                class="tokens"
+                role="img"
+                aria-label="Tokens4Humanity"
+              ></span>
+            </a>
+            <a
+              id="profile"
+              href="https://x.com/igmarinelli"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="@igmarinelli on X"
+              title="@igmarinelli"
+            >
+              <svg
+                role="img"
+                aria-label="X"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                width="13"
+                height="13"
+              >
+                <path
+                  d="M18.901 1.153h3.68l-8.04 9.19L24 22.847h-7.406l-5.8-7.584-6.64 7.584H.467l8.6-9.83L0 1.154h7.594l5.243 6.932 6.064-6.932Zm-1.29 19.492h2.039L6.486 3.24H4.298z"
+                /></svg
+            ></a>
+          </div>
         </footer>
       </section>
     </aside>

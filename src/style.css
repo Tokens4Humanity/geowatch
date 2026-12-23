@@ -1459,44 +1459,36 @@ main p.explain {
   background-size: 167%;
   filter: contrast(2.4) saturate(2.8) brightness(1.06);
 }
-.identity {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.byline {
-  display: flex;
-  font-size: 10px;
-  font-weight: 530;
-  line-height: 1;
-  letter-spacing: 0;
-  gap: 3px;
-  color: var(--muted);
-  align-items: center;
-  margin-left: 1px;
-}
 .tokens {
-  width: 96px;
-  height: 9px;
+  width: 130px;
+  height: 13px;
   background-image: url(/tokens.webp);
   background-size: 114%;
   filter: contrast(2.2) brightness(1.45);
 }
-#creator {
+#creator,
+#creator a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 7px;
   color: #596579;
+}
+#creator {
   font-size: 13px;
   font-weight: 430;
   margin-top: 12px;
 }
-#creator b,
-#creator svg {
+#creator a {
+  padding: 5px 0;
+}
+#creator #profile {
   color: var(--ink);
-  font-weight: 620;
+  padding: 5px;
+  margin-left: 4px;
+}
+#creator a:hover {
+  color: var(--blue);
 }
 @media (min-width: 741px) and (max-width: 1340px) {
   header {
@@ -1524,16 +1516,6 @@ main p.explain {
     width: 36px;
     height: 36px;
   }
-  .byline {
-    font-size: 9px;
-  }
-  .tokens {
-    width: 90px;
-    height: 8px;
-  }
-  .identity {
-    gap: 3px;
-  }
   .search {
     margin-top: 8px;
   }
@@ -1548,10 +1530,6 @@ main p.explain {
   .globe {
     width: 30px;
     height: 30px;
-  }
-  .tokens {
-    width: 77px;
-    height: 7px;
   }
   .right {
     gap: 4px;

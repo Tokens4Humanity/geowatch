@@ -99,8 +99,6 @@
   const flag = (c) =>
     '<span aria-hidden="true">' + (c === "US" ? "🇺🇸" : "🇧🇷") + "</span>";
   document.documentElement.lang = locale();
-  $("#created").textContent = t("Criado por", "Created by");
-  $("#on").textContent = t("no", "on");
   const savedCountry =
     new URLSearchParams(location.search).get("country") ||
     stored("geowatch.country");
@@ -2393,7 +2391,8 @@
   function top() {
     document.documentElement.lang = locale();
     $("#created").textContent = t("Criado por", "Created by");
-    $("#on").textContent = t("no", "on");
+    if ($("#profile"))
+      $("#profile").ariaLabel = t("@igmarinelli no X", "@igmarinelli on X");
     $("#country").innerHTML = flag(country) + country + icon("down", 14);
     $("#country").setAttribute(
       "aria-label",
