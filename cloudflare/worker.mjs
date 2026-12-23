@@ -1,5 +1,6 @@
 import {
   collect,
+  plantSnapshot,
   origins,
   usOrigins,
   compactAlerts,
@@ -48,7 +49,8 @@ export default {
     await Promise.all(
       batch.messages.map(async (msg) => {
         try {
-          await pollOne(env, msg.body, process);
+          // Accept old single-job messages during a rolling release.
+          for (const job of [msg.body].flat()) await pollOne(env, job, process);
           msg.ack();
         } catch {
           msg.retry({ delaySeconds: 30 });
@@ -67,6 +69,8 @@ export default {
         { headers: { "cache-control": "private,no-store" } },
       );
     try {
+      if (id === "plants-br" || id === "plants-us")
+        return await plantSnapshot(id);
       if (id === "report") return await report(env, url.searchParams.get("q"));
       if (!known(id)) return new Response(null, { status: 404 });
       const delta =

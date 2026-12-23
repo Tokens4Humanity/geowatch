@@ -22,6 +22,13 @@ for (let file of [
   "municipal.json",
   "reaches.json",
   "channels.json",
+  "hydro.webp",
+  "wind.webp",
+  "solar.webp",
+  "thermal.webp",
+  "nuclear.webp",
+  "gas.webp",
+  "coal.webp",
   "fire.webp",
   "river.webp",
   "wave.webp",
@@ -81,5 +88,5 @@ fs.writeFileSync(
     JSON.stringify(stations) +
     ")\nexport const validGauge=q=>stations.has(q)\nexport const cityIndex=" +
     read("cities.json") +
-    "\nexport {usOrigins,compactAlerts}\n",
+    "\nexport {usOrigins,compactAlerts,plantSnapshot}\n",
 );

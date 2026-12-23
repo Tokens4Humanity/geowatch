@@ -60,6 +60,7 @@
       hourCycle: "h23",
     }) + (us ? " UTC" : " BRT");
   const svg = {
+    plant: '<path d="M3 21V10l6 3v-3l6 3 1-10h4l1 18zM7 17h1m4 0h1m4 0h1"/>',
     fire: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1C13.2 7 6.7 8.6 8.7 13 6 12 5.9 9.9 6 8.7 1.6 13 2.4 22.5 12 22.5 20.2 22.5 24 13.2 16.9 7.1 17.1 9 16.3 10.1 15.9 10.5 16.8 6.3 14.4 2.2 12 1ZM12 12c.5 2.7-3.1 3.8-3.1 6.1 0 3.3 6.2 3.3 6.2-.3 0-1.6-1.8-4.1-3.1-5.8Z"/>',
     river:
       '<path d="M2 6q2.5 2.8 5 0t5 0 5 0 5 0M2 12q2.5 2.8 5 0t5 0 5 0 5 0M2 18q2.5 2.8 5 0t5 0 5 0 5 0" stroke-width="2.5"/>',
@@ -188,21 +189,31 @@
       alert: t("Alertas públicos", "Public alerts"),
       city: t("Município", "Municipality"),
     })[k];
+  function riverCoverage(rows) {
+    const count = new Set((rows || []).map((r) => r.q || r.id)).size;
+    if (!count) return t("Sem estações disponíveis", "No gauges available");
+    return (
+      num(count) +
+      (count === 1
+        ? t(" estação monitorada", " river gauge")
+        : t(" estações monitoradas", " river gauges"))
+    );
+  }
   const sub = (k) =>
-    us
-      ? {
-          fire: t("Incêndios · NIFC", "Incidents · NIFC"),
-          river: t("Estações da NOAA", "River gauges · NOAA"),
-          tornado: t("Vigilância e alertas", "Watches & warnings"),
-          power: t("Por condado · parcial", "County reports · partial"),
-          alert: "National Weather Service",
-        }[k]
-      : {
-          fire: t("Focos de calor · 24 h", "Hotspots · 24h"),
-          river: t("Estações do SGB", "River gauges · SGB"),
-          power: t("8 distribuidoras", "8 utilities"),
-          alert: "Defesa Civil",
-        }[k];
+    k === "river"
+      ? riverCoverage(data.river?.rows)
+      : us
+        ? {
+            fire: t("Incêndios · NIFC", "Incidents · NIFC"),
+            tornado: t("Vigilância e alertas", "Watches & warnings"),
+            power: t("Por condado · parcial", "County reports · partial"),
+            alert: "National Weather Service",
+          }[k]
+        : {
+            fire: t("Focos de calor · 24 h", "Hotspots · 24h"),
+            power: t("8 distribuidoras", "8 utilities"),
+            alert: "Defesa Civil",
+          }[k];
   const uf = {
     11: "RO",
     12: "AC",
@@ -239,6 +250,475 @@
       '">' +
       (k === "city" ? icon("pin", 21) : sculpture(art)) +
       "</span>";
+  // Dedicated generation layer. An operating registry entry is not a live health signal.
+  let plantMode = false,
+    plants = null,
+    plant = null,
+    plantType = "",
+    plantError = false,
+    plantPending = false;
+  const plantTitle = () =>
+    us ? t("Usinas térmicas", "Thermal plants") : t("Usinas", "Power plants");
+  const kindName = (k) =>
+    ({
+      hydro: t("Hidrelétrica", "Hydro"),
+      wind: t("Eólica", "Wind"),
+      solar: "Solar",
+      thermal: us
+        ? t("Outras térmicas", "Other thermal")
+        : t("Térmica", "Thermal"),
+      nuclear: "Nuclear",
+      gas: t("Gás", "Gas"),
+      coal: t("Carvão", "Coal"),
+    })[k] || t("Outras", "Other");
+  const plantColor = {
+    hydro: "#0169bf",
+    wind: "#087f79",
+    solar: "#c2600a",
+    nuclear: "#7548cb",
+    thermal: "#516179",
+    gas: "#357050",
+    coal: "#484656",
+  };
+  const plantIcon = (k, size = 34, phase = 0) => {
+    if (!Object.hasOwn(plantColor, k)) k = "thermal";
+    return (
+      '<span class="plant-icon" style="width:' +
+      size +
+      "px;height:" +
+      size +
+      'px">' +
+      sculpture(k, phase) +
+      "</span>"
+    );
+  };
+  async function loadPlants() {
+    if (plantPending) return;
+    plantPending = true;
+    plantError = false;
+    if (plantMode) main();
+    try {
+      const d = await get("/api/plants-" + country.toLowerCase());
+      if (d.country !== country || !Array.isArray(d.rows) || !d.times?.length)
+        throw Error("registry");
+      plants = d;
+      if (plant) plant = d.rows.find((r) => r[0] === plant[0]) || plant;
+    } catch {
+      plantError = true;
+    }
+    plantPending = false;
+    if (plantMode) {
+      main();
+      draw();
+      if (query.value) query.oninput();
+    }
+  }
+  function togglePlants() {
+    plantMode = !plantMode;
+    document.body.classList.toggle("plant-mode", plantMode);
+    query.value = "";
+    results.hidden = true;
+    top();
+    clear();
+    if (plantMode && !plants) loadPlants();
+  }
+  function openPlant(r) {
+    if (!r) return;
+    plant = r;
+    if (plantType && plantType !== r[2]) plantType = "";
+    results.hidden = true;
+    query.value = "";
+    query.blur();
+    document.body.classList.remove("expanded");
+    document.body.classList.add("detail");
+    $("#main").scrollTop = 0;
+    map.setView([r[6], r[7]], Math.max(10, map.getZoom()), { animate: false });
+    main();
+    draw();
+  }
+  function plantSearch(s) {
+    const found = (plants?.rows || [])
+      .filter((r) =>
+        fold([r[1], r[4], r[3], r[0], r[12]].join(" ")).includes(s),
+      )
+      .sort(
+        (a, b) =>
+          Number(fold(b[1]).startsWith(s)) - Number(fold(a[1]).startsWith(s)),
+      )
+      .slice(0, 7);
+    results.innerHTML =
+      found
+        .map(
+          (r) =>
+            "<button>" +
+            plantIcon(r[2], 32) +
+            esc(r[1]) +
+            " · " +
+            esc(r[3]) +
+            "</button>",
+        )
+        .join("") ||
+      "<p>" +
+        (plantPending
+          ? t("Carregando…", "Loading…")
+          : t("Nenhuma usina encontrada", "No plants found")) +
+        "</p>";
+    all("#results button").forEach(
+      (b, i) => (b.onclick = () => openPlant(found[i])),
+    );
+  }
+  function drawPlants(extent, size, used, dots, z) {
+    clearTimeout(gaugeDelay);
+    $("#hydroCredit")?.remove();
+    if (!plants) return;
+    const px = mobile() ? 41 : 49,
+      gap = z > 7 ? px + 6 : px + 17;
+    const dotCells = new Set();
+    function place(r, reserve = false) {
+      if (plantType && r[2] !== plantType) return;
+      const pos = [r[6], r[7]];
+      if (!extent.contains(pos)) return;
+      const p = map.latLngToContainerPoint(pos);
+      if (
+        p.x < px / 2 ||
+        p.y < px / 2 ||
+        p.x > size.x - px / 2 ||
+        p.y > size.y - 33 ||
+        (p.y < 83 && (p.x < 176 || p.x > size.x - 170)) ||
+        (p.x > size.x - 74 && p.y > size.y - 234) ||
+        (us && p.x > size.x - 160 && p.y > size.y - 98)
+      )
+        return;
+      const active = plant === r;
+      const label = esc(r[1]) + " · " + num(r[5]) + " MW";
+      let marker;
+      if (!active && used.some((o) => o.distanceTo(p) < gap)) {
+        if (reserve || z < 7 || used.some((o) => o.distanceTo(p) < px * 0.76))
+          return;
+        const cell = Math.floor(p.x / 12) + "/" + Math.floor(p.y / 12);
+        if (dotCells.has(cell)) return;
+        dotCells.add(cell);
+        dots.push(p);
+        marker = L.circleMarker(pos, {
+          radius: 5,
+          weight: 1.5,
+          color: "white",
+          fillColor: plantColor[r[2]],
+          fillOpacity: 1,
+        }).addTo(markers);
+      } else {
+        used.push(p);
+        const s = active ? px + 16 : px;
+        marker = L.marker(pos, {
+          icon: L.divIcon({
+            className: "plant-pin" + (active ? " chosen" : ""),
+            iconSize: [s, s],
+            html: plantIcon(r[2], s, Number(r[0]) % 1600),
+          }),
+          riseOnHover: true,
+        }).addTo(markers);
+        marker
+          .getElement()
+          ?.setAttribute("aria-label", r[1] + " · " + num(r[5]) + " MW");
+      }
+      marker.bindTooltip(label).on("click", () => openPlant(r));
+      return true;
+    }
+    // Reserve room for rarer technologies before filling gaps by installed capacity.
+    const reserved = new Set();
+    if (plant && place(plant, true)) reserved.add(plant);
+    if (!plantType) {
+      const groups = new Map();
+      for (const row of plants.rows) {
+        if (!extent.contains([row[6], row[7]]) || row[2] === plant?.[2])
+          continue;
+        if (!groups.has(row[2])) groups.set(row[2], []);
+        groups.get(row[2]).push(row);
+      }
+      for (const group of [...groups.values()].sort(
+        (a, b) => a.length - b.length,
+      )) {
+        const candidate = group.find((r) => place(r, true));
+        if (candidate) reserved.add(candidate);
+      }
+    }
+    for (const r of plants.rows) if (!reserved.has(r)) place(r);
+  }
+  const shortPeriod = (s) => (us ? esc(s) : esc(s.slice(0, 16)) + " BRT");
+  function interruptions() {
+    dialog(
+      t("Interrupções na rede", "Grid interruptions"),
+      "<p>" +
+        t(
+          "Histórico do Operador Nacional do Sistema Elétrico. Uma interrupção pode ter várias causas. Os registros não indicam apagões em curso.",
+          "Historical reports from Brazil’s national grid operator. They do not establish which plant caused an interruption or whether it is still ongoing.",
+        ) +
+        "</p>" +
+        ext(
+          "https://dados.ons.org.br/dataset/interrupcao_carga",
+          "ONS · " + t("Interrupção de carga", "Load interruptions"),
+        ) +
+        plants.events
+          .map(
+            ([date, state, company, mw, minutes, id]) =>
+              '<div class="grid-event"><b>' +
+              esc(state) +
+              " · " +
+              num(mw) +
+              " MW · " +
+              num(Math.round(minutes * 10) / 10) +
+              " min</b><small>" +
+              shortPeriod(date) +
+              " · " +
+              esc(id) +
+              "</small><small>" +
+              esc(company) +
+              "</small></div>",
+          )
+          .join(""),
+    );
+  }
+  function plantDetail(r) {
+    const d = plants,
+      series = d.history[r[10]],
+      label = d.labels[r[10]],
+      demand = d.demand[r[9]];
+    const metric = (name, value) =>
+      '<div class="plant-stat"><span>' +
+      name +
+      "</span><b>" +
+      value +
+      "</b></div>";
+    let content =
+      '<button id="leavePlant" class="text">← ' +
+      plantTitle() +
+      "</button><h1>" +
+      esc(r[1]) +
+      "</h1><p>" +
+      [kindName(r[2]), esc(r[4]), esc(r[3]), esc(r[8])]
+        .filter(Boolean)
+        .join(" · ") +
+      "</p>" +
+      (r[12] ? "<p>" + esc(r[12]) + "</p>" : "") +
+      metric(t("Potência instalada", "Installed capacity"), num(r[5]) + " MW") +
+      (label
+        ? "<p>" +
+          t("Geração do conjunto", "Combined output") +
+          " · " +
+          esc(label) +
+          "</p>"
+        : "") +
+      (r[11] != null
+        ? metric(t("Disponível", "Available capacity"), num(r[11]) + " MW") +
+          "<small>" +
+          shortPeriod(d.times.at(-1)) +
+          "</small>"
+        : "");
+    const unit = us ? " MWh" : " MW";
+    if (series) {
+      let min = Math.min(0, ...series),
+        max = Math.max(0, ...series),
+        range = max - min || 1;
+      const value = (i) => (series[i] == null ? "—" : num(series[i]) + unit);
+      content +=
+        '<div class="output-chart"><b>' +
+        t("Geração", "Generation") +
+        " · " +
+        (us ? t("mensal", "monthly") : t("horária", "hourly")) +
+        '</b><div id="reading"></div><div class="bars">' +
+        series
+          .map(
+            (n, i) =>
+              '<button aria-label="' +
+              shortPeriod(d.times[i]) +
+              " · " +
+              value(i) +
+              '" data-hour="' +
+              i +
+              '"><i style="bottom:' +
+              ((Math.min(0, n) - min) / range) * 100 +
+              "%;height:" +
+              (Math.abs(n) / range) * 100 +
+              "%;" +
+              (n == null ? "display:none" : "") +
+              '"></i></button>',
+          )
+          .join("") +
+        "</div><small>" +
+        shortPeriod(d.times[0]) +
+        " — " +
+        shortPeriod(d.times.at(-1)) +
+        "</small></div>";
+    } else
+      content +=
+        "<p>" +
+        t(
+          "Sem histórico de geração publicado para esta usina.",
+          "No matching generation history for this plant.",
+        ) +
+        "</p>";
+    content += demand
+      ? metric(
+          t("Demanda regional", "Regional demand"),
+          num(demand[2]) + (us ? " MWh" : " MW"),
+        ) +
+        "<small>" +
+        esc(demand[1]) +
+        " · " +
+        (us
+          ? esc(demand[0].replace("T", " ")) + ":00 UTC"
+          : shortPeriod(demand[0])) +
+        "</small>"
+      : "<p>" +
+        t("Demanda regional indisponível.", "Regional demand unavailable.") +
+        "</p>";
+    content +=
+      "<p>" +
+      t(
+        "Geração baixa ou nula não confirma um apagão.",
+        "Low or zero generation alone cannot confirm a blackout.",
+      ) +
+      "</p><p>" +
+      plantSources() +
+      "</p>";
+    $("#main").innerHTML = content;
+    $("#leavePlant").onclick = clear;
+    if (series) {
+      const read = (i) => {
+        all(".bars button").forEach((b, j) =>
+          b.classList.toggle("current", i === j),
+        );
+        $("#reading").innerHTML =
+          shortPeriod(d.times[i]) +
+          " · <b>" +
+          (series[i] == null ? "—" : num(series[i]) + unit) +
+          "</b>";
+      };
+      all(".bars button").forEach(
+        (b, i) => (b.onfocus = b.onmouseenter = b.onclick = () => read(i)),
+      );
+      read(
+        Math.max(
+          0,
+          series.findLastIndex((n) => n != null),
+        ),
+      );
+    }
+  }
+  function plantSources() {
+    return (
+      (us
+        ? ext("https://www.eia.gov/electricity/data/eia860m/", "EIA-860M") +
+          " · " +
+          ext("https://www.eia.gov/electricity/data/eia923/", "EIA-923")
+        : ext(
+            "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel",
+            "ANEEL",
+          ) +
+          " · " +
+          ext("https://dados.ons.org.br/dataset/geracao-usina-2", "ONS")) +
+      " · " +
+      t("Cadastro", "Registry") +
+      " " +
+      esc(plants.asof)
+    );
+  }
+  function plantPanel() {
+    const m = $("#main");
+    $("#refresh").innerHTML =
+      icon("refresh", 15) +
+      (plantPending
+        ? t("Consultando…", "Checking…")
+        : plantError
+          ? t("Tentar de novo", "Retry")
+          : t("Atualizar", "Refresh"));
+    $("#refresh").disabled = plantPending;
+    if (!plants) {
+      m.innerHTML =
+        "<div><h2>" +
+        plantTitle() +
+        "</h2><p>" +
+        (plantError
+          ? t("Cadastro indisponível", "Registry unavailable")
+          : t("Carregando usinas…", "Loading plants…")) +
+        "</p></div>";
+      return;
+    }
+    if (plant) return plantDetail(plant);
+    const kinds = us
+      ? ["", "gas", "coal", "nuclear", "thermal"]
+      : ["", "hydro", "wind", "thermal", "solar", "nuclear"];
+    const choices = plantType
+      ? plants.rows.filter((r) => r[2] === plantType)
+      : plants.rows;
+    const grid = t("Interrupções na rede", "Grid interruptions");
+    m.innerHTML =
+      '<div><div class="plant-head"><h2>' +
+      plantTitle() +
+      '</h2><select id="plantType" aria-label="' +
+      t("Tipo de usina", "Plant type") +
+      '">' +
+      kinds
+        .map(
+          (k) =>
+            '<option value="' +
+            k +
+            '" ' +
+            (plantType === k ? "selected" : "") +
+            ">" +
+            (k ? kindName(k) : t("Todas", "All types")) +
+            "</option>",
+        )
+        .join("") +
+      "</select></div>" +
+      (us
+        ? "<p>" +
+          t("Geração mensal · ", "Monthly generation · ") +
+          esc(plants.times.at(-1)) +
+          "</p>"
+        : '<button id="gridLog">' +
+          icon("power", 16) +
+          grid +
+          " · " +
+          t("Histórico", "History") +
+          icon("chev", 14) +
+          "</button>") +
+      "</div>" +
+      "<p>" +
+      num(choices.length) +
+      " " +
+      t("usinas por potência instalada", "plants by installed capacity") +
+      "</p>" +
+      choices
+        .slice(0, 30)
+        .map(
+          (r) =>
+            '<button class="plant-row">' +
+            plantIcon(r[2], 38) +
+            "<span><b>" +
+            esc(r[1]) +
+            "</b><small>" +
+            esc(r[3]) +
+            " · " +
+            kindName(r[2]) +
+            "</small></span><strong>" +
+            num(r[5]) +
+            " MW</strong></button>",
+        )
+        .join("") +
+      "<p>" +
+      plantSources() +
+      "</p>";
+    $("#plantType").onchange = (e) => {
+      plantType = e.target.value;
+      main();
+      draw();
+    };
+    if (!us) $("#gridLog").onclick = interruptions;
+    all(".plant-row").forEach(
+      (b, i) => (b.onclick = () => openPlant(choices[i])),
+    );
+  }
   let data = {},
     cities = us ? [] : {},
     directory = [],
@@ -869,6 +1349,7 @@
     spec,
     gap,
     us,
+    zoom = 0,
   ) {
     const groups = new Map(),
       placed = new Map(),
@@ -883,14 +1364,19 @@
       x <= size.x - r * 0.55 &&
       y >= r * 0.78 &&
       y <= size.y - 30 - r * 0.38 &&
+      !(x < 165 + r / 2 && y < 75 + r * 0.65) &&
       !(x > size.x - 162 - r / 2 && y < 75 + r * 0.65) &&
       !(x > size.x - 70 - r / 2 && y > size.y - 230 - r * 0.42) &&
       !(us && x > size.x - 162 - r / 2 && y > size.y - 91 - r * 0.4) &&
       !(x < 120 + r / 2 && y > size.y - 55 - r * 0.4);
     const open = (p, d) =>
       occupied.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= d + q.extra);
+    // At regional and local zooms, anchor flames before reserving other artwork.
+    // Keep overview ranking and the order of the highlights list unchanged.
+    const fireFirst = zoom >= 6;
     const priority = [...groups.values()].sort(
       (a, b) =>
+        (fireFirst && Number(b[0].k === "fire") - Number(a[0].k === "fire")) ||
         Number(b.includes(selected)) - Number(a.includes(selected)) ||
         a.length - b.length,
     );
@@ -898,11 +1384,22 @@
       const sel = group.includes(selected),
         dim = sel ? spec + 24 : spec;
       const list = sel ? [selected] : group;
+      const reading =
+        sel && zoom >= 8 && ["river", "power"].includes(selected.k);
+      const fits = (p, d) =>
+        open(p, d + (sel ? 12 : 0)) &&
+        (!reading ||
+          occupied.every(
+            (q) =>
+              Math.abs(q.x - p.x) > (selected.k === "power" ? 85 : 128) ||
+              q.y < p.y ||
+              q.y > p.y + spec + 34,
+          ));
       let target;
       for (const d of [gap, spec + 4]) {
         const a = list.find((a) => {
           const p = project(a);
-          return allowed(p.x, p.y, dim) && open(p, d);
+          return allowed(p.x, p.y, dim) && fits(p, d);
         });
         if (a) {
           target = { a, ...project(a) };
@@ -918,7 +1415,7 @@
           for (let y = Math.ceil(dim * 0.78); y < size.y; y += 8)
             for (let x = Math.ceil(dim * 0.55); x < size.x; x += 8) {
               const dist = (x - p.x) ** 2 + (y - p.y) ** 2;
-              if (dist < best && allowed(x, y, dim) && open({ x, y }, stride)) {
+              if (dist < best && allowed(x, y, dim) && fits({ x, y }, stride)) {
                 best = dist;
                 target = { a, x, y };
               }
@@ -926,9 +1423,39 @@
           if (target) break;
         }
       }
+      if (!target && fireFirst && group[0].k !== "fire") {
+        // In a saturated view, use the nearest secondary flame's space before
+        // dropping the only icon of another type. Keep the primary flame anchored.
+        const origin = project(list[0]);
+        let best = Infinity,
+          free;
+        for (const q of occupied) {
+          if (!q.secondary || !allowed(q.x, q.y, dim)) continue;
+          const dist = (q.x - origin.x) ** 2 + (q.y - origin.y) ** 2;
+          if (dist < best) {
+            best = dist;
+            free = q;
+          }
+        }
+        if (free) {
+          placed.delete(free.a);
+          occupied.splice(occupied.indexOf(free), 1);
+          target = { a: list[0], x: free.x, y: free.y };
+        }
+      }
       if (!target) continue;
       placed.set(target.a, target);
       occupied.push({ ...target, extra: sel ? 14 : 0 });
+      if (fireFirst && target.a.k === "fire") {
+        for (const a of group) {
+          if (a === target.a) continue;
+          const p = project(a);
+          if (!allowed(p.x, p.y, spec) || !open(p, gap)) continue;
+          const pin = { a, x: p.x, y: p.y, secondary: true };
+          placed.set(a, pin);
+          occupied.push({ ...pin, extra: 0 });
+        }
+      }
       if (sel && ["river", "power"].includes(target.a.k))
         for (const dx of [-50, 0, 50])
           occupied.push({ x: target.x + dx, y: target.y + 32, extra: 1 });
@@ -1034,218 +1561,235 @@
         ),
       ).bindTooltip(esc(a.name + " · " + (exact ? a.sat : summary(a))));
     };
-    let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
-    geography(z, extent);
-    const fallbacks = [];
-    if (z > 6)
-      for (const a of items.filter((x) => x.paths && shown(x))) {
-        const view = extent.pad(0.25);
-        if (!a.pathBounds)
-          a.pathBounds = a.paths.map((ring) => L.latLngBounds(ring));
-        const paths = a.paths.filter((ring, i) =>
-          view.intersects(a.pathBounds[i]),
-        );
-        if (paths.length) warningArea(a, paths);
-        if (
-          !visible.some((x) => x.k === a.k) &&
-          !fallbacks.some((x) => x.k === a.k)
-        ) {
-          const anchor = areaAnchor(a, extent);
-          if (anchor)
-            fallbacks.push({
-              ...a,
-              lat: anchor.lat,
-              lng: anchor.lng,
-              areaSource: a,
-            });
+    if (plantMode) drawPlants(extent, size, used, dots, z);
+    else {
+      let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
+      geography(z, extent);
+      const fallbacks = [];
+      if (z > 6)
+        for (const a of items.filter((x) => x.paths && shown(x))) {
+          const view = extent.pad(0.25);
+          if (!a.pathBounds)
+            a.pathBounds = a.paths.map((ring) => L.latLngBounds(ring));
+          const paths = a.paths.filter((ring, i) =>
+            view.intersects(a.pathBounds[i]),
+          );
+          if (paths.length) warningArea(a, paths);
+          if (
+            !visible.some((x) => x.k === a.k) &&
+            !fallbacks.some((x) => x.k === a.k)
+          ) {
+            const anchor = areaAnchor(a, extent);
+            if (anchor)
+              fallbacks.push({
+                ...a,
+                lat: anchor.lat,
+                lng: anchor.lng,
+                areaSource: a,
+              });
+          }
+        }
+      // A hotspot may be in view even with its municipality's latest detection outside.
+      if (!us && z > 7 && enabled.has("fire")) {
+        for (const a of items) {
+          if (a.k !== "fire" || !a.points) continue;
+          for (const [lat, lng, time, sat] of a.points) {
+            if (
+              !inView(lat, lng) ||
+              (lat === a.lat && lng === a.lng && time === a.t)
+            )
+              continue;
+            fallbacks.push({ ...a, lat, lng, t: time, sat, single: true });
+          }
         }
       }
-    // Include individual reports if the group center is outside the viewport.
-    if (!us && z > 7)
-      for (const k of ["fire", "power"]) {
-        if (!enabled.has(k) || visible.some((x) => x.k === k)) continue;
+      if (
+        !us &&
+        z >= 9 &&
+        enabled.has("power") &&
+        !visible.some((a) => a.k === "power")
+      ) {
         for (const a of items) {
-          if (a.k !== k || !shown(a)) continue;
-          const record =
-            k === "fire"
-              ? a.points?.find(([lat, lng]) => inView(lat, lng))
-              : z >= 9 &&
-                !late(a.key) &&
-                a.incidents?.find(([lat, lng]) => inView(lat, lng));
+          if (a.k !== "power" || !shown(a) || late(a.key)) continue;
+          const record = a.incidents?.find(([lat, lng]) => inView(lat, lng));
           if (!record) continue;
-          const [lat, lng, v, src] = record;
-          fallbacks.push(
-            k === "fire"
-              ? { ...a, lat, lng, t: v, sat: src, single: true }
-              : {
-                  ...a,
-                  lat,
-                  lng,
-                  incident:
-                    (src ? nice(src) + " · " : "") + summary({ ...a, n: v }),
-                },
-          );
+          const [lat, lng, n, area] = record;
+          fallbacks.push({
+            ...a,
+            lat,
+            lng,
+            incident: (area ? nice(area) + " · " : "") + summary({ ...a, n }),
+          });
           break;
         }
       }
-    visible.push(...fallbacks);
-    if (selected && inView(selected.lat, selected.lng))
-      visible = [selected, ...visible.filter((a) => a.uid !== selected.uid)];
-    if (selected?.paths && z <= 6) warningArea(selected, selected.paths);
-    const layout = reserveIcons(
-      visible,
-      selected,
-      artFor,
-      (a) => point(a.lat, a.lng),
-      size,
-      spec,
-      gap,
-      us,
-    );
-    let rest = [];
-    for (let a of [
-      ...layout.keys(),
-      ...visible.filter((x) => !layout.has(x)),
-    ]) {
-      const pin = layout.get(a),
-        actual = point(a.lat, a.lng);
-      let p = pin ? L.point(pin.x, pin.y) : actual,
-        sel = a === selected;
-      if (
-        !pin &&
-        (!inside(p) ||
-          (us && p.x > size.x - 162 && p.y > size.y - 93) ||
-          p.x < spec * 0.45 ||
-          p.x > size.x - spec * 0.45 ||
-          p.y < spec * 0.7 ||
-          p.y > size.y - 38 ||
-          (p.x > size.x - 75 && p.y > size.y - 235) ||
-          (p.x > size.x - 161 && p.y < 86) ||
-          (p.x < 120 && p.y > size.y - 52))
-      )
-        continue;
-      if (
-        !pin &&
-        ((!us && z < 6 && a.k === "fire" && a.n < 14) ||
-          used.some((v) => v.distanceTo(p) < gap) ||
-          (z < 6 && a.score < 7 && a.k !== "river"))
-      ) {
-        rest.push(a);
-        continue;
-      }
-      if (
-        !pin &&
-        a.k === "river" &&
-        !a.rank &&
-        z < 6 &&
-        used.some((v) => v.distanceTo(p) < gap * 1.05)
-      ) {
-        rest.push(a);
-        continue;
-      }
-      const anchor = map.containerPointToLatLng(p);
-      if (pin && p.distanceTo(actual) > 3) {
-        const ends = [[a.lat, a.lng], anchor];
-        for (const [color, weight] of [
-          ["#15202b", 3],
-          ["#fff", 1.45],
-        ])
-          L.polyline(ends, {
+      visible.push(...fallbacks);
+      if (selected && inView(selected.lat, selected.lng))
+        visible = [
+          selected,
+          ...visible.filter(
+            (a) =>
+              a.uid !== selected.uid ||
+              (a.k === "fire" &&
+                (a.lat !== selected.lat || a.lng !== selected.lng)),
+          ),
+        ];
+      if (selected?.paths && z <= 6) warningArea(selected, selected.paths);
+      const layout = reserveIcons(
+        visible,
+        selected,
+        artFor,
+        (a) => point(a.lat, a.lng),
+        size,
+        spec,
+        gap,
+        us,
+        z,
+      );
+      let rest = [];
+      for (let a of [
+        ...layout.keys(),
+        ...visible.filter((x) => !layout.has(x)),
+      ]) {
+        const pin = layout.get(a),
+          actual = point(a.lat, a.lng);
+        let p = pin ? L.point(pin.x, pin.y) : actual,
+          sel = a === selected;
+        if (
+          !pin &&
+          (!inside(p) ||
+            (us && p.x > size.x - 162 && p.y > size.y - 93) ||
+            p.x < spec * 0.45 ||
+            p.x > size.x - spec * 0.45 ||
+            p.y < spec * 0.7 ||
+            p.y > size.y - 38 ||
+            (p.x > size.x - 75 && p.y > size.y - 235) ||
+            (p.x > size.x - 161 && p.y < 86) ||
+            (p.x < 120 && p.y > size.y - 52))
+        )
+          continue;
+        if (
+          !pin &&
+          ((!us && z < 6 && a.k === "fire" && a.n < 14) ||
+            used.some((v) => v.distanceTo(p) < gap) ||
+            (z < 6 && a.score < 7 && a.k !== "river"))
+        ) {
+          rest.push(a);
+          continue;
+        }
+        if (
+          !pin &&
+          a.k === "river" &&
+          !a.rank &&
+          z < 6 &&
+          used.some((v) => v.distanceTo(p) < gap * 1.05)
+        ) {
+          rest.push(a);
+          continue;
+        }
+        const anchor = map.containerPointToLatLng(p);
+        if (pin && p.distanceTo(actual) > 3) {
+          const ends = [[a.lat, a.lng], anchor];
+          for (const [color, weight] of [
+            ["#15202b", 3],
+            ["#fff", 1.45],
+          ])
+            L.polyline(ends, {
+              interactive: false,
+              color,
+              weight,
+              opacity: 0.93,
+            }).addTo(markers);
+          L.circleMarker(ends[0], {
             interactive: false,
-            color,
-            weight,
-            opacity: 0.93,
+            color: "#fff",
+            weight: 1.5,
+            fillColor: "#102f49",
+            fillOpacity: 1,
+            radius: 3,
           }).addTo(markers);
-        L.circleMarker(ends[0], {
-          interactive: false,
-          color: "#fff",
-          weight: 1.5,
-          fillColor: "#102f49",
-          fillOpacity: 1,
-          radius: 3,
-        }).addTo(markers);
-      }
-      used.push(p);
-      if (sel && z >= 8 && ["power", "river"].includes(a.k))
-        used.push(p.add([0, 31]));
-      const phase = Math.floor(Math.abs(a.lat * 9767) % 1500);
-      const art = artFor(a),
-        dim = a.k === "city" ? 30 : sel ? spec + 24 : spec;
-      const reading = a.k === "river" ? reportData[a.q]?.rows : null;
-      const stat =
-        sel && z >= 8 && !late(a.key)
-          ? us && a.k === "river"
-            ? num(a.stage) + " ft"
-            : reading && matchRiver(a) && reading.avg7 != null
-              ? diffLabel(reading) +
-                t(" vs. média de 7 dias", " vs. 7-day avg.")
-              : a.k === "power" && !a.incident
-                ? num(a.n) + t(" sem luz", " out")
-                : ""
+        }
+        used.push(p);
+        if (sel && z >= 8 && ["power", "river"].includes(a.k))
+          used.push(p.add([0, 31]));
+        const phase = Math.floor(Math.abs(a.lat * 9767) % 1500);
+        const art = artFor(a),
+          smallFire = a.single && !sel && a.k === "fire" && pin?.secondary,
+          dim = a.k === "city" ? 30 : sel ? spec + 24 : smallFire ? 32 : spec;
+        const reading = a.k === "river" ? reportData[a.q]?.rows : null;
+        const stat =
+          sel && z >= 8 && !late(a.key)
+            ? us && a.k === "river"
+              ? num(a.stage) + " ft"
+              : reading && matchRiver(a) && reading.avg7 != null
+                ? diffLabel(reading) +
+                  t(" vs. média de 7 dias", " vs. 7-day avg.")
+                : a.k === "power" && !a.incident
+                  ? num(a.n) + t(" sem luz", " out")
+                  : ""
+            : "";
+        const caption = stat
+          ? '<span class="map-value">' + esc(stat) + "</span>"
           : "";
-      const caption = stat
-        ? '<span class="map-value">' + esc(stat) + "</span>"
-        : "";
-      let m = marker(
-        anchor.lat,
-        anchor.lng,
-        a.k === "city" ? icon("pin", 18) : sculpture(art, phase) + caption,
-        (a.k === "city" ? "orb " : "scene ") + a.k + (sel ? " selected" : ""),
-        dim,
-        true,
-      );
-      m.bindTooltip(esc(a.name + " · " + summary(a)), {
-        direction: "top",
-        offset: [0, -dim * 0.7],
-      }).on("click", () =>
-        pick(
-          a.areaSource || a,
-          !!a.areaSource ||
-            z <
-              ({ river: 12, power: 10, fire: 10, alert: 8, tornado: 8 }[a.k] ||
-                8),
-        ),
-      );
-      m.getElement()?.setAttribute("aria-label", a.name + " · " + summary(a));
+        let m = marker(
+          anchor.lat,
+          anchor.lng,
+          a.k === "city" ? icon("pin", 18) : sculpture(art, phase) + caption,
+          (a.k === "city" ? "orb " : smallFire ? "scene mini " : "scene ") +
+            a.k +
+            (sel ? " selected" : ""),
+          dim,
+          true,
+        );
+        m.bindTooltip(esc(a.name + " · " + summary(a)), {
+          direction: "top",
+          offset: [0, -dim * 0.7],
+        }).on("click", () =>
+          pick(
+            a.areaSource || a,
+            !!a.areaSource ||
+              z <
+                ({ river: 12, power: 10, fire: 10, alert: 8, tornado: 8 }[
+                  a.k
+                ] || 8),
+          ),
+        );
+        m.getElement()?.setAttribute("aria-label", a.name + " · " + summary(a));
+      }
+      if (z >= 6)
+        for (const a of rest)
+          if (a.k === "fire") dot(a, point(a.lat, a.lng), !!a.single);
+      if (z >= 9 && enabled.has("power"))
+        for (const a of items)
+          if (a.incidents && !late(a.key))
+            for (const [lat, lng, n, area] of a.incidents) {
+              if (!inView(lat, lng)) continue;
+              let p = point(lat, lng);
+              if (
+                !inside(p) ||
+                used.some((v) => v.distanceTo(p) < 40) ||
+                dots.some((v) => v.distanceTo(p) < 23)
+              )
+                continue;
+              dots.push(p);
+              const info =
+                (area ? nice(area) + " · " : "") + summary({ ...a, n });
+              const m = marker(
+                lat,
+                lng,
+                sculpture("power"),
+                "scene power mini",
+                31,
+                true,
+              );
+              m.getElement()?.setAttribute("aria-label", info);
+              m.bindTooltip(esc(info)).on("click", () =>
+                pick({ ...a, lat, lng, incident: info }, false),
+              );
+            }
+      for (const a of rest)
+        if (z < 6 || a.k !== "fire") dot(a, point(a.lat, a.lng));
     }
-    if (z > 7 && enabled.has("fire"))
-      for (let a of items)
-        if (a.k === "fire" && a.points)
-          for (let [lat, lng, time, sat] of a.points) {
-            if (!inView(lat, lng)) continue;
-            let p = point(lat, lng);
-            if (inside(p))
-              dot({ ...a, lat, lng, sat, t: time, single: true }, p, true);
-          }
-    if (z >= 9 && enabled.has("power"))
-      for (const a of items)
-        if (a.incidents && !late(a.key))
-          for (const [lat, lng, n, area] of a.incidents) {
-            if (!inView(lat, lng)) continue;
-            let p = point(lat, lng);
-            if (
-              !inside(p) ||
-              used.some((v) => v.distanceTo(p) < 40) ||
-              dots.some((v) => v.distanceTo(p) < 23)
-            )
-              continue;
-            dots.push(p);
-            const info =
-              (area ? nice(area) + " · " : "") + summary({ ...a, n });
-            const m = marker(
-              lat,
-              lng,
-              sculpture("power"),
-              "scene power mini",
-              31,
-              true,
-            );
-            m.getElement()?.setAttribute("aria-label", info);
-            m.bindTooltip(esc(info)).on("click", () =>
-              pick({ ...a, lat, lng, incident: info }, false),
-            );
-          }
-    for (let a of rest) dot(a, point(a.lat, a.lng));
     if (labels && mode === "sat") {
       let placed = [];
       const label = (txt, lat, lng, country = false) => {
@@ -1256,6 +1800,7 @@
           h = 11;
         if (
           (us && p.x > size.x - w - 162 && p.y > size.y - 93) ||
+          (p.x < w + 155 && p.y < 80) ||
           p.x < w ||
           p.x > size.x - w ||
           p.y < h ||
@@ -1629,9 +2174,15 @@
     );
     $("#lang").setAttribute("aria-haspopup", "dialog");
     $("#glass").innerHTML = icon("search");
-    $("#query").placeholder = us
-      ? t("Buscar cidade", "Search cities")
-      : t("Buscar município", "Search municipalities");
+    $("#generation").innerHTML = plantMode
+      ? "← " + t("Alertas", "Alerts")
+      : icon("plant", 19) + t("Usinas", "Power plants");
+    $("#generation").onclick = togglePlants;
+    $("#query").placeholder = plantMode
+      ? t("Buscar usina ou cidade", "Search plants or cities")
+      : us
+        ? t("Buscar cidade", "Search cities")
+        : t("Buscar município", "Search municipalities");
     $("#query").setAttribute("aria-label", $("#query").placeholder);
     $("#subscribe").innerHTML =
       icon("bell", 19) + t("Receber alertas", "Get alerts");
@@ -1701,6 +2252,7 @@
     $("#minus").onclick = () => map.zoomOut();
   }
   function updateFooter() {
+    if (plantMode) return;
     let issue = feeds.some((k) => condition(k) && data[k]);
     $("#refresh").innerHTML =
       icon("refresh", 15) +
@@ -1730,6 +2282,7 @@
   }
   function main() {
     updateFooter();
+    if (plantMode) return plantPanel();
     if (selected) {
       detail();
       return;
@@ -1818,6 +2371,7 @@
     );
   }
   function clear() {
+    plant = null;
     selected = null;
     document.body.classList.remove("detail", "expanded");
     $("#main").scrollTop = 0;
@@ -1873,8 +2427,8 @@
         "<p>" +
         (d?.error
           ? t(
-              "Medição indisponível. Consulte o SGB.",
-              "Reading unavailable. Check SGB.",
+              "Medição indisponível. Consulte a fonte original.",
+              "Reading unavailable. Check the original source.",
             )
           : t("Buscando medição…", "Loading gauge…")) +
         "</p>"
@@ -1933,7 +2487,7 @@
       meter(r.cm) +
       "</h3><small>" +
       esc(en ? r.time.replace(/(\d\d)\/(\d\d)\/(\d{4})/, "$3-$2-$1") : r.time) +
-      " · SGB</small>" +
+      "</small>" +
       (d.backup || Date.now() - r.t > 4 * 3600000
         ? "<p>" + t("Medição anterior", "Older reading") + "</p>"
         : "") +
@@ -2231,6 +2785,33 @@
     render();
   }
   function sources() {
+    if (plantMode && plants)
+      return dialog(
+        t("Usinas e geração", "Generation data"),
+        "<p>" +
+          plantSources() +
+          "</p><p>" +
+          (us
+            ? t(
+                "A EIA publica mensalmente a geração líquida das usinas térmicas. A demanda horária é da região de operação.",
+                "EIA reports monthly net generation for thermal plants. Hourly demand covers the balancing area.",
+              )
+            : t(
+                "A ANEEL registra a potência instalada. O ONS informa geração por usina ou conjunto e demanda por região. Pequenas usinas abaixo de 1 MW aparecem com localização aproximada.",
+                "ANEEL reports installed capacity. ONS reports generation by plant or group and demand by region. Locations below 1 MW are approximate.",
+              )) +
+          "</p><p>" +
+          t(
+            "Atualização diária conforme a publicação das fontes. Os ícones indicam a tecnologia da usina. A animação não indica operação em tempo real.",
+            "Updated daily as sources publish. Animated icons show plant technology. They cannot establish current operating status.",
+          ) +
+          "</p>" +
+          ext(
+            "https://github.com/Tokens4Humanity/geowatch/blob/main/docs/SOURCES.md",
+            t("Fontes e cobertura", "Sources and coverage"),
+          ),
+      );
+
     const line = (name, k, url) =>
       '<div class="utility">' +
       ext(url, name) +
@@ -2260,7 +2841,10 @@
         ) +
         "</p>" +
         line(
-          "Serviço Geológico do Brasil (SGB) · SACE",
+          t(
+            "Serviço Geológico do Brasil (SGB)",
+            "Geological Survey of Brazil (SGB)",
+          ),
           "river",
           "https://sace.sgb.gov.br/",
         ) +
@@ -2497,6 +3081,7 @@
     );
   };
   $("#brand").onclick = () => {
+    if (plantMode) togglePlants();
     clear();
     fit();
   };
@@ -2514,7 +3099,11 @@
       let delta = e.changedTouches[0].clientY - y0;
       if (delta < -48) document.body.classList.add("expanded");
       if (delta > 48) {
-        if (!document.body.classList.contains("expanded") && selected) clear();
+        if (
+          !document.body.classList.contains("expanded") &&
+          (selected || plant)
+        )
+          clear();
         document.body.classList.remove("expanded");
       }
     },
@@ -2548,6 +3137,7 @@
       results.replaceChildren();
       return;
     }
+    if (plantMode) return plantSearch(s);
     let matches = Object.keys(cities)
       .filter((id) => fold(cityName(id)).includes(s))
       .sort(
@@ -2598,17 +3188,19 @@
     if (e.key === "Escape" && !$("#dialog").open) {
       results.hidden = true;
       $("#modes").hidden = true;
-      if (selected) clear();
+      if (selected || plant) clear();
     }
   });
   map.on("locationfound", (e) =>
-    pick({
-      k: "city",
-      name: t("Minha localização", "My location"),
-      uid: "here",
-      lat: e.latlng.lat,
-      lng: e.latlng.lng,
-    }),
+    plantMode
+      ? map.setView(e.latlng, 10)
+      : pick({
+          k: "city",
+          name: t("Minha localização", "My location"),
+          uid: "here",
+          lat: e.latlng.lat,
+          lng: e.latlng.lng,
+        }),
   );
   map.on("locationerror", () =>
     dialog(
@@ -2626,6 +3218,7 @@
     const readings = [];
     function renderFeed() {
       normalize();
+      if (plantMode) return;
       if (!selected) document.body.classList.remove("detail");
       main();
       draw();
@@ -2680,6 +3273,7 @@
           data[k] = { error: true };
         }
         normalize();
+        if (plantMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
         draw();
@@ -2690,10 +3284,11 @@
     updateFooter();
     if (!us && selected?.k === "river") loadReport(selected);
   }
-  $("#refresh").onclick = refresh;
+  $("#refresh").onclick = () => (plantMode ? loadPlants() : refresh());
   new ResizeObserver(() => {
     map.invalidateSize({ pan: false });
-    if (!selected && map.getZoom() < 6) fit(region);
+    if (plant) map.panTo([plant[6], plant[7]], { animate: false });
+    else if (!selected && map.getZoom() < 6) fit(region);
     else if (selected)
       map.panTo([selected.lat, selected.lng], { animate: false });
     draw();
@@ -2717,6 +3312,7 @@
       if (data.alert?.rows?.some((a) => a.end <= Date.now())) {
         data.alert.rows = data.alert.rows.filter((a) => a.end > Date.now());
         normalize();
+        if (plantMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
         draw();

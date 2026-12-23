@@ -1565,3 +1565,195 @@ main p.explain {
     padding-inline: 10px;
   }
 }
+#generation {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  height: 44px;
+  background: white;
+  border-radius: 12px;
+  padding: 0 15px;
+  box-shadow: 0 2px 8px #08193640;
+  font-size: 14px;
+  font-weight: 570;
+}
+.plant-head,
+.plant-stat,
+.plant-row,
+#gridLog {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#plantType {
+  font: inherit;
+  font-weight: 550;
+  font-size: 14px;
+  max-width: 49%;
+  color: var(--ink);
+  border: 1px solid #dfe4ea;
+  background: #fff;
+  border-radius: 10px;
+  padding: 8px;
+}
+#gridLog {
+  margin: 12px 0;
+  color: #204eae;
+  background: #edf4ff;
+  padding: 11px 12px;
+  border-radius: 10px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 4px;
+}
+.plant-row {
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  padding: 13px 0;
+}
+.plant-row > span:not(.plant-icon) {
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+}
+.plant-row strong {
+  font-weight: 550;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.plant-mode main small,
+.grid-event small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 3px 0;
+}
+.plant-mode main p {
+  margin: 10px 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.plant-mode main h1 {
+  margin-top: 14px;
+}
+.plant-mode #leavePlant {
+  font-size: 14px;
+}
+.plant-pin {
+  filter: drop-shadow(0 2px 3px #08152f99);
+}
+.plant-pin.chosen {
+  box-shadow: 0 0 0 7px #ffffff50;
+  border-radius: 50%;
+}
+.plant-stat,
+.grid-event,
+.output-chart {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.grid-event {
+  padding-bottom: 2px;
+}
+.plant-stat b {
+  font-size: 16px;
+}
+.output-chart small {
+  font-size: 11px !important;
+}
+#reading {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.bars {
+  display: flex;
+  height: 90px;
+  border-bottom: 1px solid var(--line);
+  margin: 10px 0 6px;
+}
+.bars button {
+  position: relative;
+  flex: 1;
+}
+.bars i {
+  display: block;
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  background: #83b4f8;
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+.bars .current i {
+  background: var(--blue);
+}
+
+.plant-icon {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px #13213b39);
+}
+.plant-pin .plant-icon {
+  filter: drop-shadow(0 0 3px #ffffff90);
+}
+.plant-pin.chosen {
+  box-shadow: 0 0 0 5px #ffffff50;
+  background: #ffffff42;
+}
+.plant-pin .sculpt,
+.plant-row:hover .sculpt,
+#results button:hover .sculpt {
+  animation-play-state: running;
+}
+.hydro-art {
+  background-image: url(/hydro.webp);
+  --loop: 1.6s;
+}
+.wind-art {
+  background-image: url(/wind.webp);
+  --loop: 1.8s;
+}
+.solar-art {
+  background-image: url(/solar.webp);
+  --loop: 2.4s;
+}
+.thermal-art {
+  background-image: url(/thermal.webp);
+  --loop: 1.9s;
+}
+.nuclear-art {
+  background-image: url(/nuclear.webp);
+  --loop: 2.3s;
+}
+.gas-art {
+  background-image: url(/gas.webp);
+  --loop: 1.8s;
+}
+.coal-art {
+  background-image: url(/coal.webp);
+  --loop: 2.2s;
+}
+@media (max-width: 740px) {
+  #generation {
+    top: 12px;
+    left: 12px;
+    height: 36px;
+    font-size: 13px;
+    padding: 0 11px;
+    border-radius: 10px;
+  }
+  body.plant-mode:not(.expanded):not(.detail) {
+    --panel: 135px;
+  }
+  body.plant-mode:not(.expanded) #gridLog {
+    margin-top: 7px;
+  }
+}

@@ -30,8 +30,17 @@ function harness() {
         };
       },
     },
-    POLL: { sendBatch: async (list) => batches.push(list.map((m) => m.body)) },
+    POLL: {
+      sendBatch: async (list) =>
+        batches.push(
+          list.flatMap((m) => {
+            assert.ok(m.body.length <= 3);
+            return m.body;
+          }),
+        ),
+    },
     SNAPSHOTS: {
+      delete: (key) => store.delete(key),
       put: (key, v) => store.set(key, v),
       get: (key) =>
         store.has(key) ? { json: () => JSON.parse(store.get(key)) } : null,
@@ -73,6 +82,7 @@ test("duplicate delivery, parser failure, expiry and recovery", async () => {
   t += retrySeconds(0);
   assert.equal(await pollOne(env, await due(), fetch, now), "published");
   assert.equal((await snapshot(env, "uspower", t)).delayed, undefined);
+  assert.equal(store.size, 1);
   assert.equal(retrySeconds(20), 3600);
 });
 test("a slow job cannot publish over its replacement", async () => {
@@ -122,4 +132,36 @@ test("2,904 simulated due rows are drained in bounded batches without network ac
   assert.ok(batches.every((b) => b.length <= 100));
   assert.equal(batches.flat().length, 2904);
   assert.equal(new Set(batches.flat().map((b) => b.id)).size, 2904);
+});
+
+import { deliverAlert } from "../cloudflare/email.mjs";
+test("Cloudflare email stays disabled and consumes at most the allocated slots", async () => {
+  const { env, db } = harness();
+  db.exec(readFileSync("cloudflare/migrations/0002_email.sql", "utf8"));
+  const mail = {
+    to: "pilot@example.org",
+    subject: "Geowatch",
+    text: "Test only",
+    expires: Date.now() + 50000,
+  };
+  const sent = [];
+  env.EMAIL = { send: async (m) => sent.push(m) };
+  assert.equal(await deliverAlert(env, mail), "disabled");
+  env.EMAIL_ENABLED = "true";
+  assert.equal(await deliverAlert(env, mail), "no-budget");
+  db.exec(
+    "INSERT INTO email_budget VALUES (1,unixepoch()-1,unixepoch()+3600,1,0)",
+  );
+  await assert.rejects(
+    deliverAlert(env, { ...mail, to: ["a@example.org", "b@example.org"] }),
+  );
+  assert.equal(await deliverAlert(env, { ...mail, expires: 1 }), "expired");
+  assert.deepEqual(
+    await Promise.all([deliverAlert(env, mail), deliverAlert(env, mail)]),
+    ["accepted", "no-budget"],
+  );
+  assert.equal(sent.length, 1);
+  assert.throws(() => db.exec("UPDATE email_budget SET allowance=3001"));
+  db.exec("UPDATE email_budget SET starts=1,ends=10,allowance=2");
+  assert.equal(await deliverAlert(env, mail), "no-budget");
 });

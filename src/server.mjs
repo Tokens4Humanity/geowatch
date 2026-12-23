@@ -42,6 +42,8 @@ export default {
         },
       );
     }
+    if (path === "/api/plants-br" || path === "/api/plants-us")
+      return plantSnapshot(path.slice(5));
     let key = path.split("/").pop();
     if (
       path != "/api/" + key ||

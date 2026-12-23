@@ -611,3 +611,95 @@ test("county estimates never sum overlapping feeds or convert missing reports to
   await assert.rejects(parse(at + 7200000, index, load));
   assert.equal((await request("usutilities.json")).status, 404);
 });
+test("at local zoom each separated fire retains its location ahead of selected and rare categories", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const reserve = vm.runInNewContext(
+    code.slice(
+      code.indexOf("function reserveIcons("),
+      code.indexOf("const warningColor"),
+    ) + ";reserveIcons",
+  );
+  const gauge = { k: "river", x: 145, y: 180 },
+    warning = { k: "alert", x: 230, y: 230 };
+  const fires = [
+    { k: "fire", x: 145, y: 180 },
+    { k: "fire", single: true, x: 230, y: 230 },
+  ];
+  const place = (z, us) =>
+    reserve(
+      [gauge, warning, ...fires],
+      gauge,
+      (r) => r.k,
+      (r) => ({ x: r.x, y: r.y }),
+      { x: 390, y: 524 },
+      39,
+      55,
+      us,
+      z,
+    );
+  for (const us of [false, true]) {
+    for (const z of [6, 8, 10, 14]) {
+      const layout = place(z, us);
+      for (const f of fires)
+        assert.deepEqual([layout.get(f).x, layout.get(f).y], [f.x, f.y]);
+      assert.equal(layout.size, 4);
+      for (const other of [gauge, warning]) {
+        const p = layout.get(other);
+        for (const f of fires)
+          assert.ok(Math.hypot(p.x - f.x, p.y - f.y) >= 43);
+      }
+    }
+    const overview = place(4, us);
+    assert.equal(overview.get(gauge).x, gauge.x);
+    assert.equal(overview.get(gauge).y, gauge.y);
+  }
+});
+test("river subline counts unique stations in the selected language", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const getLabel = (en) =>
+    vm.runInNewContext(
+      code.slice(
+        code.indexOf("function riverCoverage("),
+        code.indexOf("const sub ="),
+      ) + ";riverCoverage",
+      { num: String, t: (pt, english) => (en ? english : pt) },
+    );
+  assert.equal(
+    getLabel(false)([{ q: "x" }, { q: "y" }, { q: "y" }]),
+    "2 estações monitoradas",
+  );
+  assert.equal(getLabel(false)([{ q: "x" }]), "1 estação monitorada");
+  assert.equal(getLabel(true)([{ id: "x" }, { id: "y" }]), "2 river gauges");
+  assert.equal(getLabel(true)([]), "No gauges available");
+});
+
+test("every plant type ships a 36-frame transparent sprite", async () => {
+  for (const type of [
+    "wind",
+    "hydro",
+    "solar",
+    "thermal",
+    "gas",
+    "coal",
+    "nuclear",
+  ]) {
+    const r = await request(type + ".webp");
+    assert.equal(r.headers.get("content-type"), "image/webp");
+    const bytes = Buffer.from(await r.arrayBuffer());
+    assert.equal(bytes.toString("ascii", 8, 16), "WEBPVP8X");
+    assert.equal(bytes.readUIntLE(24, 3) + 1, 768);
+    assert.equal(bytes.readUIntLE(27, 3) + 1, 768);
+    assert.ok(bytes[20] & 16);
+  }
+});
+test("plant lookups are limited to the two public country files", async () => {
+  const { plantSnapshot } = await import("../worker/cloud.mjs");
+  assert.equal((await plantSnapshot("plants-elsewhere")).status, 404);
+  assert.equal((await request("api/plants-de")).status, 404);
+});

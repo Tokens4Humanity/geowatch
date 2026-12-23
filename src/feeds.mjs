@@ -652,3 +652,29 @@ async function collect(key, cities, q) {
   return { at, rows, partial };
 }
 export { collect, origins };
+
+// Stream only the fixed, public, country-specific payload. The data branch
+// survives an upstream publishing interruption and contains its own as-of dates.
+async function plantSnapshot(id) {
+  if (!["plants-us", "plants-br"].includes(id))
+    return new Response(null, { status: 404 });
+  const response = await fetch(
+    "https://raw.githubusercontent.com/Tokens4Humanity/geowatch/observations/" +
+      id.slice(-2) +
+      ".json",
+    {
+      cf: {
+        cacheEverything: true,
+        cacheTtlByStatus: { "200-299": 3600, "400-599": 0 },
+      },
+    },
+  );
+  if (!response.ok) return new Response(null, { status: 503 });
+  return new Response(response.body, {
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "public,max-age=1800",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

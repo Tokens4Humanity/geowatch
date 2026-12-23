@@ -13,9 +13,14 @@ export async function schedule(env, now = seconds()) {
       .bind(token, now + 300, now, now)
       .all();
     if (!results.length) return;
-    await env.POLL.sendBatch(
-      results.map(({ id }) => ({ body: { id, token } })),
-    );
+    // Group due jobs in small envelopes to avoid one queue operation per feed.
+    const messages = [];
+    for (let i = 0; i < results.length; i += 3) {
+      messages.push({
+        body: results.slice(i, i + 3).map(({ id }) => ({ id, token })),
+      });
+    }
+    await env.POLL.sendBatch(messages);
     if (results.length < 100) return;
   }
 }
@@ -25,7 +30,7 @@ export async function pollOne(env, body, collect, now = seconds) {
   const { id, token } = body;
   const start = now();
   const row = await env.DB.prepare(
-    "UPDATE sources SET started=? WHERE id=? AND enabled=1 AND lease=? AND lease_until>? AND started IS NULL RETURNING interval_s,failures",
+    "UPDATE sources SET started=? WHERE id=? AND enabled=1 AND lease=? AND lease_until>? AND started IS NULL RETURNING interval_s,failures,object_key",
   )
     .bind(start, id, token, start)
     .first();
@@ -67,9 +72,18 @@ export async function pollOne(env, body, collect, now = seconds) {
       done,
     )
     .run();
+  const obsolete = res.meta.changes ? row.object_key : key;
+  if (obsolete) {
+    // Cleanup cannot undo a successful publication. R2 lifecycle rules cover failures.
+    try {
+      await env.SNAPSHOTS.delete(obsolete);
+    } catch {
+      console.warn("Snapshot cleanup deferred", id);
+    }
+  }
   return res.meta.changes ? "published" : "superseded";
 }
-export async function snapshot(env, id, now = seconds()) {
+export async function snapshot(env, id, now = seconds(), retry = true) {
   const state = await env.DB.prepare(
     "SELECT object_key,last_ok,max_age_s,failures,interval_s FROM sources WHERE id=? AND enabled=1",
   )
@@ -77,7 +91,7 @@ export async function snapshot(env, id, now = seconds()) {
     .first();
   if (!state?.object_key || now - state.last_ok >= state.max_age_s) return null;
   const obj = await env.SNAPSHOTS.get(state.object_key);
-  if (!obj) return null;
+  if (!obj) return retry ? snapshot(env, id, now, false) : null;
   const result = await obj.json();
   if (state.failures || now - state.last_ok > state.interval_s + 90)
     result.delayed = true;
