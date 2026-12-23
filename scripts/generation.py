@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import openpyxl
+from plant_status import add_status
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", type=Path, required=True)
@@ -49,7 +50,12 @@ def records(path, codec="utf-8-sig"):
         yield from (row for row in reader if row)
 
 
+ons_files = {}
+
+
 def ons(key, name):
+    if name in ons_files:
+        return records(ons_files[name])
     package = fetch(key, "https://dados.ons.org.br/api/3/action/package_show?id=" + key)
     urls = [item["url"] for item in json.loads(package.read_bytes())["result"]["resources"]
             if item["format"].lower() == "csv"
@@ -58,6 +64,7 @@ def ons(key, name):
         try:
             path = fetch(name, url)
             if path.stat().st_size > 1000:
+                ons_files[name] = path
                 return records(path)
         except subprocess.CalledProcessError:
             continue
@@ -206,8 +213,13 @@ def usa():
                 demand=demand, labels={}, events=[])
 
 
-result = usa() if args.country == "us" else brazil()
+# Offline replay can enrich a previously published index without replacing its registry.
+if args.offline and target.exists():
+    result = json.loads(target.read_bytes())
+else:
+    result = usa() if args.country == "us" else brazil()
 result["country"] = args.country.upper()
+add_status(result, fetch, ons, ceg, number)
 result["rows"].sort(key=lambda r: -r[5])
 print(result["asof"], result["times"][-1], len(result["rows"]), len(result["history"]))
 if len(result["rows"]) < 2000 or len(result["history"]) < 100:

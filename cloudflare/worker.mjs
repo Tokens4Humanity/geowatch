@@ -37,6 +37,10 @@ async function report(env, q) {
 export default {
   async scheduled(controller, env) {
     await schedule(env);
+    if (env.EMAIL_ENABLED === "true" && Math.floor(controller.scheduledTime / 60000) % 1440 === 0) {
+      // Keep deduplication records beyond the longest accepted alert lifetime.
+      await env.DB.prepare("DELETE FROM email_attempts WHERE created < unixepoch()-32*86400").run();
+    }
   },
   async queue(batch, env) {
     const process = async (id) => {

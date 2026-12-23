@@ -703,3 +703,44 @@ test("plant lookups are limited to the two public country files", async () => {
   assert.equal((await plantSnapshot("plants-elsewhere")).status, 404);
   assert.equal((await request("api/plants-de")).status, 404);
 });
+test("map switch sits immediately above the layer list", async () => {
+  const html = await (await request("")).text();
+  assert.match(
+    html,
+    /id="viewSwitch"[^]*id="alertsView"[^]*id="generation"[^]*?<\/div>\s*<main id="main"/,
+  );
+  assert.equal(html.split('id="generation"').length, 2);
+});
+test("plant reports rank ahead of capacity, then expire after 48 hours", async () => {
+  const src = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const fn = vm.runInNewContext(
+    src.slice(
+      src.indexOf("function indexPlantReports"),
+      src.indexOf("function reportTitle"),
+    ) + ";indexPlantReports",
+  );
+  const rows = [
+    ["high", null, null, null, null, 2000],
+    ["low", null, null, null, null, 200],
+    ["full", null, null, null, null, 50],
+  ];
+  const date = "2026-01-02",
+    d = {
+      rows,
+      status: {
+        low: { kind: "reduced", lost: 180, date, source: "EIA" },
+        full: { kind: "offline", lost: 50, date, source: "EIA" },
+      },
+    };
+  fn(d, Date.parse("2026-01-03T00:00Z"));
+  assert.deepEqual(
+    d.rows.map((r) => r[0]),
+    ["full", "low", "high"],
+  );
+  fn(d, Date.parse("2026-01-04T00:00Z"));
+  assert.equal(d.reports.size, 0);
+  assert.equal(d.rows[0][0], "high");
+});

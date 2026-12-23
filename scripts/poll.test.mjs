@@ -138,7 +138,11 @@ import { deliverAlert } from "../cloudflare/email.mjs";
 test("Cloudflare email stays disabled and consumes at most the allocated slots", async () => {
   const { env, db } = harness();
   db.exec(readFileSync("cloudflare/migrations/0002_email.sql", "utf8"));
+  db.exec(
+    readFileSync("cloudflare/migrations/0003_email_attempts.sql", "utf8"),
+  );
   const mail = {
+    deliveryId: "fixture-alert-12345",
     to: "pilot@example.org",
     subject: "Geowatch",
     text: "Test only",
@@ -158,10 +162,118 @@ test("Cloudflare email stays disabled and consumes at most the allocated slots",
   assert.equal(await deliverAlert(env, { ...mail, expires: 1 }), "expired");
   assert.deepEqual(
     await Promise.all([deliverAlert(env, mail), deliverAlert(env, mail)]),
-    ["accepted", "no-budget"],
+    ["accepted", "duplicate"],
   );
   assert.equal(sent.length, 1);
   assert.throws(() => db.exec("UPDATE email_budget SET allowance=3001"));
   db.exec("UPDATE email_budget SET starts=1,ends=10,allowance=2");
-  assert.equal(await deliverAlert(env, mail), "no-budget");
+  assert.equal(
+    await deliverAlert(env, { ...mail, deliveryId: "fixture-alert-12346" }),
+    "no-budget",
+  );
+});
+
+function mailHarness() {
+  const { env, db } = harness();
+  for (const name of ["0002_email", "0003_email_attempts"])
+    db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
+  const sent = [],
+    backup = [];
+  Object.assign(env, {
+    EMAIL_ENABLED: "true",
+    RESEND_ENABLED: "true",
+    RESEND_API_KEY: "fake-key",
+    EMAIL: { send: async (m) => sent.push(m) },
+  });
+  db.exec(
+    "INSERT INTO email_budget VALUES (1,unixepoch()-10,unixepoch()+3600,3000,0)",
+  );
+  db.exec(
+    "INSERT INTO resend_budget VALUES (1,unixepoch()-10,unixepoch()+3600,3000,0)",
+  );
+  const send = (
+    i,
+    request = async (url, o) => {
+      assert.equal(url, "https://api.resend.com/emails");
+      assert.equal(
+        o.headers["Idempotency-Key"],
+        "geowatch/unique-delivery-id-" + i,
+      );
+      const msg = JSON.parse(o.body);
+      assert.equal(msg.from, "alerts@tokens4humanity.com");
+      backup.push(msg);
+      return Response.json({ id: "mock" });
+    },
+  ) =>
+    deliverAlert(
+      env,
+      {
+        deliveryId: "unique-delivery-id-" + i,
+        to: "fixture@example.org",
+        subject: "test",
+        text: "test",
+        expires: Date.now() + 60000,
+      },
+      request,
+    );
+  return { env, db, sent, backup, send };
+}
+test("reserve at most 200 primary and 100 backup attempts across concurrent sends", async () => {
+  const { db, sent, backup, send } = mailHarness();
+  const outcomes = await Promise.all(
+    Array.from({ length: 301 }, (_, i) => send(i)),
+  );
+  assert.equal(sent.length, 200);
+  assert.equal(sent[0].from, "alerts@tokens4humanity.com");
+  assert.equal(backup.length, 100);
+  assert.equal(outcomes[300], "quota");
+  assert.equal(await send(201), "duplicate");
+  assert.equal(
+    db.prepare("select reserved from resend_budget").get().reserved,
+    100,
+  );
+  assert.equal(
+    db.prepare("select reserved from email_budget").get().reserved,
+    200,
+  );
+  db.exec(
+    "update email_attempts set cloudflare_at=unixepoch()-86401 where cloudflare_at is not null",
+  );
+  assert.equal(await send(302), "accepted");
+});
+test("fall back only on confirmed Cloudflare quota rejection or allocated cycle exhaustion", async () => {
+  const { env, db, backup, send } = mailHarness();
+  env.EMAIL.send = async () => {
+    throw Object.assign(Error("limit"), { code: "E_DAILY_LIMIT_EXCEEDED" });
+  };
+  assert.equal(await send(1), "accepted-backup");
+  assert.equal(await send(1), "duplicate");
+  for (const code of [
+    "E_SENDER_NOT_VERIFIED",
+    "E_RECIPIENT_NOT_ALLOWED",
+    "E_RATE_LIMIT_EXCEEDED",
+    "TIMEOUT",
+  ]) {
+    env.EMAIL.send = async () => {
+      throw Object.assign(Error(code), { code });
+    };
+    await assert.rejects(send(code));
+    assert.equal(await send(code), "duplicate");
+  }
+  assert.equal(backup.length, 1);
+  db.exec("update email_budget set reserved=allowance");
+  assert.equal(await send(2), "accepted-backup");
+  await assert.rejects(
+    send(3, async () => new Response(null, { status: 429 })),
+    /429/,
+  );
+  assert.equal(await send(3), "duplicate");
+  env.RESEND_API_KEY = "";
+  assert.equal(await send(4), "quota");
+  env.RESEND_API_KEY = "fake-key";
+  db.exec("delete from resend_budget");
+  assert.equal(await send(5), "quota");
+  db.exec("delete from email_budget");
+  assert.equal(await send(6), "no-budget");
+  assert.equal(backup.length, 2);
 });

@@ -3,7 +3,7 @@ const cache = new Map();
 export default {
   async fetch(request) {
     const url = new URL(request.url),
-      path = ["/geowatch-v8.js", "/geowatch-v9.js"].includes(url.pathname)
+      path = ["/geowatch-v8.js", "/geowatch-v9.js", "/geowatch-v10.js"].includes(url.pathname)
         ? "/app.js"
         : url.pathname;
     if (request.method !== "GET" && request.method !== "HEAD")

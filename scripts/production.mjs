@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { sender } from "../cloudflare/email.mjs";
 const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
 const { GEOWATCH_DATABASE_ID: id, GEOWATCH_HOST: host } = process.env;
 if (
@@ -9,6 +10,9 @@ if (
 if (!/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/.test(host || ""))
   throw Error("Provide a bare hostname in your zone");
 config.d1_databases[0].database_id = id;
+if (host === "geowatch.tokens4humanity.com") {
+  config.send_email = [{ name: "EMAIL", allowed_sender_addresses: [sender] }];
+}
 config.routes = [{ pattern: host, custom_domain: true }];
 fs.writeFileSync(
   "wrangler.production.jsonc",

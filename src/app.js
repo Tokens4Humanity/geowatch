@@ -256,9 +256,10 @@
     plant = null,
     plantType = "",
     plantError = false,
-    plantPending = false;
-  const plantTitle = () =>
-    us ? t("Usinas térmicas", "Thermal plants") : t("Usinas", "Power plants");
+    plantPending = false,
+    lastPlantCheck = 0,
+    plantLimit = 30;
+  const plantTitle = () => t("Usinas elétricas", "Power plants");
   const kindName = (k) =>
     ({
       hydro: t("Hidrelétrica", "Hydro"),
@@ -280,15 +281,169 @@
     gas: "#357050",
     coal: "#484656",
   };
-  const plantIcon = (k, size = 34, phase = 0) => {
+  // Rank only reports recent enough for this daily publication cycle.
+  function indexPlantReports(d, now = Date.now()) {
+    const priority = {
+      offline: 5,
+      reduced: 4,
+      curtailed: 3,
+      conflict: 2,
+      unverified: 1,
+    };
+    const reports = new Map();
+    d.nextExpiry = Infinity;
+    for (const [key, report] of Object.entries(d.status || {})) {
+      const at = Date.parse(
+        report.source === "ONS"
+          ? report.date.replace(" ", "T") + "-03:00"
+          : report.date + "T00:00:00Z",
+      );
+      if (
+        !Number.isFinite(at) ||
+        at > now ||
+        now - at >= 48 * 3600000 ||
+        !Object.hasOwn(priority, report.kind)
+      )
+        continue;
+      d.nextExpiry = Math.min(d.nextExpiry, at + 48 * 3600000);
+      reports.set(key, report);
+    }
+    d.reports = reports;
+    d.rows.sort((a, b) => {
+      const x = reports.get(a[0]),
+        y = reports.get(b[0]);
+      return (
+        (priority[y?.kind] || 0) - (priority[x?.kind] || 0) ||
+        (y?.lost || 0) - (x?.lost || 0) ||
+        (y?.minutes || 0) - (x?.minutes || 0) ||
+        b[5] - a[5]
+      );
+    });
+  }
+  function reportTitle(s) {
+    if (!s) return "";
+    if (s.kind === "offline")
+      return s.source === "EIA"
+        ? t("Indisponibilidade total", "Full outage")
+        : t("Indisponível", "Unavailable");
+    if (s.kind === "conflict")
+      return t("Dados divergentes", "Conflicting reports");
+    if (s.kind === "unverified")
+      return t("Disponibilidade a confirmar", "Availability unconfirmed");
+    if (s.kind === "curtailed")
+      return s.group
+        ? t("Restrição no conjunto", "Group curtailed")
+        : t("Geração limitada", "Output constrained");
+    const percent = Math.min(
+      99.9,
+      Math.round((s.lost / s.capacity) * 1000) / 10,
+    );
+    return (
+      num(percent) +
+      "% " +
+      (s.mixed
+        ? t("nuclear indisponível", "nuclear unavailable")
+        : t("indisponível", "unavailable"))
+    );
+  }
+  function plantWarning(s) {
+    if (!s) return "";
+    const off = s.kind === "offline";
+    return (
+      '<svg class="plant-warning" aria-hidden="true" viewBox="0 0 24 24">' +
+      (off
+        ? '<circle cx="12" cy="12" r="10.6" fill="#d82b38" stroke="white" stroke-width="1.8"/><path stroke="white" stroke-width="3" stroke-linecap="round" d="M7 12h10"/>'
+        : '<path d="M10 3Q12 0 14 3L23 19Q24 22 21 22H3Q0 22 1 19Z" fill="#ffb02d" stroke="white" stroke-width="1.6"/><path d="M12 9v5m0 3.4v.1" stroke="#382308" stroke-width="2.6" stroke-linecap="round"/>') +
+      "</svg>"
+    );
+  }
+  function statusDetail(r) {
+    const s = plants.reports.get(r[0]);
+    if (!s) return "";
+    const copy =
+      s.kind === "curtailed"
+        ? [
+            s.group,
+            num(s.minutes) +
+              t(
+                " min de restrição no intervalo de 30 min.",
+                " min constrained during this 30-minute period.",
+              ),
+          ]
+            .filter(Boolean)
+            .map(esc)
+            .join(" · ")
+        : s.kind === "conflict"
+          ? t(
+              "O ONS informou geração positiva e disponibilidade zero na mesma hora.",
+              "ONS reported positive generation and zero availability for the same hour.",
+            )
+          : s.kind === "unverified"
+            ? t(
+                "O ONS informou disponibilidade zero sem geração correspondente para conferir.",
+                "ONS reported no availability. Matching generation data is missing.",
+              )
+            : num(s.lost) +
+              " " +
+              t("de", "of") +
+              " " +
+              num(s.capacity) +
+              " MW " +
+              (s.mixed
+                ? t(
+                    "nucleares indisponíveis.",
+                    "of nuclear capacity unavailable.",
+                  )
+                : t("indisponíveis.", "unavailable.")) +
+              " " +
+              t(
+                "Pode haver manutenção programada.",
+                "This may include scheduled maintenance.",
+              ) +
+              (s.source === "ONS" && Math.abs(r[5] - s.capacity) > 0.01
+                ? t(
+                    " A base do ONS difere da potência cadastrada na ANEEL.",
+                    " The ONS baseline differs from ANEEL’s registered capacity.",
+                  )
+                : "");
+    const link =
+      s.source === "EIA"
+        ? "https://www.eia.gov/nuclear/outages/"
+        : "https://dados.ons.org.br/dataset/" +
+          (s.kind === "curtailed"
+            ? r[2] === "solar"
+              ? "restricao_coff_fotovoltaica"
+              : "restricao_coff_eolica_usi"
+            : "disponibilidade_usina");
+    return (
+      '<div class="status-note ' +
+      s.kind +
+      '"><b>' +
+      plantWarning(s) +
+      reportTitle(s) +
+      "</b><p>" +
+      copy +
+      "</p><small>" +
+      ext(link, s.source) +
+      " · " +
+      shortPeriod(s.date) +
+      "</small></div>"
+    );
+  }
+  const plantIcon = (row, size = 34, phase = 0) => {
+    let k = row[2];
+    const report = plants.reports.get(row[0]);
     if (!Object.hasOwn(plantColor, k)) k = "thermal";
     return (
-      '<span class="plant-icon" style="width:' +
+      '<span class="plant-icon ' +
+      (report?.kind || "") +
+      '" style="width:' +
       size +
       "px;height:" +
       size +
       'px">' +
       sculpture(k, phase) +
+      plantWarning(report) +
       "</span>"
     );
   };
@@ -299,13 +454,18 @@
     if (plantMode) main();
     try {
       const d = await get(
-        "/api/plants-" + country.toLowerCase() + "?schema=1",
+        "/api/plants-" + country.toLowerCase() + "?schema=2",
         refreshRegistry ? "reload" : "default",
       );
       if (d.country !== country || !Array.isArray(d.rows) || !d.times?.length)
         throw Error("registry");
+      indexPlantReports(d);
       plants = d;
-      if (plant) plant = d.rows.find((r) => r[0] === plant[0]) || plant;
+      lastPlantCheck = Date.now();
+      if (plant) {
+        plant = d.rows.find((r) => r[0] === plant[0]) || null;
+        if (!plant) document.body.classList.remove("detail");
+      }
     } catch {
       plantError = true;
     }
@@ -323,7 +483,13 @@
     results.hidden = true;
     top();
     clear();
-    if (plantMode && !plants) loadPlants();
+    if (plantMode && plants && plants.nextExpiry <= Date.now()) {
+      indexPlantReports(plants);
+      main();
+      draw();
+    }
+    if (plantMode && (!plants || Date.now() - lastPlantCheck > 1800000))
+      loadPlants();
   }
   function openPlant(r) {
     if (!r) return;
@@ -354,7 +520,7 @@
         .map(
           (r) =>
             "<button>" +
-            plantIcon(r[2], 32) +
+            plantIcon(r, 32) +
             esc(r[1]) +
             " · " +
             esc(r[3]) +
@@ -387,13 +553,21 @@
         p.y < px / 2 ||
         p.x > size.x - px / 2 ||
         p.y > size.y - 33 ||
-        (p.y < 83 && (p.x < 176 || p.x > size.x - 170)) ||
+        (p.y < 83 && p.x > size.x - 170) ||
         (p.x > size.x - 74 && p.y > size.y - 234) ||
         (us && p.x > size.x - 160 && p.y > size.y - 98)
       )
         return;
       const active = plant === r;
-      const label = esc(r[1]) + " · " + num(r[5]) + " MW";
+      const report = plants.reports.get(r[0]);
+      const label = [
+        r[1],
+        num(r[5]) + " MW",
+        reportTitle(report),
+        report && shortPeriod(report.date),
+      ]
+        .filter(Boolean)
+        .join(" · ");
       let marker;
       if (!active && used.some((o) => o.distanceTo(p) < gap)) {
         if (reserve || z < 7 || used.some((o) => o.distanceTo(p) < px * 0.76))
@@ -406,7 +580,11 @@
           radius: 5,
           weight: 1.5,
           color: "white",
-          fillColor: plantColor[r[2]],
+          fillColor: report
+            ? report.kind === "offline"
+              ? "#c21d34"
+              : "#ec8e0b"
+            : plantColor[r[2]],
           fillOpacity: 1,
         }).addTo(markers);
       } else {
@@ -416,24 +594,30 @@
           icon: L.divIcon({
             className: "plant-pin" + (active ? " chosen" : ""),
             iconSize: [s, s],
-            html: plantIcon(r[2], s, Number(r[0]) % 1600),
+            html: plantIcon(r, s, Number(r[0]) % 1600),
           }),
           riseOnHover: true,
         }).addTo(markers);
-        marker
-          .getElement()
-          ?.setAttribute("aria-label", r[1] + " · " + num(r[5]) + " MW");
+        marker.getElement()?.setAttribute("aria-label", label);
       }
-      marker.bindTooltip(label).on("click", () => openPlant(r));
+      marker.bindTooltip(esc(label)).on("click", () => openPlant(r));
       return true;
     }
     // Reserve room for rarer technologies before filling gaps by installed capacity.
     const reserved = new Set();
     if (plant && place(plant, true)) reserved.add(plant);
+    for (const r of plants.rows) {
+      if (!plants.reports.has(r[0])) break;
+      if (r !== plant && place(r, true)) reserved.add(r);
+    }
     if (!plantType) {
       const groups = new Map();
       for (const row of plants.rows) {
-        if (!extent.contains([row[6], row[7]]) || row[2] === plant?.[2])
+        if (
+          reserved.has(row) ||
+          !extent.contains([row[6], row[7]]) ||
+          row[2] === plant?.[2]
+        )
           continue;
         if (!groups.has(row[2])) groups.set(row[2], []);
         groups.get(row[2]).push(row);
@@ -503,7 +687,13 @@
         .join(" · ") +
       "</p>" +
       (r[12] ? "<p>" + esc(r[12]) + "</p>" : "") +
-      metric(t("Potência instalada", "Installed capacity"), num(r[5]) + " MW") +
+      statusDetail(r) +
+      metric(
+        us
+          ? t("Potência instalada", "Installed capacity")
+          : t("Potência ANEEL", "ANEEL capacity"),
+        num(r[5]) + " MW",
+      ) +
       (label
         ? "<p>" +
           t("Geração do conjunto", "Combined output") +
@@ -512,7 +702,10 @@
           "</p>"
         : "") +
       (r[11] != null
-        ? metric(t("Disponível", "Available capacity"), num(r[11]) + " MW") +
+        ? metric(
+            t("Disponível no ONS", "Available per ONS"),
+            num(r[11]) + " MW",
+          ) +
           "<small>" +
           shortPeriod(d.times.at(-1)) +
           "</small>"
@@ -528,7 +721,9 @@
         t("Geração", "Generation") +
         " · " +
         (us ? t("mensal", "monthly") : t("horária", "hourly")) +
-        '</b><div id="reading"></div><div class="bars">' +
+        '</b><div id="reading"></div><div class="bars' +
+        (range === 1 && min === 0 && max === 0 ? " flat" : "") +
+        '">' +
         series
           .map(
             (n, i) =>
@@ -626,6 +821,23 @@
       esc(plants.asof)
     );
   }
+  function plantSubline(row) {
+    const s = plants.reports.get(row[0]);
+    return s
+      ? '<small class="status-label ' +
+          s.kind +
+          '">' +
+          reportTitle(s) +
+          " · " +
+          esc(
+            new Date(s.date.slice(0, 10) + "T12:00Z").toLocaleDateString(
+              locale(),
+              { day: "numeric", month: "short", timeZone: "UTC" },
+            ),
+          ) +
+          "</small>"
+      : "";
+  }
   function plantPanel() {
     const m = $("#main");
     $("#refresh").innerHTML =
@@ -657,7 +869,7 @@
     const grid = t("Interrupções na rede", "Grid interruptions");
     m.innerHTML =
       '<div><div class="plant-head"><h2>' +
-      plantTitle() +
+      (us ? t("Térmicas", "Thermal plants") : t("Geração", "Generation")) +
       '</h2><select id="plantType" aria-label="' +
       t("Tipo de usina", "Plant type") +
       '">' +
@@ -690,29 +902,44 @@
       "<p>" +
       num(choices.length) +
       " " +
-      t("usinas por potência instalada", "plants by installed capacity") +
+      (choices.some((r) => plants.reports.has(r[0]))
+        ? t("usinas · ocorrências primeiro", "plants · issues first")
+        : t("usinas por potência instalada", "plants by installed capacity")) +
       "</p>" +
       choices
-        .slice(0, 30)
+        .slice(0, plantLimit)
         .map(
           (r) =>
             '<button class="plant-row">' +
-            plantIcon(r[2], 38) +
+            plantIcon(r, 38) +
             "<span><b>" +
             esc(r[1]) +
             "</b><small>" +
             esc(r[3]) +
             " · " +
             kindName(r[2]) +
-            "</small></span><strong>" +
+            "</small>" +
+            plantSubline(r) +
+            "</span><strong>" +
             num(r[5]) +
             " MW</strong></button>",
         )
         .join("") +
+      (plantLimit < choices.length
+        ? '<button id="morePlants" class="text">' +
+          t("Mostrar mais", "Show more") +
+          "</button>"
+        : "") +
       "<p>" +
       plantSources() +
       "</p>";
+    if ($("#morePlants"))
+      $("#morePlants").onclick = () => {
+        plantLimit += 30;
+        plantPanel();
+      };
     $("#plantType").onchange = (e) => {
+      plantLimit = 30;
       plantType = e.target.value;
       main();
       draw();
@@ -1367,7 +1594,6 @@
       x <= size.x - r * 0.55 &&
       y >= r * 0.78 &&
       y <= size.y - 30 - r * 0.38 &&
-      !(x < 165 + r / 2 && y < 75 + r * 0.65) &&
       !(x > size.x - 162 - r / 2 && y < 75 + r * 0.65) &&
       !(x > size.x - 70 - r / 2 && y > size.y - 230 - r * 0.42) &&
       !(us && x > size.x - 162 - r / 2 && y > size.y - 91 - r * 0.4) &&
@@ -1803,7 +2029,6 @@
           h = 11;
         if (
           (us && p.x > size.x - w - 162 && p.y > size.y - 93) ||
-          (p.x < w + 155 && p.y < 80) ||
           p.x < w ||
           p.x > size.x - w ||
           p.y < h ||
@@ -2177,10 +2402,30 @@
     );
     $("#lang").setAttribute("aria-haspopup", "dialog");
     $("#glass").innerHTML = icon("search");
-    $("#generation").innerHTML = plantMode
-      ? "← " + t("Alertas", "Alerts")
-      : icon("plant", 19) + t("Usinas", "Power plants");
-    $("#generation").onclick = togglePlants;
+    // Older cached pages placed the plant button over the map.
+    if (!$("#viewSwitch")) {
+      $("#main").insertAdjacentHTML(
+        "beforebegin",
+        '<div id="viewSwitch" role="group"><button id="alertsView"></button></div>',
+      );
+      $("#viewSwitch").append($("#generation") || Object.assign(document.createElement("button"), {id: "generation"}));
+    }
+    $("#viewSwitch").setAttribute(
+      "aria-label",
+      t("Visualização do mapa", "Map view"),
+    );
+    $("#alertsView").innerHTML = icon("alert", 17) + t("Alertas", "Alerts");
+    $("#generation").innerHTML = icon("plant", 17) + plantTitle();
+    $("#alertsView").setAttribute("aria-pressed", String(!plantMode));
+    $("#generation").setAttribute("aria-pressed", String(plantMode));
+    $("#alertsView").onclick = () => {
+      if (plantMode) togglePlants();
+      else if (selected) clear();
+    };
+    $("#generation").onclick = () => {
+      if (!plantMode) togglePlants();
+      else if (plant) clear();
+    };
     $("#query").placeholder = plantMode
       ? t("Buscar usina ou cidade", "Search plants or cities")
       : us
@@ -2790,8 +3035,24 @@
   function sources() {
     if (plantMode && plants)
       return dialog(
-        t("Usinas e geração", "Generation data"),
+        t("Usinas elétricas", "Generation data"),
         "<p>" +
+          t(
+            "O símbolo escuro indica indisponibilidade total no período informado. O triângulo indica redução, restrição ou dados a conferir. Não confirma apagão na região.",
+            "A dark symbol marks reported full unavailability for the stated period. A triangle marks reductions, curtailment or inconsistent data. These reports cannot establish a local blackout.",
+          ) +
+          "</p><p>" +
+          (us
+            ? t(
+                "A EIA informa indisponibilidade diária de capacidade nuclear. Os demais tipos não têm cobertura de indisponibilidade.",
+                "EIA reports daily nuclear outages. Other U.S. technologies lack outage status.",
+              )
+            : t(
+                "O ONS informa disponibilidade de parte das usinas. Destacamos reduções de pelo menos 20% e restrições eólicas e solares no último intervalo.",
+                "ONS covers a subset of plants. We flag capacity reductions of at least 20% and wind or solar curtailments in the last interval.",
+              )) +
+          "</p>" +
+          "<p>" +
           plantSources() +
           "</p><p>" +
           (us
@@ -3310,8 +3571,26 @@
     refresh();
     setInterval(() => {
       if (!document.hidden) refresh();
+      if (
+        !document.hidden &&
+        plantMode &&
+        Date.now() - lastPlantCheck > 1800000
+      )
+        loadPlants();
     }, 300000);
     setInterval(() => {
+      if (
+        plantMode &&
+        plants?.reports.size &&
+        Date.now() >= plants.nextExpiry
+      ) {
+        const before = plants.reports.size;
+        indexPlantReports(plants);
+        if (plants.reports.size !== before) {
+          main();
+          draw();
+        }
+      }
       if (data.alert?.rows?.some((a) => a.end <= Date.now())) {
         data.alert.rows = data.alert.rows.filter((a) => a.end > Date.now());
         normalize();
@@ -3323,6 +3602,12 @@
     }, 15000);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && Date.now() - checked > 300000) refresh();
+      if (
+        !document.hidden &&
+        plantMode &&
+        Date.now() - lastPlantCheck > 1800000
+      )
+        loadPlants();
     });
   });
 })();

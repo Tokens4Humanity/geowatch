@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="/style.css?v=8" />
     <script defer src="/leaflet.js"></script>
     <script defer src="/satellite.js"></script>
-    <script defer src="/geowatch-v9.js"></script>
+    <script defer src="/geowatch-v10.js"></script>
   </head>
   <body class="pending">
     <aside>
@@ -61,6 +61,10 @@
       </header>
       <section id="panel">
         <button id="handle" class="mobile"></button>
+        <div id="viewSwitch" role="group">
+          <button id="alertsView" aria-pressed="true"></button>
+          <button id="generation" aria-pressed="false"></button>
+        </div>
         <main id="main"></main>
         <footer>
           <button id="subscribe" class="primary"></button>
@@ -91,7 +95,6 @@
     </aside>
     <div id="stage">
       <div id="map"></div>
-      <button id="generation"></button>
       <div id="mapTools">
         <button id="style"></button>
         <div id="modes" hidden></div>

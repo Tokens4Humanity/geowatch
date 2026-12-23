@@ -1,9 +1,28 @@
-// Future queue consumer only. The public website has no send route or email binding.
-// Call only after subscription, location, consent and duplicate checks.
-export async function deliverAlert(env, message) {
+// Future queue consumer only. The site has no public send route.
+// An upstream opt-in service must supply a stable, opaque ID per event and
+// recipient. A provider timeout is ambiguous, so never retry it via another API.
+export const sender = "alerts@tokens4humanity.com";
+const primary = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
+  SELECT ?,unixepoch(),CASE WHEN reserved < allowance AND
+    (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400)<200
+    THEN unixepoch() END
+  FROM email_budget WHERE id=1 AND allowance>0 AND starts<=unixepoch()
+    AND ends>unixepoch()+60
+  ON CONFLICT(delivery_id) DO NOTHING RETURNING cloudflare_at`;
+const backup = `UPDATE email_attempts SET resend_at=unixepoch()
+  WHERE delivery_id=? AND resend_at IS NULL AND EXISTS (
+    SELECT 1 FROM resend_budget WHERE id=1 AND starts<=unixepoch()
+    AND ends>unixepoch()+60 AND reserved<allowance)
+    AND (SELECT count(*) FROM email_attempts WHERE resend_at>unixepoch()-86400)<100
+    AND (SELECT count(*) FROM email_attempts WHERE resend_at>unixepoch()-2678400)<3000
+  RETURNING resend_at`;
+
+export async function deliverAlert(env, message, request = fetch) {
   if (env.EMAIL_ENABLED !== "true" || !env.EMAIL?.send) return "disabled";
-  const { to, subject, text, expires } = message;
+  const { deliveryId, to, subject, text, expires } = message;
   if (
+    typeof deliveryId !== "string" ||
+    !/^[a-zA-Z0-9_-]{16,96}$/.test(deliveryId) ||
     typeof to !== "string" ||
     !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(to) ||
     typeof subject !== "string" ||
@@ -14,21 +33,47 @@ export async function deliverAlert(env, message) {
     !Number.isSafeInteger(expires)
   )
     throw Error("Invalid alert");
+  const now = Date.now();
+  if (expires <= now) return "expired";
+  if (expires - now > 31 * 86400000) throw Error("Invalid alert lifetime");
+  // Trigger and claim run in the same statement. Charge even uncertain attempts.
+  const slot = await env.DB.prepare(primary).bind(deliveryId).first();
+  if (!slot)
+    return (await env.DB.prepare(
+      "SELECT 1 FROM email_attempts WHERE delivery_id=?",
+    )
+      .bind(deliveryId)
+      .first())
+      ? "duplicate"
+      : "no-budget";
+  const payload = { from: sender, to, subject, text };
+  if (slot.cloudflare_at != null) {
+    if (expires <= Date.now()) return "expired";
+    try {
+      await env.EMAIL.send(payload);
+      return "accepted";
+    } catch (error) {
+      // Only a definitive daily-quota rejection is eligible for failover.
+      if (error?.code !== "E_DAILY_LIMIT_EXCEEDED") throw error;
+    }
+  }
+  if (env.RESEND_ENABLED !== "true" || !env.RESEND_API_KEY) return "quota";
+  if (!(await env.DB.prepare(backup).bind(deliveryId).first())) return "quota";
   if (expires <= Date.now()) return "expired";
-  // A single atomic D1 reservation per recipient. Even an ambiguous send
-  // failure consumes its slot, since the provider might already have accepted it.
-  const slot = await env.DB.prepare(
-    "UPDATE email_budget SET reserved=reserved+1 WHERE id=1 AND starts<=unixepoch() AND ends>unixepoch()+60 AND reserved<allowance RETURNING reserved",
-  )
-    .bind()
-    .first();
-  if (!slot) return "no-budget";
-  if (expires <= Date.now()) return "expired";
-  await env.EMAIL.send({
-    from: "alerts@geowatch.tokens4humanity.com",
-    to,
-    subject,
-    text,
+  const response = await request("https://api.resend.com/emails", {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+    headers: {
+      Authorization: "Bearer " + env.RESEND_API_KEY,
+      "Content-Type": "application/json",
+      "Idempotency-Key": "geowatch/" + deliveryId,
+    },
+    body: JSON.stringify(payload),
   });
-  return "accepted";
+  if (!response.ok)
+    throw Error("Resend rejected delivery (" + response.status + ")");
+  if (!(await response.json())?.id)
+    throw Error("Unknown Resend delivery status");
+  return "accepted-backup";
 }

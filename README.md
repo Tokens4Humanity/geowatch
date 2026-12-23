@@ -4,7 +4,7 @@ Geowatch by Tokens4Humanity is an interactive map of wildfires, river levels, po
 
 Created by [@igmarinelli on X](https://x.com/igmarinelli). The map is for situational awareness. Follow local authorities and the utility for emergency instructions. Missing reports never establish normal service.
 
-[Open Geowatch](https://geowatch.tokens4humanity.com). Choose **Power plants** for a separate, searchable map of Brazilian generating facilities and US thermal plants. Select a plant to compare installed capacity with dated output and regional demand where available. Brazil’s **Grid interruptions** history refers to load interrupted in the operator’s network. Neither plant animation nor a change in production establishes a current blackout. For current local distributor reports use **Alerts**.
+[Open Geowatch](https://geowatch.tokens4humanity.com). Use the switch above **Layers** to choose **Power plants** (**Usinas elétricas** in Portuguese) for a separate, searchable map of Brazilian generating facilities and US thermal plants. Plants with recent availability issues appear first. A dark icon with a red minus indicates reported unavailability, and a yellow warning opens the details of a restriction, reduction or uncertain reading. Select a plant to compare installed capacity with dated output and regional demand where available. Brazil’s **Grid interruptions** history refers to load interrupted in the operator’s network. Neither plant animation nor a change in production establishes a current blackout. For current local distributor reports use **Alerts**.
 
 ## Get started
 
@@ -33,9 +33,9 @@ The standalone preview can reuse a previous result for up to 24 hours on a Brazi
 
 ## Before activating email
 
-The email, postal code and topic selections are local draft preferences. No email or postal code leaves the browser through the signup form. A ZIP or CEP format check does not verify residence or enroll an address. There is no email service connected.
+The email, postal code and topic selections are local draft preferences. No email or postal code leaves the browser through the signup form. A ZIP or CEP format check does not verify residence or enroll an address. Delivery remains disabled.
 
-[Cloudflare Email Service](https://developers.cloudflare.com/email-service/platform/pricing/) is the planned provider. Workers Free restricts sending to verified destinations. Public enrollment needs Workers Paid, an authenticated sending domain and an approved budget. The [disabled adapter](cloudflare/email.mjs) has no route, binding or budget in production. Read the [operating guide](docs/CLOUDFLARE.md) before considering delivery. Add email verification, explicit opt-in, unsubscribe, deletion, a verified postal geography lookup, scheduled ingestion, freshness limits and duplicate suppression by subscription and event ID. Start with one verified municipality and one threshold. Use an alert’s expiry to prevent delayed or canceled messages from being sent.
+The [delivery adapter](cloudflare/email.mjs) uses [Cloudflare Email Service](https://developers.cloudflare.com/email-service/platform/pricing/) with optional [Resend](https://resend.com/pricing) overflow. Production restricts the Cloudflare sender to `alerts@tokens4humanity.com`. No public delivery route or budget is active. Read the [operating guide](docs/CLOUDFLARE.md) before considering delivery. Add email verification, explicit opt-in, unsubscribe, deletion, a verified postal geography lookup, scheduled ingestion, freshness limits and duplicate suppression by subscription and event ID. Start with one verified municipality and one threshold. Use an alert’s expiry to prevent delayed or canceled messages from being sent.
 
 ## Additional research
 

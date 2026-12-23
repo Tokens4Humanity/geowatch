@@ -661,7 +661,7 @@ async function plantSnapshot(id) {
   const response = await fetch(
     "https://raw.githubusercontent.com/Tokens4Humanity/geowatch/observations/" +
       id.slice(-2) +
-      ".json?schema=1",
+      ".json?schema=2",
     {
       cf: {
         cacheEverything: true,
