@@ -17,6 +17,54 @@ The adapters and exact request parameters live in [feeds.mjs](../src/feeds.mjs).
 | Both | Basemaps | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). User-visible credits must remain. Use an appropriately licensed tile service before scaling. |
 | US | Weather radar overlay | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/docs/nexrad_mosaic/) NEXRAD mosaics for the contiguous states, Alaska, Hawaii and Puerto Rico. Optional context that the browser requests from the provider. Echoes are not rain at an address and never trigger alerts. The [evaluation](WEATHER.md) lists terms, latency and limits. |
 | BR | Satellite cloud overlay | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) GOES-East clean infrared. Optional context that the browser requests from the provider. Cloud tops are not rain and never trigger alerts. The [evaluation](WEATHER.md) lists latency and limits. |
+| BR | Coastal wave overlay | [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api), Météo-France MFWAM model, CC BY 4.0. A model forecast for 47 points off the coast that the browser requests from the provider. It is not a warning or a measurement and never triggers alerts. See [coastal waves](#coastal-waves). |
+| US | Coastal wave overlay | [NWS alerts](https://www.weather.gov/documentation/services-web-alerts), High Surf Warning and High Surf Advisory only, with outlines from the [NOAA watch and warning map service](https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1). Official text that the browser requests from the provider. The overlay never triggers alerts. See [coastal waves](#coastal-waves). |
+
+## Coastal waves
+
+The basemap menu has an optional wave overlay, off by default. Nothing is requested until it is switched on. The requests go from the browser to the provider, so no Worker, queue or email is involved. The code is [waves.js](../src/waves.js). Sources were checked on 24 December 2026.
+
+The two countries show different kinds of information, and the label says which one is on screen.
+
+| Country | What is shown | What it is not |
+| --- | --- | --- |
+| Brazil | Significant wave height from a model, for the next 72 hours | An official warning or a buoy reading |
+| United States | High Surf Warnings and Advisories issued by the NWS | A forecast made by Geowatch |
+
+No buoy measurement is shown in either country.
+
+### Criteria
+
+* Brazil: above 2.5 m and 3.0 m or more. The [Brazilian Navy page](https://www.gov.br/pt-br/servicos/obter-servicos-e-produtos-de-cartografia-e-meteorologia-marinha) lists its criteria for special warnings: a surge warning (ressaca) for waves above 2.5 m reaching the coast, and a rough sea warning (mar grosso) for waves of 3.0 m or more in coastal areas. Geowatch applies those two heights to the model value rounded to one decimal, the number shown. The Navy applies them to its own analysis, so a colored point is not a Navy warning. The Navy criterion for ressaca concerns waves reaching the coast, while the model points lie offshore.
+* United States: no height is applied. The local NWS office decides, and [NWSI 10-320](https://www.weather.gov/media/directives/010_pdfs/pd01003020curr.pdf), section 3.6, sets no national height.
+
+The swell drawn along the Brazilian coast is an illustration fed by the forecast. Fernando de Noronha has its own point, which is never mixed with the points of the mainland. It adds ten sine waves with fixed periods from 4 to 16 seconds, a small Fourier spectrum. The forecast period sets how strongly each one counts in a stretch of coast. Direction, period, height and color are interpolated between neighboring points, and the stretch next to a point without data fades to empty. The color uses the highest value of the next 72 hours and the rest uses the current model hour. The motion is four times faster than the real rhythm.
+
+The phase of the waves is solved on the country outline used by the map. [outline.py](../scripts/outline.py) builds that outline from the most detailed IBGE municipal meshes. The coast is simplified to 0.001 degree, about 110 m, and islands smaller than 0.15 km² are left out. It needs the Python package shapely. Offshore the crests follow the forecast direction. Near land the waves slow down, so the crests turn toward the coast and pass around headlands and islands. The slowdown depends on the distance to the coast because no water depth is used. The bend, relief, foam and distance from the coast are therefore illustrative and do not mark where waves break or how high they are at a beach. From zoom level 13 only the values are shown, because the simplified outline no longer matches the coast in the imagery. The drawing needs WebGL 2. Without it the values, list and colors of the points remain. A slow device gets a lower resolution and then a still picture. US alerts carry no direction, so their icon does not show one. With reduced motion set in the system, the drawing stays still.
+
+A strong wave period is a run of forecast hours above 2.5 m. Gaps of up to 3 hours are merged. An end that lies beyond the forecast is shown as open.
+
+### Limits
+
+* A height of 2.5 m or less does not mean a safe sea. Rip currents, tides, wave period and the shape of the beach are not considered.
+* The model grid is 0.08 degree, about 9 km, which cannot resolve bays, channels or breaking waves. For tides and currents, the Open-Meteo documentation also warns that accuracy at coastal areas is limited and that the data is not suitable for coastal navigation.
+* One past event was compared. The Navy warned of ressaca of 2.5 to 3.0 m at Campos dos Goytacazes for 28 November 2026 (warning 814/2026). The model passed 2.5 m at Rio de Janeiro and Cabo Frio from 27 to 29 November and at Santos from 28 to 29 November. At São João da Barra, the point nearest Campos, it reached only 1.64 m in 45 days. The model can stay below what the Navy warns about. One event does not measure its accuracy.
+* A point without data shows a dotted line with a question mark and the label says the forecast is incomplete. A failed read says unavailable, a run older than 36 hours is marked delayed, and a failed update is stated next to the last forecast.
+* The NOAA map service sometimes answers without outlines. The label then says that not all alerts are outlined, and the list still shows every alert. Alerts for US territories in the Pacific and the Caribbean are left out.
+* Open-Meteo is free for non-commercial use with limits of 600 calls a minute, 5,000 an hour and 10,000 a day per address. One read of 47 points counts as 47 calls. Geowatch reads once an hour while the overlay is on. NWS alerts are read every 5 minutes, or every minute while an outline is missing.
+
+### Sources not used
+
+| Source | Reason |
+| --- | --- |
+| [Navy bad weather warnings](https://www.marinha.mil.br/chm/dados-do-smm-avisos-de-mau-tempo/avisos-de-mau-tempo) | The official source for Brazil, linked from the label and not read. A 2.5 MB web page with no data feed found, no cross-origin access, a no-derivatives license (CC BY-ND 3.0) and no active ressaca warning to test a reader against. |
+| [CPTEC/INPE](http://servicos.cptec.inpe.br/XML/) wave forecast | The terms forbid reproduction without express authorization. BrasilAPI republishes the same data. |
+| PNBOIA buoys | The page answered with a browser challenge and the older public addresses returned 404. |
+| [NDBC](https://www.ndbc.noaa.gov/) latest observations | No Brazilian buoy with wave height in the file, and no cross-origin access. |
+| INMET | Every connection was reset. |
+| NOAA GFS-Wave | Works, but the grid is coarser at 0.25 degree. |
+
+The Civil Defense feed already on the map can carry a ressaca warning. When it does, the label gives the number of those alerts and the alert itself stays in the public alerts layer.
 
 ## Postal lookups
 

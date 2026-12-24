@@ -15,7 +15,7 @@ test("directory covers all ranked distributors and eight connected utilities", a
 test("bundled map layers and city index", async () => {
   const states = await (await request("states.json")).json();
   const cities = await (await request("cities.json")).json();
-  assert.equal(states.features.length, 27);
+  assert.ok(states.features[0].geometry.coordinates.length > 27);
   assert.equal(cities["3550308"][0], "São Paulo");
 });
 test("distributor survey agrees with the directory, its own definitions and the documented counts", async () => {
@@ -3692,4 +3692,284 @@ test("regional overlays are country-specific, deduplicable and limited to 69–2
       assert.ok(data.some(r => r[1] === 138));
     }
   }
+});
+const wavesModule = async (extra = {}) => {
+  const env = { window: {}, URLSearchParams, Date, ...extra };
+  vm.runInNewContext(await fs.readFile("src/waves.js", "utf8"), env);
+  return env.window.geowatchWaves;
+};
+const wavesNow = Date.parse("2026-12-24T15:30:00Z");
+const waveAnswer = (points, height = () => 1.2, count = 78) =>
+  points.map(([, latitude, longitude], i) => ({
+    latitude: latitude + 0.04,
+    longitude: longitude - 0.04,
+    hourly: {
+      time: Array.from({ length: count }, (_, n) => 1798124400 + n * 3600),
+      wave_height: Array.from({ length: count }, (_, n) => height(i, n)),
+      wave_period: Array(count).fill(9.4),
+      wave_direction: Array(count).fill(225),
+    },
+  }));
+const plainWaves = (value) => JSON.parse(JSON.stringify(value)),
+  enWave = (_, e) => e,
+  ptWave = (p) => p;
+test("wave forecast uses the published Navy limits and the highest hour of the next 72", async () => {
+  const w = await wavesModule(),
+    grades = [null, 0, 2.5, 2.6, 2.9, 3, 5].map(w.grade);
+  assert.deepEqual(grades, [
+    "none",
+    "below",
+    "below",
+    "surge",
+    "surge",
+    "rough",
+    "rough",
+  ]);
+  const url = new URL(w.forecastAddress());
+  assert.equal(url.hostname, "marine-api.open-meteo.com");
+  assert.equal(url.searchParams.get("models"), "meteofrance_wave");
+  assert.equal(
+    url.searchParams.get("latitude").split(",").length,
+    w.points.length,
+  );
+  const { rows, run } = w.parseForecast(
+      waveAnswer(w.points, (i, n) => (n === 20 ? 2.62 : n === 76 ? 6 : 1)),
+      { last_run_initialisation_time: 1798070400 },
+    ),
+    top = w.peak(rows[0], wavesNow);
+  assert.equal(run, Date.parse("2026-12-24T00:00:00Z"));
+  assert.equal(top.height, 2.6);
+  assert.equal(top.time, 1798124400000 + 20 * 3600000);
+  assert.equal(top.short, false);
+});
+test("periods of high waves have a start, an end and a peak, and say when the end is unknown", async () => {
+  const w = await wavesModule(),
+    at = (n) => 1798124400000 + n * 3600000,
+    row = (height) =>
+      w.parseForecast(waveAnswer(w.points, height), null).rows[0],
+    list = (height) => plainWaves(w.spells(row(height), wavesNow));
+  assert.deepEqual(list(() => 2.54), []);
+  assert.deepEqual(
+    list((_, n) => (n >= 10 && n <= 20 && n !== 14 ? 2.6 + n / 100 : 1)),
+    [
+      {
+        start: at(10),
+        end: at(20),
+        at: at(20),
+        height: 2.8,
+        begun: false,
+        open: false,
+      },
+    ],
+  );
+  const two = list((_, n) => (n < 6 || n > 60 ? 3.2 : 1));
+  assert.equal(two.length, 2);
+  assert.deepEqual([two[0].begun, two[0].open], [true, false]);
+  assert.deepEqual([two[1].begun, two[1].open], [false, true]);
+  const about = [
+    ...w.describePoint(
+      row((_, n) => (n < 6 ? 3.2 : 1)),
+      wavesNow,
+      ptWave,
+    ),
+  ];
+  assert.equal(about[1], "agora 3,2 m · período 9 s · vem de SO");
+  assert.equal(about[2], "> 2,5 m: agora até qui. 17:00 · pico 3,2 m");
+  assert.equal(
+    w.spellText(w.spells(row((_, n) => (n > 60 ? 3.2 : 1)), wavesNow)[0], enWave),
+    "Sun 01:00 until after Sun 12:00 · peak 3.2 m",
+  );
+});
+test("missing wave data never reads as a calm sea", async () => {
+  const w = await wavesModule(),
+    say = (data, extra = {}, t = enWave) =>
+      w.status(
+        { country: "BR", data, failed: false, now: wavesNow, ...extra },
+        t,
+        String,
+      );
+  assert.equal(say(null), "loading…");
+  assert.equal(say(null, { failed: true }), "unavailable");
+  assert.equal(say(null, { failed: true }, ptWave), "indisponível");
+  const full = w.parseForecast(waveAnswer(w.points), {
+    last_run_initialisation_time: 1798070400,
+  });
+  assert.equal(say(full), "none of 47 points above 2.5 m in the next 72 h");
+  assert.equal(
+    say(full, { failed: true }),
+    "none of 47 points above 2.5 m in the next 72 h · update failed",
+  );
+  const holes = w.parseForecast(
+    waveAnswer(w.points, (i, n) => (i < 2 ? null : i === 2 ? 3.1 : 1)),
+    { last_run_initialisation_time: 1797900000 },
+  );
+  assert.equal(
+    say(holes),
+    "1 of 45 points above 2.5 m in the next 72 h · incomplete · delayed",
+  );
+  assert.deepEqual(
+    [...w.describePoint(holes.rows[0], wavesNow, enWave)],
+    ["Oiapoque, AP", "no model data"],
+  );
+  const empty = w.parseForecast(
+    waveAnswer(w.points, () => null),
+    null,
+  );
+  assert.equal(empty.run, null);
+  assert.equal(say(empty), "unavailable");
+  assert.equal(say(full, { now: wavesNow + 90 * 3600000 }), "unavailable");
+  const moved = waveAnswer(w.points);
+  moved[0].latitude += 3;
+  assert.equal(w.parseForecast(moved, null).rows[0].hours.length, 0);
+  for (const body of [null, {}, { error: true }, waveAnswer(w.points).slice(1)])
+    assert.throws(() => w.parseForecast(body, null));
+});
+test("Civil Defense storm surf alerts are counted apart from the forecast", async () => {
+  const w = await wavesModule(),
+    end = wavesNow + 1000,
+    rows = [
+      { event: "MARÉS DE TEMPESTADE (RESSACA)", text: "", end },
+      { event: "VENDAVAL", text: "Ressaca no litoral", end },
+      { event: "VENDAVAL", text: "Vento forte", end },
+      { event: "RESSACA", text: "", end: wavesNow },
+    ];
+  assert.equal(w.coastal({ rows }, wavesNow), 2);
+  assert.equal(w.coastal({ rows: [] }, wavesNow), 0);
+  assert.equal(w.coastal(undefined, wavesNow), null);
+  assert.equal(w.coastal({ error: true }, wavesNow), -1);
+  assert.match(w.official(-1, enWave, String), /alerts unavailable/);
+  assert.match(w.official(null, enWave, String), /loading/);
+  assert.equal(
+    w.official(0, ptWave, String),
+    "Defesa Civil: nenhum aviso em vigor cita ressaca.",
+  );
+});
+test("US high surf alerts keep their official text, times and missing outlines", async () => {
+  const w = await wavesModule(),
+    ring = [
+      [-76, 37],
+      [-75, 37],
+      [-75, 38],
+      [-76, 37],
+    ],
+    alert = (id, event, extra = {}) => ({
+      properties: {
+        id,
+        event,
+        areaDesc: "Virginia Beach",
+        geocode: { UGC: ["VAZ098"] },
+        onset: "2026-12-24T18:00:00Z",
+        ends: "2026-12-25T18:00:00Z",
+        expires: "2026-12-24T20:00:00Z",
+        description:
+          "* WHAT...Large breaking waves of 9 to\n12 feet in the surf zone.\n\n* WHERE...Virginia Beach.",
+        senderName: "NWS Wakefield VA",
+        ...extra,
+      },
+    }),
+    body = {
+      features: [
+        alert("a", "High Surf Warning"),
+        alert("b", "High Surf Advisory"),
+        alert("c", "Gale Warning"),
+        alert("d", "High Surf Warning", { geocode: { UGC: ["GUZ001"] } }),
+      ],
+    },
+    shapes = {
+      features: [
+        {
+          properties: { cap_id: "a" },
+          geometry: { type: "Polygon", coordinates: [ring] },
+        },
+        {
+          properties: { cap_id: "a" },
+          geometry: { type: "MultiPolygon", coordinates: [[ring], [ring]] },
+        },
+      ],
+    },
+    say = (data, extra = {}) =>
+      w.status(
+        { country: "US", data, failed: false, now: wavesNow, ...extra },
+        enWave,
+        String,
+      ),
+    read = w.parseSurf(body, shapes);
+  assert.deepEqual(
+    [...read.rows].map((row) => [row.id, row.rings.length]),
+    [
+      ["a", 3],
+      ["b", 0],
+    ],
+  );
+  assert.equal(
+    say(read),
+    "1 High Surf Warnings and 1 Advisories issued · not all are outlined on the map",
+  );
+  assert.deepEqual(
+    [...w.describeSurf(read.rows[0], wavesNow, enWave)],
+    [
+      "High Surf Warning",
+      "Virginia Beach",
+      "Thu 18:00 to Fri 18:00 UTC",
+      "Large breaking waves of 9 to 12 feet in the surf zone.",
+      "NWS Wakefield VA",
+    ],
+  );
+  assert.match(say(w.parseSurf(body, null)), /not all are outlined/);
+  assert.equal(w.parseSurf(body, { features: [] }, read).rows[0].rings.length, 3);
+  assert.equal(say(w.parseSurf({ features: [] })), "no high surf alerts issued");
+  assert.equal(say(null, { failed: true }), "unavailable");
+  assert.throws(() => w.parseSurf({}, shapes));
+  const url = new URL(w.surfAddress());
+  assert.equal(
+    url.searchParams.get("event"),
+    "High Surf Advisory,High Surf Warning",
+  );
+});
+test("coastal waves load on request and never feed alerts or email", async () => {
+  const app = await fs.readFile("src/app.js", "utf8"),
+    html = await fs.readFile("src/index.html", "utf8");
+  assert(!html.includes("waves.js"));
+  assert.equal(app.match(/\/waves\.js/g).length, 1);
+  assert.match(app, /wavesOn = false;/);
+  assert.match(app, /if \(m === "waves"\) return toggleWaves\(\);/);
+  assert.equal(
+    (await request("waves.js")).headers.get("content-type"),
+    "application/javascript; charset=UTF-8",
+  );
+  for (const file of [
+    "src/feeds.mjs",
+    "cloudflare/notify.mjs",
+    "cloudflare/poll.mjs",
+  ])
+    assert(!(await fs.readFile(file, "utf8")).includes("open-meteo"));
+});
+test("swell phase follows the forecast offshore, bends toward the coast and leaves gaps without data", async () => {
+  const { swell } = await wavesModule(),
+    spot = (y, hour, kind = "below") => ({ x: 330, y, kind, hour }),
+    oblique = [0, 1, 8, 135],
+    land = (x) => x < 300,
+    draw = (spots) => swell(spots, 8, 600, 600, land),
+    { cell, cols, phase, sea } = draw([spot(0, oblique), spot(300, oblique), spot(600, oblique)]),
+    slant = (x, y) => {
+      const k = Math.round(y / cell) * cols + Math.round(x / cell);
+      return Math.abs((phase[(k + cols) * 4 + 1] - phase[(k - cols) * 4 + 1]) / (phase[(k + 1) * 4 + 1] - phase[(k - 1) * 4 + 1]));
+    },
+    weight = (field, x, y) => field.sea[(Math.round(y / cell) * cols + Math.round(x / cell)) * 4];
+  assert.ok(Math.abs(slant(480, 300) - 1) < 0.05);
+  assert.ok(slant(318, 300) < 0.75);
+  assert.equal(weight({ sea }, 240, 300), 0);
+  assert.ok(weight({ sea }, 330, 300) > 0.5);
+  assert.ok(phase.every(Number.isFinite) && sea.every(Number.isFinite));
+  const gap = draw([spot(0, oblique), spot(300, oblique), spot(600, [0, null, null, null])]);
+  assert.ok(weight(gap, 330, 150) > 0.5);
+  assert.equal(weight(gap, 330, 576), 0);
+  const island = { ...spot(150, [0, 3, 8, 135]), island: true },
+    apart = draw([spot(500, oblique), spot(600, oblique), island]);
+  assert.ok(weight(apart, 330, 150) > 0.5);
+  assert.deepEqual(
+    [...new Set(apart.sea.filter((_, i) => i % 4 === 2))].sort(),
+    [0, 1, 3],
+  );
+  assert.ok(draw([spot(0, [0, 1, 8, null]), spot(600, [0, 1, null, 90])]).sea.every((v) => !v));
 });

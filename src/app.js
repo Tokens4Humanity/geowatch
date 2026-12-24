@@ -1824,6 +1824,47 @@
     }
     top();
   }
+  let wavesAttempt = 0,
+    waves = null,
+    wavesOn = false;
+  async function toggleWaves() {
+    wavesOn = !wavesOn;
+    $("#modes").hidden = true;
+    if (!wavesOn) waves = waves?.remove();
+    try {
+      if (wavesOn && !window.geowatchWaves)
+        await import("/waves.js" + (wavesAttempt ? "?retry=" + wavesAttempt : ""));
+      if (wavesOn && !waves)
+        waves = window.geowatchWaves(map, {
+          t,
+          esc,
+          num,
+          stamp,
+          country,
+          alerts: () => data.alert,
+          land: () => bounds?.features[0].geometry.coordinates || [],
+        });
+    } catch {
+      wavesOn = false;
+      wavesAttempt++;
+      dialog(
+        t("Ondas indisponíveis", "Waves unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar a camada de ondas.",
+            "The wave overlay could not load.",
+          ) +
+          '</p><button class="primary" id="retryWaves">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retryWaves").onclick = () => {
+        $("#dialog").close();
+        toggleWaves();
+      };
+    }
+    top();
+  }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
   let bounds, states;
@@ -3459,6 +3500,17 @@
         gaLinks() +
         ".</p>" +
         georgiaReport() +
+        "<p>" +
+        ext(
+          "https://www.weather.gov/media/directives/010_pdfs/pd01003020curr.pdf",
+          t("Ondas na costa", "Coastal waves"),
+        ) +
+        ": " +
+        t(
+          "avisos High Surf Warning e High Surf Advisory do NWS. O NWS emite o aviso quando a arrebentação ameaça vidas e bens na costa. O critério de altura varia por região.",
+          "NWS High Surf Warnings and Advisories, issued when breaking waves threaten life and property along the coast. The height criterion varies by region.",
+        ) +
+        "</p>" +
         ext(
           "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
           "U.S. Census Bureau",
@@ -3607,7 +3659,17 @@
         (skyOn ? icon("check", 17) : "") +
         "</button>",
     );
+    $("#modes").insertAdjacentHTML(
+      "beforeend",
+      '<button data-mode="waves" aria-pressed="' +
+        wavesOn +
+        '">' +
+        t("Ondas na costa", "Coastal waves") +
+        (wavesOn ? icon("check", 17) : "") +
+        "</button>",
+    );
     sky?.render();
+    waves?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>
@@ -4328,7 +4390,17 @@
           "https://nasa-gibs.github.io/gibs-api-docs/",
           t("Nuvens (satélite)", "Clouds (satellite)"),
         ) +
-        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
+        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p><p>" +
+        ext(
+          "https://open-meteo.com/en/docs/marine-weather-api",
+          t("Ondas na costa", "Coastal waves"),
+        ) +
+        ": " +
+        t(
+          "previsão do modelo Météo-France MFWAM, servida pela Open-Meteo (CC BY 4.0) e gerada com informações do E.U. Copernicus Marine Service. Não é aviso oficial. Os critérios são da Marinha: ressaca, ondas acima de 2,5 m atingindo a costa; mar grosso, 3,0 m ou mais em área costeira.",
+          "forecast from the Météo-France MFWAM model, served by Open-Meteo (CC BY 4.0) and generated using E.U. Copernicus Marine Service Information. It is not an official warning. The criteria are the Brazilian Navy’s: storm surf (ressaca), waves above 2.5 m reaching the coast; rough sea (mar grosso), 3.0 m or more in coastal areas.",
+        ) +
+        "</p>";
     if (us && gridMode && grid)
       return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
         "Traçados de 69 kV ou mais, com situação em serviço ou desconhecida no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
@@ -5251,6 +5323,7 @@
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
     if (m === "weather") return toggleSky();
+    if (m === "waves") return toggleWaves();
     if (m === "labels") labels = !labels;
     else {
       mode = m;
