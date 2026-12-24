@@ -14,22 +14,167 @@
       "/risk-sp.json": [-24.01, -46.83, -23.35, -46.36],
       "/risk-ibge.json": brazil,
     },
-    credits = [
-      [service, "SGB"],
-      [
-        "https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/srv/por/catalog.search#/metadata/60e961a1-d2dd-42fa-befd-d374fa302f5b",
-        "Defesa Civil SP",
+    monitored = "Monitoramento",
+    drm = "https://services1.arcgis.com/OSi9AStnMKDFvWXk/arcgis/rest/services/",
+    dataGeo = "https://datageo.ambiente.sp.gov.br/geoserver/datageo/ows",
+    geobases = "https://ide.geobases.es.gov.br/geoserver/ows",
+    salvador =
+      "https://geo.salvador.ba.gov.br/arcgis/rest/services/Hosted/Projeto_SBN_WFL1/FeatureServer/3",
+    recife =
+      "https://esigportal2.recife.pe.gov.br/arcgis/rest/services/Hosted/Setores_Risco_SEDEC/FeatureServer/0",
+    taboao =
+      "https://services7.arcgis.com/rhkUGYhpJS9oHT6Q/arcgis/rest/services/Mapa_Digital_WFL1/FeatureServer/167";
+  const credits = {
+    SGB: service,
+    "Defesa Civil SP":
+      "https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/srv/por/catalog.search#/metadata/60e961a1-d2dd-42fa-befd-d374fa302f5b",
+    "IG-SP": dataGeo + "?service=WFS&version=1.1.0&request=GetCapabilities",
+    "DRM-RJ":
+      "https://www.arcgis.com/home/item.html?id=4fe838f2a1e24da497db0b66ba82d91a",
+    "Defesa Civil ES":
+      geobases + "?service=WFS&version=1.1.0&request=GetCapabilities",
+    "Defesa Civil Recife": recife,
+    "Defesa Civil Salvador": salvador,
+    "Taboão da Serra": taboao,
+    "IBGE/Cemaden":
+      "https://biblioteca.ibge.gov.br/visualizacao/livros/liv101589.pdf",
+  };
+  const arcgis = (layer, names) =>
+    layer +
+    "/query?" +
+    new URLSearchParams({
+      f: "geojson",
+      where: "1=1",
+      outFields: names,
+      outSR: 4326,
+      geometryPrecision: 5,
+      maxAllowableOffset: 0.0001,
+      resultRecordCount: 2000,
+    });
+  const wfs = (root, layer, names, filter) =>
+    root +
+    "?" +
+    new URLSearchParams({
+      service: "WFS",
+      version: "1.1.0",
+      request: "GetFeature",
+      typeName: layer,
+      propertyName: names,
+      outputFormat: "application/json",
+      srsName: "EPSG:4326",
+      ...(filter && { cql_filter: filter }),
+    });
+  const survey = (layer, city, box, grade, process, date) => ({
+    box,
+    source: "DRM-RJ",
+    url: arcgis(
+      drm + layer + "/FeatureServer/0",
+      ["FID", grade, process, date].filter(Boolean).join(),
+    ),
+    read: (p) => [city, "RJ", p[grade], p[process], p[date]],
+  });
+  const institute = (layer, process) => ({
+    box: [-24.5, -49.5, -20.7, -44.8],
+    source: "IG-SP",
+    url: wfs(
+      dataGeo,
+      "datageo:VWM_AREA_RISCO_" + layer + "_IG_2014_POL",
+      "Municipio,Risco,Ano,MGEOM",
+    ),
+    read: (p) => [p.Municipio, "SP", p.Risco, process, p.Ano],
+  });
+  const local = {
+    petropolis: survey(
+      "Areas_de_Risco_Petr%C3%B3polis",
+      "Petrópolis",
+      [-22.58, -43.36, -22.18, -43.0],
+      "grau_risco",
+      "processo",
+      "data_inici",
+    ),
+    mendes: survey(
+      "Areas_de_Risco_MENDES",
+      "Mendes",
+      [-22.6, -43.8, -22.45, -43.68],
+      "grau_risco",
+      "",
+      "data_inici",
+    ),
+    frontin: survey(
+      "Areas_de_Risco_ENG_PAULO_FRONTIN",
+      "Engenheiro Paulo de Frontin",
+      [-22.6, -43.71, -22.45, -43.56],
+      "niveis_ris",
+      "processos",
+      "data_mapea",
+    ),
+    valenca: survey(
+      "Areas_de_Risco_Valen%C3%A7a_Risco",
+      "Valença",
+      [-22.36, -44.1, -22.19, -43.65],
+      "niveis_ris",
+      "processos",
+      "data_mapea",
+    ),
+    visits: {
+      box: [-23.4, -44.7, -21.6, -41.7],
+      source: "DRM-RJ",
+      visit: true,
+      url: arcgis(
+        drm + "Atendimento_Risco_Escorregamento/FeatureServer/0",
+        "FID,Município,Risco_Clas,Processo,ANO",
+      ),
+      read: (p) => [p.Município, "RJ", p.Risco_Clas, p.Processo, p.ANO],
+    },
+    landslide: institute("ESCORREGAMENTO", "Deslizamento"),
+    flood: institute("INUNDACAO", "Inundação"),
+    bank: institute("SOLAPAMENTO", "Solapamento"),
+    erosion: institute("EROSAO", "Erosão"),
+    taboao: {
+      box: [-23.67, -46.83, -23.58, -46.73],
+      source: "Taboão da Serra",
+      url: arcgis(taboao, "OBJECTID,Processo,Grau_risco"),
+      read: (p) => ["Taboão da Serra", "SP", p.Grau_risco, p.Processo, "2024"],
+    },
+    vitoria: {
+      box: [-20.35, -40.4, -20.2, -40.2],
+      source: "Defesa Civil ES",
+      url: wfs(
+        geobases,
+        "geonode:DC_AREAS_RISCO_ES_2018_UTF8",
+        "GRAU_RISCO,TIPOLOGIA,DATA_SETOR,the_geom",
+        "ORGAO_EXEC LIKE 'Funda%'",
+      ),
+      read: (p) => ["Vitória", "ES", p.GRAU_RISCO, p.TIPOLOGIA, p.DATA_SETOR],
+    },
+    recife: {
+      box: [-8.17, -35.03, -7.92, -34.85],
+      source: "Defesa Civil Recife",
+      url: arcgis(recife, "fid,risco"),
+      read: (p) => ["Recife", "PE", p.risco],
+    },
+    salvador: {
+      box: [-13.03, -38.67, -12.72, -38.3],
+      source: "Defesa Civil Salvador",
+      url: arcgis(
+        salvador,
+        "oid,grau_de_risco,risco_predominante,ano_de_mapeamento",
+      ),
+      read: (p) => [
+        "Salvador",
+        "BA",
+        p.grau_de_risco,
+        p.risco_predominante,
+        p.ano_de_mapeamento,
       ],
-      [
-        "https://biblioteca.ibge.gov.br/visualizacao/livros/liv101589.pdf",
-        "IBGE/Cemaden",
-      ],
-    ];
+    },
+  };
   const grades = {
     "Muito alto": { en: "Very high", color: "#e0218a", weight: 2.2 },
     Alto: { en: "High", color: "#a855f7", weight: 1.6 },
     Médio: { en: "Medium", color: "#c4b5fd", weight: 1.2 },
     Baixo: { en: "Low", color: "#94a3b8", weight: 1.2 },
+    [monitored]: { en: "Monitoring", color: "#60a5fa", weight: 1.2 },
     [unknown]: {
       en: "Grade not stated",
       color: "#14b8a6",
@@ -71,13 +216,14 @@
         found.push(y + "_" + x);
     return found;
   };
-  const bundled = ([south, west, north, east]) =>
-    Object.keys(files).filter((name) => {
-      const [s, w, n, e] = files[name];
+  const nearby = ([south, west, north, east]) =>
+    [...Object.keys(files), ...Object.keys(local)].filter((name) => {
+      const [s, w, n, e] = files[name] || local[name].box;
       return south <= n && north >= s && west <= e && east >= w;
     });
   const address = (cell) => {
     if (files[cell]) return cell;
+    if (local[cell]) return local[cell].url;
     const [y, x] = cell.split("_").map(Number);
     return (
       service +
@@ -103,6 +249,72 @@
       : NaN;
     return time <= now ? time : null;
   };
+  const rank = (text) => {
+    const word = String(text ?? "")
+        .trim()
+        .toLowerCase(),
+      level = word.match(/\br([1-4])\b/)?.[1];
+    if (level) return levels[level];
+    if (word.includes("monitoramento")) return monitored;
+    return levels.find((name) => name && name.toLowerCase() === word);
+  };
+  const sorts = [
+    [/desliza|escorrega/, "Deslizamento"],
+    [/corrida/, "Corrida de massa"],
+    [/queda|rolamento/, "Queda"],
+    [/tombamento/, "Tombamento"],
+    [/inunda/, "Inundação"],
+    [/enchente/, "Enchente"],
+    [/enxurrada/, "Enxurrada"],
+    [/alagamento/, "Alagamento"],
+    [/solapa/, "Solapamento de margem"],
+    [/eros/, "Erosão"],
+  ];
+  const kindsIn = (text) => {
+    const words = String(text ?? "").toLowerCase();
+    return sorts.filter(([test]) => test.test(words)).map(([, name]) => name);
+  };
+  const outline = (geometry) =>
+    (geometry?.type === "MultiPolygon"
+      ? geometry.coordinates.flat()
+      : geometry?.type === "Polygon"
+        ? geometry.coordinates
+        : []
+    )
+      .filter(
+        (ring) =>
+          ring.length > 3 &&
+          ring.every((at) => at.slice(0, 2).every(Number.isFinite)),
+      )
+      .map((ring) => ring.map(([x, y]) => [y, x]));
+  const cut = (body) =>
+    !!(body.exceededTransferLimit || body.properties?.exceededTransferLimit);
+  const gather = (name, body, now = Date.now()) => {
+    if (!Array.isArray(body?.features)) throw Error("No sectors in response");
+    const { read, source, visit } = local[name],
+      rows = [];
+    body.features.forEach(({ geometry, properties }, i) => {
+      const [city, uf, level, process, date] = read(properties || {}),
+        grade = rank(level),
+        rings = outline(geometry),
+        text = String(date ?? "").trim(),
+        year = /^\d{4}$/.test(text) && +text <= new Date(now).getFullYear();
+      if (!grade || !rings.length) return;
+      rows.push({
+        id: name + i,
+        rings,
+        grade,
+        kinds: kindsIn(process),
+        city: city || "",
+        uf,
+        time: year ? null : day(text.slice(0, 10).replaceAll("/", "-"), now),
+        ...(year && { year: text }),
+        ...(visit && { visit }),
+        source,
+      });
+    });
+    return { rows, partial: rows.length < body.features.length || cut(body) };
+  };
   const trace = (steps) => {
     const ring = [];
     let x = 0,
@@ -127,6 +339,7 @@
           city,
           uf,
           time: null,
+          source: "IBGE/Cemaden",
         };
       }
       const [id, level, kinds, date, rings] = row;
@@ -138,6 +351,7 @@
         city: "São Paulo",
         uf: "SP",
         time: day(date, now),
+        source: "Defesa Civil SP",
       };
     }),
     partial: false,
@@ -146,19 +360,7 @@
     if (!Array.isArray(body?.features)) throw Error("No sectors in response");
     const rows = [];
     for (const { geometry, properties: p } of body.features) {
-      const rings = (
-        geometry?.type === "MultiPolygon"
-          ? geometry.coordinates.flat()
-          : geometry?.type === "Polygon"
-            ? geometry.coordinates
-            : []
-      )
-        .filter(
-          (ring) =>
-            ring.length > 3 &&
-            ring.every((at) => at.slice(0, 2).every(Number.isFinite)),
-        )
-        .map((ring) => ring.map(([x, y]) => [y, x]));
+      const rings = outline(geometry);
       if (!rings.length || p?.objectid == null || !grades[p.grau_risco])
         continue;
       rows.push({
@@ -175,6 +377,7 @@
         city: (p.municipio || "").replace(/\s*\([A-Z]{2}\)$/, ""),
         uf: p.uf || "",
         time: day(p.data_setor, now),
+        source: "SGB",
       });
     }
     return {
@@ -182,9 +385,7 @@
       partial:
         rows.length < body.features.length ||
         body.features.length >= limit ||
-        !!(
-          body.exceededTransferLimit || body.properties?.exceededTransferLimit
-        ),
+        cut(body),
     };
   };
   const label = ({ near, total, pending, failed, partial }, t, num) => {
@@ -211,23 +412,38 @@
           "Quadras com área de risco mapeada · grau não informado",
           "Blocks with a mapped risk area · grade not stated",
         ),
-        row.city + ", " + row.uf + t(" · mapa de 2018", " · 2018 map"),
+        row.city +
+          ", " +
+          row.uf +
+          t(" · mapa de 2018", " · 2018 map") +
+          " · " +
+          row.source,
       ];
     return [
       (row.kinds.map((k) => t(k, processes[k] || k)).join(", ") ||
         t("Tipo não informado", "Type not reported")) +
         " · " +
-        t("risco " + row.grade.toLowerCase(), grades[row.grade].en + " risk"),
+        (row.grade === monitored
+          ? t("setor de monitoramento", "monitoring sector")
+          : t(
+              "risco " + row.grade.toLowerCase(),
+              grades[row.grade].en + " risk",
+            )),
       [nice(row.city), row.uf].filter(Boolean).join(", ") +
         " · " +
-        (row.time
-          ? t("levantado em ", "surveyed ") +
-            new Intl.DateTimeFormat(t("pt-BR", "en-US"), {
-              month: "short",
-              year: "numeric",
-              timeZone: "UTC",
-            }).format(row.time)
-          : t("sem data de levantamento", "no survey date")),
+        (row.year
+          ? t("levantado em ", "surveyed ") + row.year
+          : row.time
+            ? t("levantado em ", "surveyed ") +
+              new Intl.DateTimeFormat(t("pt-BR", "en-US"), {
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              }).format(row.time)
+            : t("sem data de levantamento", "no survey date")) +
+        " · " +
+        row.source +
+        (row.visit ? t(" (vistoria pontual)", " (site visit)") : ""),
     ];
   };
   window.geowatchRisk = (map, { t, esc, nice, num }) => {
@@ -244,17 +460,7 @@
     const sizes = new ResizeObserver(place);
     node.id = "risk";
     node.innerHTML =
-      '<strong></strong><strong role="status"></strong><small></small><small></small><small></small>' +
-      credits
-        .map(
-          ([href, name]) =>
-            '<a href="' +
-            href +
-            '" target="_blank" rel="noopener"><u>' +
-            name +
-            "</u></a>",
-        )
-        .join(" · ");
+      '<strong></strong><strong role="status"></strong><small></small><small></small><small></small><small></small>';
     document.querySelector("#mapTools").before(node);
     async function load(cell) {
       const slot = cache.get(cell) || { fails: 0 };
@@ -268,7 +474,11 @@
         });
         if (!response.ok) throw Error("HTTP " + response.status);
         const body = await response.json();
-        slot.data = files[cell] ? unpack(body) : parse(body);
+        slot.data = files[cell]
+          ? unpack(body)
+          : local[cell]
+            ? gather(cell, body)
+            : parse(body);
       } catch {
         slot.due = Date.now() + wait(++slot.fails);
       }
@@ -283,7 +493,7 @@
           view.getNorth(),
           view.getEast(),
         ];
-      return [...cells(box), ...bundled(box)];
+      return [...cells(box), ...nearby(box)];
     }
     function trim(names) {
       for (const [cell, slot] of cache) {
@@ -370,7 +580,7 @@
         t,
         num,
       );
-      const [name, state, facts, legend, note] = node.children,
+      const [name, state, facts, legend, note, credit] = node.children,
         about = picked ? describe(picked, t, nice).join(" · ") : "";
       name.textContent = t("Áreas de risco geológico", "Geological risk areas");
       if (state.textContent !== status) state.textContent = status;
@@ -389,6 +599,20 @@
         "Levantamentos datados, não alertas. Nem todo município foi levantado. Sem setor não quer dizer sem risco.",
         "Dated surveys, not alerts. Not every municipality was surveyed. No sector does not mean no risk.",
       );
+      const used = Object.keys(credits).filter((source) =>
+          found.some((row) => row.source === source),
+        ),
+        links = (used.length ? used : ["SGB"])
+          .map(
+            (source) =>
+              '<a href="' +
+              esc(credits[source]) +
+              '" target="_blank" rel="noopener"><u>' +
+              source +
+              "</u></a>",
+          )
+          .join(" · ");
+      if (credit.links !== links) credit.innerHTML = credit.links = links;
       const above = document.querySelector("#weather");
       if (above !== beside) {
         sizes.disconnect();
@@ -415,12 +639,15 @@
   };
   Object.assign(window.geowatchRisk, {
     address,
-    bundled,
     cells,
     describe,
+    gather,
     label,
+    local,
+    nearby,
     parse,
     processes,
+    rank,
     unpack,
     wait,
   });

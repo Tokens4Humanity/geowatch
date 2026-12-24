@@ -4378,8 +4378,8 @@
         ) +
         ": " +
         t(
-          "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Na cidade de São Paulo, setores da Defesa Civil municipal publicados no GeoSampa. Em 53 municípios sem setor do SGB, como Rio de Janeiro, Belo Horizonte, Recife e Salvador, o mapa do IBGE e do Cemaden de 2018, que marca quadras e não traz grau. Cópias de 24/12/2026. Não são alertas.",
-          "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. In the city of São Paulo, sectors from the municipal civil defense published on GeoSampa. In 53 municipalities without an SGB sector, such as Rio de Janeiro, Belo Horizonte, Recife and Salvador, the 2018 map by IBGE and Cemaden, which marks blocks and states no grade. Copies from 24 December 2026. They are not alerts.",
+          "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Na cidade de São Paulo, setores da Defesa Civil municipal publicados no GeoSampa. Em 53 municípios sem setor do SGB, como Rio de Janeiro, Belo Horizonte, Recife e Salvador, o mapa do IBGE e do Cemaden de 2018, que marca quadras e não traz grau. Essas duas são cópias de 24/12/2026. Em 63 municípios, setores lidos ao vivo do Instituto Geológico de SP (2005 a 2014), do DRM-RJ e das defesas civis de Recife, Salvador, Taboão da Serra e Vitória. Não são alertas.",
+          "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. In the city of São Paulo, sectors from the municipal civil defense published on GeoSampa. In 53 municipalities without an SGB sector, such as Rio de Janeiro, Belo Horizonte, Recife and Salvador, the 2018 map by IBGE and Cemaden, which marks blocks and states no grade. These two are copies from 24 December 2026. In 63 municipalities, sectors read live from the São Paulo Geological Institute (2005 to 2014), DRM-RJ and the civil defenses of Recife, Salvador, Taboão da Serra and Vitória. They are not alerts.",
         ) +
         "</p>";
     if (us && gridMode && grid)

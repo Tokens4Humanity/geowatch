@@ -3776,6 +3776,7 @@ test("risk sectors keep their own date and mark unreadable or cut answers as inc
     city: "NOVA FRIBURGO",
     uf: "RJ",
     time: Date.parse("2018-05-10T12:00:00Z"),
+    source: "SGB",
   });
   for (const data_setor of [null, "", "2018", "2018-13-40", "2031-01-01"])
     assert.equal(
@@ -3834,17 +3835,17 @@ test("risk labels separate no sectors, still loading and an unavailable source i
   }).rows[0];
   assert.deepEqual(plain(describe(row, en, () => "Nova Friburgo")), [
     "Landslide, Erosion · Very high risk",
-    "Nova Friburgo, RJ · surveyed May 2018",
+    "Nova Friburgo, RJ · surveyed May 2018 · SGB",
   ]);
   assert.match(
     describe(row, pt, () => "Nova Friburgo").join(" "),
-    /^Deslizamento, Erosão · risco muito alto Nova Friburgo, RJ · levantado em mai\. de 2018$/,
+    /^Deslizamento, Erosão · risco muito alto Nova Friburgo, RJ · levantado em mai\. de 2018 · SGB$/,
   );
-  assert.match(describe({ ...row, time: null }, en, String)[1], /no survey date$/);
+  assert.match(describe({ ...row, time: null }, en, String)[1], /no survey date · SGB$/);
   assert.equal(Object.keys(processes).length, 16);
 });
 test("bundled risk areas fill São Paulo and the municipalities without SGB sectors", async () => {
-  const { address, bundled, describe, processes, unpack } = await riskModule(),
+  const { address, describe, nearby, processes, unpack } = await riskModule(),
     en = (_, e) => e,
     now = Date.parse("2026-12-24T12:00:00Z"),
     [city, others] = await Promise.all(
@@ -3852,14 +3853,20 @@ test("bundled risk areas fill São Paulo and the municipalities without SGB sect
         (await request("risk-" + name + ".json")).json(),
       ),
     );
-  assert.deepEqual(plain(bundled([-23.6, -46.7, -23.5, -46.6])), [
+  assert.deepEqual(plain(nearby([-23.55, -46.7, -23.5, -46.6])), [
     "/risk-sp.json",
     "/risk-ibge.json",
+    "landslide",
+    "flood",
+    "bank",
+    "erosion",
   ]);
-  assert.deepEqual(plain(bundled([-23, -43.3, -22.8, -43.1])), [
+  assert.deepEqual(plain(nearby([-20, -44, -19.8, -43.8])), ["/risk-ibge.json"]);
+  assert.deepEqual(plain(nearby([-8.1, -34.9, -8, -34.8])), [
     "/risk-ibge.json",
+    "recife",
   ]);
-  assert.deepEqual(plain(bundled([40, -100, 41, -99])), []);
+  assert.deepEqual(plain(nearby([40, -100, 41, -99])), []);
   assert.equal(address("/risk-sp.json"), "/risk-sp.json");
   const sectors = unpack(city, now).rows,
     areas = unpack(others, now).rows,
@@ -3884,8 +3891,52 @@ test("bundled risk areas fill São Paulo and the municipalities without SGB sect
   assert.equal(row.time, null);
   assert.deepEqual(plain(describe(row, en, String)), [
     "Blocks with a mapped risk area · grade not stated",
-    "Recife, PE · 2018 map",
+    "Recife, PE · 2018 map · IBGE/Cemaden",
   ]);
+});
+test("live city and state sources ask only for the fields they show and keep their own grades and dates", async () => {
+  const { address, describe, gather, local, nearby, rank } = await riskModule(),
+    en = (_, e) => e,
+    now = Date.parse("2026-12-24T12:00:00Z"),
+    { geometry } = sector(),
+    read = (name, ...properties) =>
+      gather(name, { features: properties.map((p) => ({ geometry, properties: p })) }, now);
+  assert.equal(Object.keys(local).length, 13);
+  for (const name of Object.keys(local)) {
+    const { host, protocol, searchParams } = new URL(address(name));
+    assert.equal(protocol, "https:");
+    const names = searchParams.get("outFields") || searchParams.get("propertyName");
+    assert(names && !names.includes("*"), host);
+    assert.doesNotMatch(names, /keyword|equipe|tec\d|mapeado|endere|local|creator|editor|morad/i);
+    const [s, w, n, e] = local[name].box;
+    assert(s < n && w < e);
+    assert(nearby([s, w, n, e]).includes(name));
+  }
+  assert.deepEqual(
+    ["R1", "R2 ", "Risco Alto (R3)", "r4", "Muito Alto", "Setor de Monitoramento (SM)", "R0", "", null].map(rank),
+    ["Baixo", "Médio", "Alto", "Muito alto", "Muito alto", "Monitoramento", undefined, undefined, undefined],
+  );
+  const visit = read("visits", { FID: 1, Município: "São Gonçalo", Risco_Clas: "R4", Processo: "Deslizamento e Queda", ANO: "2022" }).rows[0];
+  assert.deepEqual(plain(describe(visit, en, String)), [
+    "Landslide, Rockfall · Very high risk",
+    "São Gonçalo, RJ · surveyed 2022 · DRM-RJ (site visit)",
+  ]);
+  const watched = read("petropolis", { FID: 1, grau_risco: "Monitoramento", processo: "Não se aplica", data_inici: "2024/04/04 00:00:00.000" }).rows[0];
+  assert.deepEqual(plain(describe(watched, en, String)), [
+    "Type not reported · monitoring sector",
+    "Petrópolis, RJ · surveyed Apr 2024 · DRM-RJ",
+  ]);
+  const flood = read("flood", { Municipio: "UBATUBA", Risco: "Baixo", Ano: "2006 " }).rows[0];
+  assert.deepEqual(plain(describe(flood, en, String)), [
+    "Flooding · Low risk",
+    "UBATUBA, SP · surveyed 2006 · IG-SP",
+  ]);
+  assert.match(describe(read("recife", { risco: "R3" }).rows[0], en, String)[1], /no survey date · Defesa Civil Recife$/);
+  assert.match(describe(read("salvador", { grau_de_risco: "Alto", ano_de_mapeamento: 2031 }).rows[0], en, String)[1], /no survey date/);
+  const mixed = read("recife", { risco: "R3" }, { risco: "?" });
+  assert.equal(mixed.rows.length, 1);
+  assert.equal(mixed.partial, true);
+  assert.throws(() => gather("recife", { error: { code: 400 } }));
 });
 test("a failed risk request is unavailable, waits before a retry and never reads as no sectors", async () => {
   const timers = [],
@@ -3924,6 +3975,8 @@ test("a failed risk request is unavailable, waits before a retry and never reads
     fetch: (url, options) =>
       url.startsWith("/")
         ? Promise.resolve({ ok: true, json: async () => ({ rows: [] }) })
+        : !url.includes("geoportal.sgb")
+        ? Promise.resolve({ ok: true, json: async () => ({ features: [] }) })
         : (calls.push([url, options]), answer()),
     document: {
       hidden: false,
@@ -3979,7 +4032,7 @@ test("a failed risk request is unavailable, waits before a retry and never reads
   tap();
   assert.equal(
     lines[2].textContent,
-    "Landslide · Very high risk · NOVA FRIBURGO, RJ · surveyed May 2018",
+    "Landslide · Very high risk · NOVA FRIBURGO, RJ · surveyed May 2018 · SGB",
   );
   handlers.moveend();
   assert.equal(calls.length, 2);
