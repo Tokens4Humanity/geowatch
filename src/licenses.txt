@@ -51,6 +51,12 @@ licence text. NEXRAD base reflectivity mosaic by the Iowa Environmental
 Mesonet of Iowa State University, from NOAA National Weather Service radars.
 The provider states that its materials are in the public domain.
 https://mesonet.agron.iastate.edu/disclaimer.php
+Satellite cloud imagery: infrared imagery of the NOAA GOES-East satellite
+from NASA GIBS, which asks for this acknowledgment:
+"We acknowledge the use of imagery provided by services from NASA's Global
+Imagery Browse Services (GIBS), part of NASA's Earth Science Data and
+Information System (ESDIS)."
+https://nasa-gibs.github.io/gibs-api-docs/
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

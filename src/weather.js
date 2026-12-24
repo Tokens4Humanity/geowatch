@@ -1,22 +1,90 @@
 (() => {
   const second = 1000,
     minute = 60 * second,
-    step = 5 * minute,
     limit = 30 * second,
     host = "https://mesonet.agron.iastate.edu/",
-    areas = [
-      [23.0025, -126.0025, 50.0025, -65.0025],
-      [53.215, -170.505, 68.715, -130.505],
-      [15.4425, -162.4025, 24.4425, -152.4025],
-      [13.105, -71.075, 23.105, -61.075],
-    ].map(([s, w, n, e]) => L.latLngBounds([s, w], [n, e])),
-    bounds = L.latLngBounds([]),
-    closest = 11.5,
+    gibs = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
+    goes = "GOES-East_ABI_Band13_Clean_Infrared",
+    iso = (ms) => new Date(ms).toISOString().slice(0, 19) + "Z",
     failed = new Set();
+  const sources = {
+    US: {
+      name: () => "Radar",
+      outside: (t) => t("radar não exibido nesta área", "no radar shown here"),
+      closer: (t) =>
+        t("afaste o mapa para ver o radar", "zoom out to see radar"),
+      areas: [
+        [23.0025, -126.0025, 50.0025, -65.0025],
+        [53.215, -170.505, 68.715, -130.505],
+        [15.4425, -162.4025, 24.4425, -152.4025],
+        [13.105, -71.075, 23.105, -61.075],
+      ],
+      closest: 11.5,
+      size: 256,
+      opacity: 0.75,
+      step: 5 * minute,
+      every: 5 * minute,
+      back: 1,
+      delayed: 20 * minute,
+      bust: true,
+      index: () => host + "data/gis/images/4326/USCOMP/n0q_0.json",
+      newest: (text) => JSON.parse(text).meta.valid,
+      tiles: (time) =>
+        host +
+        "c/tile.py/1.0.0/ridge::USCOMP-N0Q-" +
+        iso(time).replace(/\D/g, "").slice(0, 12) +
+        "/{z}/{x}/{y}.png",
+      note: (t) =>
+        t(
+          "Ecos em altitude, não chuva no solo. Áreas vazias podem estar fora do alcance dos radares. Não gera alertas.",
+          "Echoes aloft, not rain at the ground. Blank areas can be out of radar range. Never triggers alerts.",
+        ),
+      link: host + "docs/nexrad_mosaic/",
+      credit: "NOAA NEXRAD · Iowa Environmental Mesonet",
+    },
+    BR: {
+      name: (t) => t("Nuvens", "Clouds"),
+      outside: (t) =>
+        t("nuvens não exibidas nesta área", "clouds not shown here"),
+      closer: (t) =>
+        t("afaste o mapa para ver as nuvens", "zoom out to see clouds"),
+      areas: [[-60, -110, 30, -15]],
+      clip: true,
+      closest: 7.5,
+      size: 512,
+      opacity: 0.6,
+      step: 10 * minute,
+      every: 15 * minute,
+      back: 3,
+      delayed: 90 * minute,
+      index: (now) =>
+        gibs +
+        "wmts.cgi?SERVICE=WMTS&REQUEST=DescribeDomains&VERSION=1.0.0&LAYER=" +
+        goes +
+        "&TILEMATRIXSET=GoogleMapsCompatible_Level6&TIME=" +
+        iso(now - (now % (5 * minute)) - 720 * minute) +
+        "/" +
+        iso(now - (now % (5 * minute)) + 60 * minute),
+      newest: (text) =>
+        [...text.matchAll(/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\/PT/g)].at(-1)[1],
+      tiles: (time) =>
+        gibs +
+        goes +
+        "/default/" +
+        iso(time) +
+        "/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+      note: (t) =>
+        t(
+          "Topo das nuvens, não chuva. As cores são topos abaixo de −19 °C. Sem cor não quer dizer sem chuva nem sem risco. Não gera alertas.",
+          "Cloud tops, not rain. Colors are tops colder than −19 °C. No color does not mean no rain or no risk. Never triggers alerts.",
+        ),
+      link: "https://nasa-gibs.github.io/gibs-api-docs/",
+      credit: "NASA GIBS · NOAA GOES-East",
+    },
+  };
   let reloads = 0,
     fails = 0,
     due = 0;
-  bounds.overlaps = (tile) => areas.some((area) => area.overlaps(tile));
   const read = async ({ ok, headers, body }) => {
     const reader = body.getReader(),
       decoder = new TextDecoder();
@@ -29,9 +97,9 @@
     }
     reader.cancel();
   };
-  const frame = (text) => {
+  const frame = (text, source = sources.US) => {
     try {
-      const { valid } = JSON.parse(text).meta,
+      const valid = source.newest(text),
         time = Date.parse(valid);
       if (new Date(time).toISOString() === valid.replace("Z", ".000Z"))
         return time;
@@ -39,14 +107,19 @@
     return 0;
   };
   const wait = (n) => Math.min(2 ** (n - 1), 15) * minute;
-  const label = ({ now, time, moved, inside, near, drawn, late }, t, stamp) => {
+  const label = (
+    { now, time, moved, inside, near, drawn, late },
+    t,
+    stamp,
+    source = sources.US,
+  ) => {
     if (!drawn)
       return [
-        "Radar",
+        source.name(t),
         !inside
-          ? t("radar não exibido nesta área", "no radar shown here")
+          ? source.outside(t)
           : near
-            ? t("afaste o mapa para ver o radar", "zoom out to see radar")
+            ? source.closer(t)
             : late || now - moved >= limit
               ? t("indisponível", "unavailable")
               : t("carregando…", "loading…"),
@@ -54,46 +127,61 @@
     const early = time - now > 10 * minute,
       age = Math.max(0, Math.round((now - time) / minute));
     return [
-      "Radar · " +
+      source.name(t) +
+        " · " +
         stamp(time, false) +
         (early ? "" : " · " + t("há " + age + " min", age + " min ago")),
       [
         early && t("confira o relógio do aparelho", "check the device clock"),
-        now - time > 20 * minute && t("em atraso", "delayed"),
+        now - time > source.delayed && t("em atraso", "delayed"),
         late && t("incompleto", "incomplete"),
       ]
         .filter(Boolean)
         .join(" · "),
     ];
   };
-  window.geowatchWeather = (map, t, stamp) => {
-    const node = document.createElement("div"),
+  window.geowatchWeather = (map, t, stamp, country = "US") => {
+    const source = sources[country],
+      { areas, closest, size } = source,
+      bounds = L.latLngBounds([]),
+      node = document.createElement("div"),
       pane = map.getPane("weather") || map.createPane("weather");
     node.id = "weather";
     node.innerHTML =
       '<strong></strong><strong role="status"></strong><small></small><a href="' +
-      host +
-      'docs/nexrad_mosaic/" target="_blank" rel="noopener"><u>NOAA NEXRAD · Iowa Environmental Mesonet</u></a>';
+      source.link +
+      '" target="_blank" rel="noopener"><u>' +
+      source.credit +
+      "</u></a>";
     document.querySelector("#mapTools").before(node);
     due = fails && Math.min(due, Date.now() + wait(fails));
+    bounds.overlaps = (tile) =>
+      areas.some(([s, w, n, e]) =>
+        tile.overlaps([
+          [s, w],
+          [n, e],
+        ]),
+      );
     let shown = null,
       next = null,
       queued = 0,
       moved = Date.now();
+    function corners([south, west, north, east]) {
+      const middle = map.getCenter().lng - (west + east) / 2,
+        turn = 360 * Math.round(middle / 360);
+      return [
+        [north, west + turn],
+        [south, east + turn],
+      ];
+    }
     function look() {
       const now = Date.now(),
         { left, top } = map.getContainer().getBoundingClientRect(),
         screen = L.bounds([0, 0], map.getSize()),
         parts = areas
-          .map((area) => {
-            const middle = map.getCenter().lng - area.getCenter().lng,
-              turn = 360 * Math.round(middle / 360);
-            return L.bounds(
-              [area.getNorthWest(), area.getSouthEast()].map(({ lat, lng }) =>
-                map.latLngToContainerPoint([lat, lng + turn]),
-              ),
-            );
-          })
+          .map((area) =>
+            L.bounds(corners(area).map((at) => map.latLngToContainerPoint(at))),
+          )
           .filter((part) => part.overlaps(screen)),
         images = shown?.layer.getContainer().querySelectorAll("img") || [],
         tiles = [...images].filter((tile) => {
@@ -125,35 +213,35 @@
     function render() {
       queued = 0;
       if (!node.isConnected) return;
-      const note = t(
-        "Ecos em altitude, não chuva no solo. Áreas vazias podem estar fora do alcance dos radares. Não gera alertas.",
-        "Echoes aloft, not rain at the ground. Blank areas can be out of radar range. Never triggers alerts.",
+      [...label(look(), t, stamp, source), source.note(t)].forEach(
+        (text, i) => {
+          const line = node.children[i];
+          if (line.textContent !== text) line.textContent = text;
+        },
       );
-      [...label(look(), t, stamp), note].forEach((text, i) => {
-        const line = node.children[i];
-        if (line.textContent !== text) line.textContent = text;
-      });
       const zoom = map.getZoom(),
-        width = 256 + 2 ** (Math.round(zoom) - zoom);
+        width = size + 2 ** (Math.round(zoom) - zoom);
       pane.style.setProperty("--tile", width + "px");
+      if (!source.clip) return;
+      const [a, b] = corners(areas[0]).map((at) => map.latLngToLayerPoint(at));
+      pane.style.clipPath = `polygon(${a.x}px ${a.y}px, ${b.x}px ${a.y}px, ${b.x}px ${b.y}px, ${a.x}px ${b.y}px)`;
     }
     const queue = () => (queued ||= requestAnimationFrame(render)),
       move = () => {
         moved = Date.now();
         queue();
       };
-    function load(time, back) {
+    function load(time, back = 0) {
       const item = { time, back, good: 0, bad: 0 };
       item.layer = L.tileLayer(
-        host +
-          "c/tile.py/1.0.0/ridge::USCOMP-N0Q-" +
-          new Date(time).toISOString().replace(/\D/g, "").slice(0, 12) +
-          "/{z}/{x}/{y}.png" +
-          (failed.has(time) ? "?r=" + ++reloads : ""),
+        source.tiles(time) +
+          (source.bust && failed.has(time) ? "?r=" + ++reloads : ""),
         {
           pane: "weather",
           bounds,
           maxZoom: closest,
+          tileSize: size,
+          zoomOffset: 1 - size / 256,
           opacity: 0,
           updateWhenIdle: true,
           crossOrigin: "anonymous",
@@ -169,34 +257,34 @@
       return item;
     }
     function settle() {
-      const { time, layer, back, good, bad } = next;
-      if (!bad || (!shown && back && good)) {
+      const { time, layer, back, good, bad } = next,
+        past = time - source.step,
+        oldest = shown && source.back === 1 ? Infinity : shown?.time || 0,
+        more = bad && back < source.back && past > oldest;
+      if (!bad || (!more && !shown && good)) {
         shown?.layer.remove();
         shown = next;
-        layer.setOpacity(0.75);
+        layer.setOpacity(source.opacity);
       } else layer.remove();
-      next = bad && !shown && !back ? load(time - step, true) : null;
+      next = more ? load(past, back + 1) : null;
       if (!next) {
         fails = bad ? fails + 1 : 0;
-        due = Date.now() + (bad ? wait(fails) : step);
+        due = Date.now() + (bad ? wait(fails) : source.every);
       }
       queue();
     }
     async function check() {
       due = Infinity;
       try {
-        const response = await fetch(
-            host + "data/gis/images/4326/USCOMP/n0q_0.json",
-            {
-              cache: "no-store",
-              referrerPolicy: "no-referrer",
-              signal: AbortSignal.timeout(8 * second),
-            },
-          ),
-          time = frame(await read(response));
+        const response = await fetch(source.index(Date.now()), {
+            cache: "no-store",
+            referrerPolicy: "no-referrer",
+            signal: AbortSignal.timeout(8 * second),
+          }),
+          time = frame(await read(response), source);
         if (!node.isConnected) return;
         if (!time) throw Error("No dated frame");
-        due = Date.now() + step;
+        due = Date.now() + source.every;
         const newest = Math.max(next?.time || 0, shown?.time || 0);
         if (time > newest || look().late) {
           next?.layer.remove();
@@ -234,5 +322,5 @@
       },
     };
   };
-  Object.assign(window.geowatchWeather, { frame, label, wait });
+  Object.assign(window.geowatchWeather, { sources, frame, label, wait });
 })();
