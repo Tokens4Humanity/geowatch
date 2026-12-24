@@ -3671,7 +3671,7 @@ test("regional overlays are country-specific, deduplicable and limited to 69–2
   for (const country of ["us", "br"]) {
     const prefix = "regional-" + country;
     const manifest = await (await request(prefix + ".json")).json();
-    const seen = new Map();
+    const seen = new Map(), levels = new Map();
     for (const cell of manifest) {
       const file = await request(prefix + "-" + cell + ".json");
       assert.equal(file.status, 200);
@@ -3680,6 +3680,7 @@ test("regional overlays are country-specific, deduplicable and limited to 69–2
         if (country === "br") assert.equal(unknown, 1);
         assert.ok(route.length >= 4);
         if (seen.has(id)) assert.equal(seen.get(id), route);
+        if (!levels.get(id)?.includes(kv)) levels.set(id, [...(levels.get(id) || []), kv]);
         seen.set(id, route);
       }
     }
@@ -3690,6 +3691,10 @@ test("regional overlays are country-specific, deduplicable and limited to 69–2
       assert.deepEqual(Array.from(cells), ["-1_-10"]);
       const data = await (await request(prefix + "-" + cells[0] + ".json")).json();
       assert.ok(data.some(r => r[1] === 138));
+      // The cable along the Rio Negro bridge joins Manaus to Iranduba and Manacapuru.
+      assert.deepEqual(levels.get(622844409), [69]);
+      assert.equal([...levels.values()].filter((kv) => kv.join() === "138,69").length, 42);
+      assert.ok([...levels.values()].every((kv) => kv.length === 1 || kv.join() === "138,69"));
     }
   }
 });
