@@ -17,7 +17,7 @@ The adapters and exact request parameters live in [feeds.mjs](../src/feeds.mjs).
 | Both | Basemaps | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). User-visible credits must remain. Use an appropriately licensed tile service before scaling. |
 | US | Weather radar overlay | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/docs/nexrad_mosaic/) NEXRAD mosaics for the contiguous states, Alaska, Hawaii and Puerto Rico. Optional context that the browser requests from the provider. Echoes are not rain at an address and never trigger alerts. The [evaluation](WEATHER.md) lists terms, latency and limits. |
 | BR | Satellite cloud overlay | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) GOES-East clean infrared. Optional context that the browser requests from the provider. Cloud tops are not rain and never trigger alerts. The [evaluation](WEATHER.md) lists latency and limits. |
-| BR | Geological risk areas | [SGB risk sectors](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer). Optional context that the browser requests from the provider. Dated field surveys, not alerts. Many municipalities are missing. See [below](#geological-risk-areas-in-brazil). |
+| BR | Geological risk areas | [SGB risk sectors](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer). Optional context that the browser requests from the provider. Bundled copies fill São Paulo ([GeoSampa](https://geosampa.prefeitura.sp.gov.br)) and 53 municipalities (IBGE and Cemaden, 2018). Dated surveys, not alerts. Many municipalities are missing. See [below](#geological-risk-areas-in-brazil). |
 
 ## Geological risk areas in Brazil
 
@@ -33,13 +33,26 @@ Read from the [service](https://geoportal.sgb.gov.br/server/rest/services/gestao
 | Survey dates | 12 July 2010 to 28 September 2026 |
 | Extent | Half of the sectors are at most 179 m across, one in ten at most 39 m |
 
-**An empty map is not a safe place.** No sector was listed under São Paulo, Rio de Janeiro, Belo Horizonte, Recife, Salvador or Petrópolis on that date. The service does not say which municipalities were surveyed without a finding, so the app cannot tell those from the ones never surveyed. A sector can also have changed since its survey, for example after works or removals. The label and Sources say so.
+On that date the service listed no sector for several of the largest cities, including São Paulo, Rio de Janeiro and Salvador. Two bundled copies fill part of that gap:
 
-**Terms.** The service names CPRM, the former name of SGB, as its copyright holder and states no license. We found no license for this dataset. The repository therefore includes no copy of it: each browser reads it from SGB, and the overlay links to the source. Ask SGB before bundling or redistributing it.
+| File | Source | Content on 24 December 2026 |
+| --- | --- | --- |
+| `risk-sp.json` | São Paulo civil defense, on [GeoSampa](https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/srv/por/catalog.search#/metadata/60e961a1-d2dd-42fa-befd-d374fa302f5b) | 2,147 sectors: 1,354 of landslide or riverbank erosion, 793 of flooding. 212 very high, 748 high, 863 medium, 324 low. Inspected from June 2021 to November 2026 |
+| `risk-ibge.json` | [IBGE and Cemaden, 2018](https://biblioteca.ibge.gov.br/visualizacao/livros/liv101589.pdf) (BATER) | 1,647 areas in 53 municipalities, among them Salvador 226, Belo Horizonte 216, Rio de Janeiro 106, Petrópolis 97 and Recife 20 |
 
-**What is requested.** Nothing while the overlay is off or the map is below zoom 9. From there the page asks for the whole one-degree cells in view, so SGB receives the cells and not the exact view, without cookies or a referrer. The page keeps about 40 cells in memory until it is closed. On 24 December 2026 the fullest cell, around Porto Alegre, had 1,197 sectors and took 110 KB compressed. A first view of Blumenau at 1440×900 took 16 cells and 255 KB. The page leaves out the fields for street location, description and number of residents.
+- **São Paulo.** The city [names its grades](https://gestaourbana.prefeitura.sp.gov.br/wp-content/uploads/2023/02/56_IU_AREAS-DE-RISCO.pdf) R1 low, R2 medium, R3 high and R4 very high. The map uses those words. The city and SGB survey separately, so equal words do not prove equal criteria. 46 records are left out because they are closed, only monitored or carry no grade. GeoSampa sends no CORS header, so a browser cannot read it directly.
+- **IBGE and Cemaden.** These are census blocks or tracts drawn around mapped risk areas, so an outline can include homes outside the risk area. IBGE left the grade out because its sources used different criteria. The map draws them dashed and says "grade not stated". They appear only in municipalities without any SGB sector, and never in the city of São Paulo.
+- **Rio de Janeiro and Belo Horizonte** publish their own layers. We did not use them: Rio's shows susceptibility of the terrain rather than surveyed risk, and Belo Horizonte's has no grade or date.
 
-**Drawing.** SGB simplifies the outlines to 0.0001 degree, about 11 m. A sector smaller than 7 pixels is drawn as a dot that is larger than the area. Records with an unknown grade or unreadable geometry are skipped and the label says "incomplete". The label also separates "no sectors mapped here", "loading…" and "unavailable". A failed cell is requested again after 1, 2, 4 and 8 minutes and then every 15 minutes while it stays in view.
+Run `python3 scripts/risk_areas.py` to rebuild both files. It needs only the Python standard library. GeoSampa declares a monthly update, so the copy ages until someone runs it again.
+
+**An empty map is not a safe place.** The service does not say which municipalities were surveyed without a finding, so the app cannot tell those from the ones never surveyed. A sector can also have changed since its survey, for example after works or removals. The label and Sources say so.
+
+**Terms.** GeoSampa's metadata declares no restrictions on both São Paulo layers. IBGE's library [allows reuse](https://biblioteca.ibge.gov.br/biblioteca-servicos.html) of selected data with IBGE credited as the source. The SGB service names CPRM, the former name of SGB, as its copyright holder and states no license. We found no license for that dataset. The repository therefore includes no copy of it: each browser reads it from SGB, and the overlay links to the source. Ask SGB before bundling or redistributing it.
+
+**What is requested.** The bundled files come from this site, 82 KB and 112 KB compressed, and only when the view reaches the area they cover. From SGB, nothing while the overlay is off or the map is below zoom 9. From there the page asks for the whole one-degree cells in view, so SGB receives the cells and not the exact view, without cookies or a referrer. The page keeps about 40 cells in memory until it is closed. On 24 December 2026 the fullest cell, around Porto Alegre, had 1,197 sectors and took 110 KB compressed. A first view of Blumenau at 1440×900 took 16 cells and 255 KB. The page leaves out the fields for street location, description and number of residents.
+
+**Drawing.** All outlines are simplified to 0.0001 degree, about 11 m. A sector smaller than 7 pixels is drawn as a dot that is larger than the area. Records with an unknown grade or unreadable geometry are skipped and the label says "incomplete". The label also separates "no sectors mapped here", "loading…" and "unavailable". A failed cell is requested again after 1, 2, 4 and 8 minutes and then every 15 minutes while it stays in view.
 
 ## Postal lookups
 

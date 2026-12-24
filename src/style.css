@@ -561,8 +561,9 @@ footer .line button {
   margin: 0 4px 0 0;
   border-radius: 3px;
 }
-#risk i:not(:first-child) {
-  margin-left: 6px;
+#risk span {
+  display: inline-block;
+  margin-right: 6px;
 }
 #weather :is(small, a),
 #risk :is(small, a) {

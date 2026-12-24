@@ -4378,8 +4378,8 @@
         ) +
         ": " +
         t(
-          "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Não são alertas. Em 24/12/2026, São Paulo, Rio de Janeiro, Belo Horizonte, Recife e Salvador não constavam.",
-          "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. They are not alerts. On 24 December 2026, São Paulo, Rio de Janeiro, Belo Horizonte, Recife and Salvador were not included.",
+          "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Na cidade de São Paulo, setores da Defesa Civil municipal publicados no GeoSampa. Em 53 municípios sem setor do SGB, como Rio de Janeiro, Belo Horizonte, Recife e Salvador, o mapa do IBGE e do Cemaden de 2018, que marca quadras e não traz grau. Cópias de 24/12/2026. Não são alertas.",
+          "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. In the city of São Paulo, sectors from the municipal civil defense published on GeoSampa. In 53 municipalities without an SGB sector, such as Rio de Janeiro, Belo Horizonte, Recife and Salvador, the 2018 map by IBGE and Cemaden, which marks blocks and states no grade. Copies from 24 December 2026. They are not alerts.",
         ) +
         "</p>";
     if (us && gridMode && grid)

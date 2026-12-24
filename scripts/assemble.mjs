@@ -24,6 +24,8 @@ for (let file of [
   "municipal.json",
   "reaches.json",
   "channels.json",
+  "risk-sp.json",
+  "risk-ibge.json",
   "grid.json",
   "grid-us.json",
   ...fs.readdirSync("src").filter((f) => /^regional-(us|br)(-[-0-9_]+)?\.json$/.test(f)),

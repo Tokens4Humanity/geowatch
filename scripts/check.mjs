@@ -3841,7 +3841,51 @@ test("risk labels separate no sectors, still loading and an unavailable source i
     /^Deslizamento, Erosão · risco muito alto Nova Friburgo, RJ · levantado em mai\. de 2018$/,
   );
   assert.match(describe({ ...row, time: null }, en, String)[1], /no survey date$/);
-  assert.equal(Object.keys(processes).length, 15);
+  assert.equal(Object.keys(processes).length, 16);
+});
+test("bundled risk areas fill São Paulo and the municipalities without SGB sectors", async () => {
+  const { address, bundled, describe, processes, unpack } = await riskModule(),
+    en = (_, e) => e,
+    now = Date.parse("2026-12-24T12:00:00Z"),
+    [city, others] = await Promise.all(
+      ["sp", "ibge"].map(async (name) =>
+        (await request("risk-" + name + ".json")).json(),
+      ),
+    );
+  assert.deepEqual(plain(bundled([-23.6, -46.7, -23.5, -46.6])), [
+    "/risk-sp.json",
+    "/risk-ibge.json",
+  ]);
+  assert.deepEqual(plain(bundled([-23, -43.3, -22.8, -43.1])), [
+    "/risk-ibge.json",
+  ]);
+  assert.deepEqual(plain(bundled([40, -100, 41, -99])), []);
+  assert.equal(address("/risk-sp.json"), "/risk-sp.json");
+  const sectors = unpack(city, now).rows,
+    areas = unpack(others, now).rows,
+    names = new Set(areas.map((row) => row.city));
+  assert(sectors.length > 2000 && areas.length > 1500);
+  assert.equal(new Set([...sectors, ...areas].map((row) => row.id)).size, sectors.length + areas.length);
+  for (const name of ["Rio de Janeiro", "Belo Horizonte", "Recife", "Salvador", "Petrópolis"])
+    assert(names.has(name), name);
+  assert(!names.has("São Paulo") && !names.has("Joinville"));
+  for (const row of sectors) {
+    assert(["Baixo", "Médio", "Alto", "Muito alto"].includes(row.grade));
+    assert(row.time > Date.parse("2021-01-01") && row.kinds.length);
+    for (const kind of row.kinds) assert(processes[kind], kind);
+  }
+  for (const { rings } of [...sectors, ...areas])
+    for (const ring of rings) {
+      assert(ring.length > 3);
+      assert.deepEqual(plain(ring[0]), plain(ring.at(-1)));
+      assert(ring.every(([y, x]) => y > -34 && y < 6 && x > -74 && x < -33));
+    }
+  const row = areas.find((row) => row.city === "Recife");
+  assert.equal(row.time, null);
+  assert.deepEqual(plain(describe(row, en, String)), [
+    "Blocks with a mapped risk area · grade not stated",
+    "Recife, PE · 2018 map",
+  ]);
 });
 test("a failed risk request is unavailable, waits before a retry and never reads as no sectors", async () => {
   const timers = [],
@@ -3877,7 +3921,10 @@ test("a failed risk request is unavailable, waits before a retry and never reads
     },
     clearTimeout() {},
     setTimeout: (run, ms) => timers.push([run, ms]),
-    fetch: (url, options) => (calls.push([url, options]), answer()),
+    fetch: (url, options) =>
+      url.startsWith("/")
+        ? Promise.resolve({ ok: true, json: async () => ({ rows: [] }) })
+        : (calls.push([url, options]), answer()),
     document: {
       hidden: false,
       createElement: () => node,

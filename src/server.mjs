@@ -54,7 +54,7 @@ export default {
             "cache-control":
               path === "/"
                 ? "no-store"
-                : /\.webp$|^\/(municipal|reaches|channels|uscounties)\.json$/.test(
+                : /\.webp$|^\/(municipal|reaches|channels|uscounties|risk-sp|risk-ibge)\.json$/.test(
                       path,
                     )
                   ? "private, max-age=86400"
