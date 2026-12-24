@@ -14,6 +14,8 @@ Use Node.js 24 LTS. Run `npm start` for the standalone preview at http://127.0.0
 
 The [Cloudflare deployment and polling guide](docs/CLOUDFLARE.md) explains how to set up Workers Static Assets, D1, Queues, Cron Triggers, R2 retention and the custom domain. The production Worker keeps collecting data even when nobody has the map open. The standalone preview is request-driven.
 
+For Brazil, the basemap menu also offers **Geological risk areas**, an optional overlay of landslide and flood risk sectors surveyed by the Geological Survey of Brazil. They are dated surveys, not alerts, and many municipalities are missing.
+
 See [data sources and coverage](docs/SOURCES.md) for links, provider matching, terms and gaps. The public Worker supports opt-in email alerts. Coverage, polling delays and quotas limit delivery. Use official channels for emergencies. The standalone preview has no signup backend.
 
 ## License

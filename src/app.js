@@ -1824,6 +1824,38 @@
     }
     top();
   }
+  let riskAttempt = 0,
+    risk = null,
+    riskOn = false;
+  async function toggleRisk() {
+    riskOn = !riskOn;
+    $("#modes").hidden = true;
+    if (!riskOn) risk = risk?.remove();
+    try {
+      if (riskOn && !window.geowatchRisk)
+        await import("/risk.js" + (riskAttempt ? "?retry=" + riskAttempt : ""));
+      if (riskOn && !risk) risk = window.geowatchRisk(map, { t, esc, nice, num });
+    } catch {
+      riskOn = false;
+      riskAttempt++;
+      dialog(
+        t("Áreas de risco indisponíveis", "Risk areas unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar as áreas de risco.",
+            "The risk areas could not load.",
+          ) +
+          '</p><button class="primary" id="retryRisk">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retryRisk").onclick = () => {
+        $("#dialog").close();
+        toggleRisk();
+      };
+    }
+    top();
+  }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
   let bounds, states;
@@ -3607,7 +3639,18 @@
         (skyOn ? icon("check", 17) : "") +
         "</button>",
     );
+    if (!us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="risk" aria-pressed="' +
+          riskOn +
+          '">' +
+          t("Áreas de risco geológico", "Geological risk areas") +
+          (riskOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     sky?.render();
+    risk?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>
@@ -4328,7 +4371,17 @@
           "https://nasa-gibs.github.io/gibs-api-docs/",
           t("Nuvens (satélite)", "Clouds (satellite)"),
         ) +
-        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
+        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p><p>" +
+        ext(
+          "https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer",
+          t("Áreas de risco geológico", "Geological risk areas"),
+        ) +
+        ": " +
+        t(
+          "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Não são alertas. Em 24/12/2026, São Paulo, Rio de Janeiro, Belo Horizonte, Recife e Salvador não constavam.",
+          "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. They are not alerts. On 24 December 2026, São Paulo, Rio de Janeiro, Belo Horizonte, Recife and Salvador were not included.",
+        ) +
+        "</p>";
     if (us && gridMode && grid)
       return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
         "Traçados de 69 kV ou mais, com situação em serviço ou desconhecida no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
@@ -5251,6 +5304,7 @@
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
     if (m === "weather") return toggleSky();
+    if (m === "risk") return toggleRisk();
     if (m === "labels") labels = !labels;
     else {
       mode = m;

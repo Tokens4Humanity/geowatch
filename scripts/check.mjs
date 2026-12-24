@@ -3693,3 +3693,300 @@ test("regional overlays are country-specific, deduplicable and limited to 69–2
     }
   }
 });
+const riskModule = async (extra = {}) => {
+  const env = {
+    window: {},
+    URLSearchParams,
+    Intl,
+    Date,
+    ...extra,
+  };
+  vm.runInNewContext(await fs.readFile("src/risk.js", "utf8"), env);
+  return env.window.geowatchRisk;
+};
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const sector = (properties = {}, geometry) => ({
+  type: "Feature",
+  geometry: geometry || {
+    type: "Polygon",
+    coordinates: [
+      [
+        [-42.53, -22.28],
+        [-42.52, -22.28],
+        [-42.52, -22.27],
+        [-42.53, -22.28],
+      ],
+    ],
+  },
+  properties: {
+    objectid: 1,
+    uf: "RJ",
+    municipio: "NOVA FRIBURGO (RJ)",
+    data_setor: "2018-05-10",
+    tipolo_g1: "Deslizamento",
+    tipolo_g2: " ",
+    tipolo_g3: null,
+    grau_risco: "Muito alto",
+    ...properties,
+  },
+});
+test("risk sectors are requested by whole one-degree cells in Brazil and leave out addresses and people", async () => {
+  const { address, cells, wait: pause } = await riskModule();
+  assert.deepEqual(plain(cells([-23.4, -43.2, -22.6, -42.1])), [
+    "-24_-44",
+    "-24_-43",
+    "-23_-44",
+    "-23_-43",
+  ]);
+  assert.deepEqual(plain(cells([40, -100, 41, -99])), []);
+  const url = new URL(address("-23_-43"));
+  assert.equal(url.hostname, "geoportal.sgb.gov.br");
+  assert.equal(url.searchParams.get("geometry"), "-43,-23,-42,-22");
+  const requested = url.searchParams.get("outFields").split(",");
+  for (const field of [
+    "local",
+    "descricao",
+    "obs_ocup",
+    "num_pess",
+    "num_domi",
+    "num_edif",
+  ])
+    assert(!requested.includes(field), field);
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map((n) => pause(n) / 60000), [
+    1, 2, 4, 8, 15, 15,
+  ]);
+});
+test("risk sectors keep their own date and mark unreadable or cut answers as incomplete", async () => {
+  const { parse } = await riskModule(),
+    now = Date.parse("2026-12-24T12:00:00Z"),
+    good = parse({ features: [sector()] }, now);
+  assert.equal(good.partial, false);
+  assert.deepEqual(plain(good.rows[0]), {
+    id: 1,
+    rings: [
+      [
+        [-22.28, -42.53],
+        [-22.28, -42.52],
+        [-22.27, -42.52],
+        [-22.28, -42.53],
+      ],
+    ],
+    grade: "Muito alto",
+    kinds: ["Deslizamento"],
+    city: "NOVA FRIBURGO",
+    uf: "RJ",
+    time: Date.parse("2018-05-10T12:00:00Z"),
+  });
+  for (const data_setor of [null, "", "2018", "2018-13-40", "2031-01-01"])
+    assert.equal(
+      parse({ features: [sector({ data_setor })] }, now).rows[0].time,
+      null,
+    );
+  for (const bad of [
+    sector({ grau_risco: "Desconhecido" }),
+    sector({ objectid: null }),
+    { ...sector(), geometry: null },
+    sector({}, { type: "Polygon", coordinates: [[[0, 0], [1, 1]]] }),
+    sector({}, {
+      type: "Polygon",
+      coordinates: [[[0, 0], [1, null], [1, 1], [0, 0]]],
+    }),
+  ]) {
+    const read = parse({ features: [sector(), bad] }, now);
+    assert.equal(read.rows.length, 1);
+    assert.equal(read.partial, true);
+  }
+  assert.equal(
+    parse({ features: [sector()], exceededTransferLimit: true }, now).partial,
+    true,
+  );
+  assert.deepEqual(plain(parse({ features: [] }, now)), {
+    rows: [],
+    partial: false,
+  });
+  for (const body of [null, {}, { error: { code: 500 } }])
+    assert.throws(() => parse(body, now));
+});
+test("risk labels separate no sectors, still loading and an unavailable source in both languages", async () => {
+  const { describe, label, parse, processes } = await riskModule(),
+    en = (_, e) => e,
+    pt = (p) => p,
+    state = { near: true, total: 0 };
+  assert.equal(label({ near: false }, en, String), "zoom in to see sectors");
+  assert.equal(label(state, en, String), "no sectors mapped here");
+  assert.equal(label({ ...state, pending: true }, en, String), "loading…");
+  assert.equal(label({ ...state, failed: true }, en, String), "unavailable");
+  assert.equal(label({ ...state, failed: true }, pt, String), "indisponível");
+  assert.equal(
+    label({ ...state, total: 12, failed: true }, en, String),
+    "12 sectors in view · incomplete",
+  );
+  assert.equal(
+    label({ ...state, total: 1 }, pt, String),
+    "1 setor nesta vista",
+  );
+  assert.equal(
+    label({ ...state, partial: true }, en, String),
+    "no sectors mapped here · incomplete",
+  );
+  const row = parse({
+    features: [sector({ tipolo_g2: "Erosão", tipolo_g3: "Deslizamento" })],
+  }).rows[0];
+  assert.deepEqual(plain(describe(row, en, () => "Nova Friburgo")), [
+    "Landslide, Erosion · Very high risk",
+    "Nova Friburgo, RJ · surveyed May 2018",
+  ]);
+  assert.match(
+    describe(row, pt, () => "Nova Friburgo").join(" "),
+    /^Deslizamento, Erosão · risco muito alto Nova Friburgo, RJ · levantado em mai\. de 2018$/,
+  );
+  assert.match(describe({ ...row, time: null }, en, String)[1], /no survey date$/);
+  assert.equal(Object.keys(processes).length, 15);
+});
+test("a failed risk request is unavailable, waits before a retry and never reads as no sectors", async () => {
+  const timers = [],
+    calls = [],
+    handlers = {},
+    lines = Array.from({ length: 6 }, () => ({ textContent: "", innerHTML: "" })),
+    node = { style: {}, children: lines, isConnected: true, remove() {} },
+    group = { addTo: () => group, clearLayers() {}, remove() {} },
+    shape = {
+      bindTooltip: () => shape,
+      on: (_, run) => {
+        tap = run;
+        return shape;
+      },
+      addTo: () => shape,
+      bringToBack: () => shape,
+    };
+  let clock = 1.8e12,
+    zoom = 12,
+    tap,
+    answer = async () => ({ ok: false, status: 503 });
+  class Clock extends Date {
+    static now() {
+      return clock;
+    }
+  }
+  const start = await riskModule({
+    Date: Clock,
+    AbortController,
+    AbortSignal,
+    ResizeObserver: class {
+      disconnect() {}
+    },
+    clearTimeout() {},
+    setTimeout: (run, ms) => timers.push([run, ms]),
+    fetch: (url, options) => (calls.push([url, options]), answer()),
+    document: {
+      hidden: false,
+      createElement: () => node,
+      querySelector: (id) => (id === "#mapTools" ? { before() {} } : null),
+      addEventListener() {},
+      removeEventListener() {},
+    },
+    L: {
+      layerGroup: () => group,
+      polygon: () => shape,
+      circleMarker: () => shape,
+      latLngBounds: () => ({
+        getNorthWest: () => 0,
+        getSouthEast: () => 1,
+        getCenter: () => 0,
+      }),
+    },
+  });
+  const overlay = start(
+    {
+      on: (name, run) => (handlers[name] = run),
+      off() {},
+      getZoom: () => zoom,
+      latLngToContainerPoint: (n) => ({ x: n * 20, y: n * 20 }),
+      getBounds: () => ({
+        getSouth: () => -22.4,
+        getNorth: () => -22.2,
+        getWest: () => -42.6,
+        getEast: () => -42.4,
+        intersects: () => true,
+      }),
+    },
+    { t: (_, e) => e, esc: String, nice: String, num: String },
+  );
+  const settle = () => new Promise((done) => setImmediate(done));
+  assert.equal(lines[1].textContent, "loading…");
+  await settle();
+  assert.equal(lines[1].textContent, "unavailable");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1].credentials, "omit");
+  assert.equal(calls[0][1].referrerPolicy, "no-referrer");
+  handlers.moveend();
+  assert.equal(calls.length, 1);
+  assert.equal(timers.at(-1)[1], 60000);
+  answer = async () => ({ ok: true, json: async () => ({ features: [sector()] }) });
+  clock += 60000;
+  timers.at(-1)[0]();
+  await settle();
+  assert.equal(calls.length, 2);
+  assert.equal(lines[1].textContent, "1 sector in view");
+  assert.equal(lines[2].textContent, "");
+  tap();
+  assert.equal(
+    lines[2].textContent,
+    "Landslide · Very high risk · NOVA FRIBURGO, RJ · surveyed May 2018",
+  );
+  handlers.moveend();
+  assert.equal(calls.length, 2);
+  zoom = 8;
+  handlers.moveend();
+  assert.equal(lines[1].textContent, "zoom in to see sectors");
+  assert.equal(lines[2].textContent, "");
+  assert.equal(calls.length, 2);
+  overlay.remove();
+  assert.equal(calls[1][1].signal.aborted, true);
+});
+test("risk areas load on request, in Brazil only, and never feed alerts", async () => {
+  const app = await fs.readFile("src/app.js", "utf8"),
+    html = await fs.readFile("src/index.html", "utf8");
+  assert(!html.includes("risk.js"));
+  assert.equal(app.match(/\/risk\.js/g).length, 1);
+  assert.match(app, /if \(!us\)\s+\$\("#modes"\)\.insertAdjacentHTML\(\s+"beforeend",\s+'<button data-mode="risk"/);
+  assert.match(app, /if \(m === "risk"\) return toggleRisk\(\);/);
+  assert.equal(
+    (await request("risk.js")).headers.get("content-type"),
+    "application/javascript; charset=UTF-8",
+  );
+  for (const file of ["src/feeds.mjs", "cloudflare/notify.mjs", "cloudflare/poll.mjs"])
+    assert(!(await fs.readFile(file, "utf8")).includes("gestaoterritorial"));
+  const page = {},
+    shown = [],
+    started = [],
+    host = {
+      window: {},
+      map: {},
+      esc: {},
+      nice: {},
+      num: {},
+      t: (_, e) => e,
+      $: (id) => (page[id] ||= { close: () => (page.closed = true) }),
+      dialog: (...parts) => shown.push(parts),
+      top() {},
+    };
+  const toggle = vm.runInNewContext(
+    app.slice(
+      app.indexOf("let riskAttempt"),
+      app.indexOf("const overlay = L.layerGroup()"),
+    ) + "; toggleRisk",
+    host,
+  );
+  await toggle();
+  assert.equal(shown[0][0], "Risk areas unavailable");
+  host.window.geowatchRisk = (...given) => {
+    started.push(given);
+    return { remove: () => void (page.removed = true) };
+  };
+  page["#retryRisk"].onclick();
+  assert.equal(page.closed, true);
+  assert.equal(started.length, 1);
+  await toggle();
+  assert.equal(page.removed, true);
+});

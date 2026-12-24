@@ -17,6 +17,29 @@ The adapters and exact request parameters live in [feeds.mjs](../src/feeds.mjs).
 | Both | Basemaps | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). User-visible credits must remain. Use an appropriately licensed tile service before scaling. |
 | US | Weather radar overlay | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/docs/nexrad_mosaic/) NEXRAD mosaics for the contiguous states, Alaska, Hawaii and Puerto Rico. Optional context that the browser requests from the provider. Echoes are not rain at an address and never trigger alerts. The [evaluation](WEATHER.md) lists terms, latency and limits. |
 | BR | Satellite cloud overlay | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) GOES-East clean infrared. Optional context that the browser requests from the provider. Cloud tops are not rain and never trigger alerts. The [evaluation](WEATHER.md) lists latency and limits. |
+| BR | Geological risk areas | [SGB risk sectors](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer). Optional context that the browser requests from the provider. Dated field surveys, not alerts. Many municipalities are missing. See [below](#geological-risk-areas-in-brazil). |
+
+## Geological risk areas in Brazil
+
+The basemap menu for Brazil has an optional overlay of the risk sectors mapped by the Geological Survey of Brazil (SGB). A sector is an inhabited area where surveyors found a risk of landslide, flooding, erosion or a similar process, graded medium, high or very high. The overlay is off by default and never feeds alerts, emails or the marker layers. The code is [risk.js](../src/risk.js).
+
+Read from the [service](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer) on 24 December 2026:
+
+| Point | Finding |
+| --- | --- |
+| Size | 18,936 sectors in 1,602 distinct municipality names |
+| Grade | 5,606 very high, 12,857 high, 473 medium |
+| Main process | 9,363 landslide, 6,234 flooding, 1,127 erosion, 2,212 other |
+| Survey dates | 12 July 2010 to 28 September 2026 |
+| Extent | Half of the sectors are at most 179 m across, one in ten at most 39 m |
+
+**An empty map is not a safe place.** No sector was listed under São Paulo, Rio de Janeiro, Belo Horizonte, Recife, Salvador or Petrópolis on that date. The service does not say which municipalities were surveyed without a finding, so the app cannot tell those from the ones never surveyed. A sector can also have changed since its survey, for example after works or removals. The label and Sources say so.
+
+**Terms.** The service names CPRM, the former name of SGB, as its copyright holder and states no license. We found no license for this dataset. The repository therefore includes no copy of it: each browser reads it from SGB, and the overlay links to the source. Ask SGB before bundling or redistributing it.
+
+**What is requested.** Nothing while the overlay is off or the map is below zoom 9. From there the page asks for the whole one-degree cells in view, so SGB receives the cells and not the exact view, without cookies or a referrer. The page keeps about 40 cells in memory until it is closed. On 24 December 2026 the fullest cell, around Porto Alegre, had 1,197 sectors and took 110 KB compressed. A first view of Blumenau at 1440×900 took 16 cells and 255 KB. The page leaves out the fields for street location, description and number of residents.
+
+**Drawing.** SGB simplifies the outlines to 0.0001 degree, about 11 m. A sector smaller than 7 pixels is drawn as a dot that is larger than the area. Records with an unknown grade or unreadable geometry are skipped and the label says "incomplete". The label also separates "no sectors mapped here", "loading…" and "unavailable". A failed cell is requested again after 1, 2, 4 and 8 minutes and then every 15 minutes while it stays in view.
 
 ## Postal lookups
 

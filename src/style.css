@@ -524,7 +524,8 @@ footer .line button {
   font-weight: 430;
   letter-spacing: 0;
 }
-#weather {
+#weather,
+#risk {
   position: absolute;
   top: 22px;
   left: 22px;
@@ -536,16 +537,35 @@ footer .line button {
   font-size: 11px;
   line-height: 15px;
 }
-#weather strong {
+#weather strong,
+#risk strong {
   display: block;
   font-size: 13px;
   font-weight: 600;
   line-height: 17px;
 }
-#weather [role] {
+#weather [role],
+#risk [role] {
   color: #ffc861;
 }
-#weather :is(small, a) {
+#risk small {
+  display: block;
+}
+#risk [role] + small {
+  font-weight: 600;
+}
+#risk i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 0;
+  border-radius: 3px;
+}
+#risk i:not(:first-child) {
+  margin-left: 6px;
+}
+#weather :is(small, a),
+#risk :is(small, a) {
   color: inherit;
   font: inherit;
 }
@@ -561,12 +581,13 @@ body:not(.us) #map.plain .leaflet-weather-pane {
   height: var(--tile) !important;
 }
 @media (max-width: 740px) {
-  #weather {
+  #weather,
+  #risk {
     top: 12px;
     left: 12px;
     width: min(204px, calc(100% - 156px));
   }
-  #stage:has(#modes:not([hidden])) #weather {
+  #stage:has(#modes:not([hidden])) :is(#weather, #risk) {
     visibility: hidden;
   }
 }
