@@ -182,10 +182,10 @@
     else location.replace("?country=" + next);
   };
   const types = us
-      ? ["fire", "river", "tornado", "alert", "power"]
+      ? ["fire", "river", "tornado", "alert", "power", "quake"]
       : ["fire", "river", "power", "alert"],
     feeds = us
-      ? ["fire", "river", "power", "alert"]
+      ? ["fire", "river", "power", "alert", "quake"]
       : ["fire", "river", "sp", "ce", "rj", "copel", "cpfl", "alert"],
     power = us ? ["power"] : feeds.slice(2, 7);
   const title = (k) =>
@@ -195,6 +195,7 @@
       power: t("Falta de energia", "Power outages"),
       tornado: t("Tornados", "Tornadoes"),
       alert: t("Alertas públicos", "Public alerts"),
+      quake: t("Terremotos", "Earthquakes"),
       city: t("Município", "Municipality"),
     })[k];
   function riverCoverage(rows) {
@@ -216,6 +217,7 @@
             tornado: t("Vigilância e alertas", "Watches & warnings"),
             power: t("Por condado · parcial", "County reports · partial"),
             alert: "National Weather Service",
+            quake: t("M 2,5+ · 7 dias · USGS", "M 2.5+ · 7 days · USGS"),
           }[k]
         : {
             fire: t("Focos de calor · 24 h", "Hotspots · 24h"),
@@ -1943,7 +1945,9 @@
             ? status(a)
             : a.paths
               ? eventName(a.event)
-              : title("city");
+              : a.k === "quake"
+                ? magnitude(a) + " · " + stamp(a.t)
+                : title("city");
   function normalize() {
     let out = [];
     for (const key of feeds) {
@@ -1954,6 +1958,11 @@
         if (k === "alert" && (!r.paths?.length || r.end <= Date.now()))
           continue;
         let a = { ...r, k, key, at: d.at, uid: key + (r.q || r.id) };
+        if (k === "quake") {
+          a.score = r.mag - (Date.now() - r.t) / 604800000 + (r.sig ? 10 : 0);
+          out.push(a);
+          continue;
+        }
         if (us) {
           if (r.tornado) a.k = "tornado";
           a.score = r.tornado
@@ -2074,6 +2083,7 @@
     let marks = items.filter(
       (x) =>
         x.k !== "power" &&
+        x.k !== "quake" &&
         !x.paths &&
         shown(x) &&
         !late(x.key) &&
@@ -2759,6 +2769,7 @@
                 (a.lat !== selected.lat || a.lng !== selected.lng)),
           ),
         ];
+      visible = visible.filter((a) => a.k !== "quake");
       const layout = reserveIcons(
         visible,
         selected,
@@ -2942,6 +2953,7 @@
       for (const a of rest)
         if (z < 6 || a.k !== "fire") dot(a, point(a.lat, a.lng));
     }
+    paintQuakes(size);
     if (labels && mode === "sat") {
       let placed = [];
       const label = (txt, lat, lng, country = false) => {
@@ -3170,6 +3182,152 @@
       "</p>"
     );
   }
+  const magnitude = (a) => "M " + a.mag.toFixed(1).replace(".", t(",", "."));
+  const quakeRadius = (a) =>
+    (mobile() ? 19.5 : 24) *
+    Math.max(0.36, Math.min(1, 0.36 + (a.mag - 2.5) * 0.16));
+  const placeOf = ({ k, lat, lng }) => [
+    lat,
+    k === "quake"
+      ? lng + 360 * Math.round((map.getCenter().lng - lng) / 360)
+      : lng,
+  ];
+  const quakePoint = (a) => map.latLngToContainerPoint(placeOf(a));
+  let quakeMarks = [],
+    quakeLayer,
+    quakeView,
+    quakeMove;
+  function paintQuakes(size) {
+    $("#map").style.cursor = "";
+    quakeMarks = items
+      .filter((a) => {
+        if (plantMode || gridMode || a.k !== "quake" || !shown(a)) return false;
+        const { x, y } = quakePoint(a);
+        return x > -30 && y > -30 && x < size.x + 30 && y < size.y + 30;
+      })
+      .sort((a, b) => (a === selected) - (b === selected) || a.mag - b.mag);
+    if (!quakeLayer) {
+      if (!quakeMarks.length) return;
+      map.createPane("quakes");
+      quakeLayer = L.DomUtil.create(
+        "canvas",
+        "leaflet-zoom-animated",
+        map.getPane("quakes"),
+      );
+    }
+    quakeLayer.hidden = !quakeMarks.length;
+    quakeView = { center: map.getCenter(), zoom: map.getZoom(), size };
+    const scale = window.devicePixelRatio || 1,
+      ctx = quakeLayer.getContext("2d"),
+      circle = ({ x, y }, radius, color, width) => {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, 2 * Math.PI);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = ctx.fillStyle = color;
+        if (width) ctx.stroke();
+        else ctx.fill();
+      };
+    quakeLayer.width = size.x * scale;
+    quakeLayer.height = size.y * scale;
+    quakeLayer.style.width = size.x + "px";
+    quakeLayer.style.height = size.y + "px";
+    L.DomUtil.setPosition(quakeLayer, map.containerPointToLayerPoint([0, 0]));
+    ctx.scale(scale, scale);
+    for (const a of quakeMarks) {
+      const p = quakePoint(a),
+        r = quakeRadius(a),
+        line = a.sig ? 3.6 : 1.8,
+        edge = r - line / 2 - 0.8;
+      circle(p, r, "#b85c2640");
+      circle(p, edge, "#fff", line + 1.6);
+      circle(p, edge, "#a3491a", line);
+      circle(p, Math.max(2, r * 0.22), "#a3491a");
+      if (a !== selected) continue;
+      circle(p, mobile() ? 24 : 30, "#15202b", 4.4);
+      circle(p, mobile() ? 24 : 30, "#fff", 2.2);
+    }
+  }
+  const quakeAt = (p) =>
+    quakeMarks
+      .filter(
+        (a) => quakePoint(a).distanceTo(p) <= Math.max(quakeRadius(a), 10),
+      )
+      .sort((a, b) => b.mag - a.mag)[0];
+  map.on("click", (e) => pick(quakeAt(e.containerPoint), map.getZoom() < 8));
+  $("#map").onmousemove = (e) => {
+    cancelAnimationFrame(quakeMove);
+    quakeMove = requestAnimationFrame(() => {
+      const over =
+        !e.buttons &&
+        !e.target.closest(".leaflet-marker-icon") &&
+        quakeAt(map.mouseEventToContainerPoint(e));
+      $("#map").style.cursor = over ? "pointer" : "";
+    });
+  };
+  $("#map").onmouseleave = () => {
+    cancelAnimationFrame(quakeMove);
+    $("#map").style.cursor = "";
+  };
+  map.on("zoom", () => {
+    if (!quakeLayer) return;
+    const scale = map.getZoomScale(map.getZoom(), quakeView.zoom);
+    L.DomUtil.setTransform(
+      quakeLayer,
+      map
+        .latLngToLayerPoint(quakeView.center)
+        .subtract(quakeView.size.multiplyBy(scale / 2)),
+      scale,
+    );
+  });
+  function quakeInfo(a) {
+    return (
+      [
+        [
+          "Magnitude",
+          esc(magnitude(a).slice(2) + (a.magType ? " " + a.magType : "")),
+        ],
+        [
+          t("Profundidade", "Depth"),
+          a.depth != null && num(Math.round(a.depth * 10) / 10 || 0) + " km",
+        ],
+        [t("Horário", "Time"), stamp(a.t)],
+        [
+          t("Situação", "Status"),
+          a.status === "reviewed"
+            ? t("Revisado", "Reviewed")
+            : t("Automático, sem revisão", "Automatic, not reviewed"),
+        ],
+        [
+          t(
+            "Significância USGS (acima de 600)",
+            "USGS significance (above 600)",
+          ),
+          a.sig && num(a.sig),
+        ],
+      ]
+        .filter(([, value]) => value)
+        .map(
+          ([name, value]) =>
+            '<p class="line">' + name + "<b>" + value + "</b></p>",
+        )
+        .join("") +
+      (a.tsunami
+        ? "<p>" +
+          t(
+            "O USGS marcou seu campo de tsunami neste evento. O campo não confirma que um tsunami ocorreu ou vai ocorrer. Não conte com o Geowatch para avisos de tsunami. Consulte ",
+            "USGS set its tsunami field for this event. The field does not indicate that a tsunami occurred or will occur. Do not rely on Geowatch for tsunami warnings. Check ",
+          ) +
+          ext("https://www.tsunami.gov/", "tsunami.gov") +
+          ".</p>"
+        : "") +
+      "<p>" +
+      t(
+        "Epicentro informado pelo USGS. Magnitude, local e profundidade podem ser revisados. O símbolo cresce com a magnitude e não delimita a área onde o tremor foi sentido.",
+        "Epicenter reported by USGS. Magnitude, location and depth can be revised. The symbol grows with magnitude. It does not outline where shaking was felt.",
+      ) +
+      "</p>"
+    );
+  }
 
   const usaLink = (a) =>
     a.k === "power"
@@ -3180,7 +3338,10 @@
         ? "https://water.noaa.gov/gauges/" + encodeURIComponent(a.id)
         : a.k === "fire"
           ? "https://data-nifc.opendata.arcgis.com/"
-          : "https://api.weather.gov/alerts/" + encodeURIComponent(a.id);
+          : a.k === "quake"
+            ? "https://earthquake.usgs.gov/earthquakes/eventpage/" +
+              encodeURIComponent(a.id)
+            : "https://api.weather.gov/alerts/" + encodeURIComponent(a.id);
   // Fetch only the selected U.S. gauge. A forecast is never a stage observation.
   function stageSeries(product, now) {
     if (product?.primaryUnits !== "ft" || !/^(stage|pool|tide height|water level|elevation|lake level|reservoir elevation)$/i.test(product.primaryName) ||
@@ -3447,6 +3608,17 @@
           "Red areas show tornado warnings and emergencies with NWS boundaries. County-only notices use icons. Official text is in English.",
         ) +
         "</p>" +
+        line(
+          "USGS · " + title("quake"),
+          "quake",
+          "https://earthquake.usgs.gov/earthquakes/map/",
+        ) +
+        "<p>" +
+        t(
+          "Terremotos de magnitude 2,5 ou mais nos últimos 7 dias, a até cerca de 300 km do contorno generalizado dos 50 estados e do DC, conforme a lista do USGS. Porto Rico e outros territórios não são cobertos. Cada terremoto é um anel cujo tamanho cresce com a magnitude, com os maiores por cima, desenhado sob os ícones das outras camadas. Onde há sobreposição, o clique abre o ícone. Um terremoto sob um ícone pode ser aberto pela lista de registros. Eventos que o USGS classifica como significativos (significância acima de 600) têm contorno mais forte. Terremotos abaixo de magnitude 2,5 não são listados, e registros automáticos podem ser revisados ou removidos. Não conte com este mapa para avisos de tsunami.",
+          "Earthquakes of magnitude 2.5 or greater in the past 7 days within about 300 km of the generalized outline of the 50 states and DC, as listed by USGS. Puerto Rico and other territories are not covered. Each earthquake is a ring whose size grows with magnitude, larger ones on top, drawn beneath the icons of the other layers. Where they overlap, a click opens the icon. An earthquake under an icon can be opened from the records list. Events USGS rates significant (significance above 600) have a heavier outline. Earthquakes below magnitude 2.5 are not listed, and automatic entries can be revised or removed. Do not rely on this map for tsunami warnings.",
+        ) +
+        "</p>" +
         line(title("power"), "power", pomUrl) +
         "<p>" +
         powerCredit() +
@@ -3695,7 +3867,7 @@
     let on = enabled.size;
     const featured = (
       us
-        ? ["tornado", "river", "fire", "power", "alert"]
+        ? ["tornado", "river", "fire", "power", "alert", "quake"]
         : ["river", "fire", "power", "alert"]
     )
       .map((k) => items.find((a) => a.k === k && shown(a)))
@@ -3729,6 +3901,10 @@
             !items.some((a) => a.k === "tornado")
           )
             state = t("Sem avisos mapeados", "No mapped alerts");
+          if (k === "quake" && data.quake?.rows && !condition(k))
+            state =
+              num(data.quake.rows.length) +
+              t(" em 7 dias · M 2,5+", " in 7 days · M 2.5+");
           return (
             '<button class="layer" role="switch" aria-checked="' +
             enabled.has(k) +
@@ -3798,7 +3974,7 @@
     if (mobile()) map.invalidateSize({ pan: false });
     if (zoom)
       map.setView(
-        [a.lat, a.lng],
+        placeOf(a),
         {
           river: 12,
           power: mobile() ? 9.1 : 10,
@@ -3809,7 +3985,7 @@
         }[a.k] || 8,
         { animate: false },
       );
-    else if (mobile()) map.panTo([a.lat, a.lng], { animate: false });
+    else if (mobile()) map.panTo(placeOf(a), { animate: false });
     draw();
     main();
     if (us && a.k === "river") loadStage(a);
@@ -3984,6 +4160,7 @@
               "</p>"
             : "");
       if (a.paths) body += noticeInfo(a);
+      if (a.k === "quake") body += quakeInfo(a);
       body +=
         '<div class="meta">' +
         (late(a.key)
@@ -4013,6 +4190,7 @@
         (x) =>
           x.k !== "power" &&
           x.uid !== a.uid &&
+          (x.k !== "quake" || a.k === "quake") &&
           shown(x) &&
           !(a.paths && inAlert(a, x.lat, x.lng)),
       )
@@ -4316,6 +4494,10 @@
                 "Gauges at action stage or above",
               ),
               alert: t("Alertas vigentes", "Active alerts"),
+              quake: t(
+                "Terremotos no dia anterior",
+                "Earthquakes in the previous day",
+              ),
             }[k],
       );
     }
@@ -5712,8 +5894,7 @@
     map.invalidateSize({ pan: false });
     if (plant) map.panTo([plant[6], plant[7]], { animate: false });
     else if (!selected && map.getZoom() < 6) fit(region);
-    else if (selected)
-      map.panTo([selected.lat, selected.lng], { animate: false });
+    else if (selected) map.panTo(placeOf(selected), { animate: false });
     draw();
   }).observe($("#stage"));
   top();

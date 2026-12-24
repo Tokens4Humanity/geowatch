@@ -79,11 +79,11 @@ for (const path of Object.keys(assets)) {
   const name = path === "/" ? "index.html" : path.slice(1);
   fs.copyFileSync(
     "src/" + name,
-    output + "/" + (name === "app.js" ? "geowatch-v26.js" : name),
+    output + "/" + (name === "app.js" ? "geowatch-v27.js" : name),
   );
 }
 // Keep the last HTML release usable while caches roll over.
-for (const version of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25])
+for (const version of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26])
   fs.copyFileSync("src/app.js", output + "/geowatch-v" + version + ".js");
 const stations = JSON.parse(read("backup.json")).river.rows.map((r) => r.q);
 fs.writeFileSync(
@@ -91,6 +91,8 @@ fs.writeFileSync(
   read("feeds.mjs") +
     "\nconst assets=" +
     JSON.stringify({ "/uscountyindex.json": assets["/uscountyindex.json"] }) +
+    "\nassets['/usoutline.json']=" +
+    JSON.stringify(assets["/usoutline.json"]) +
     "\nconst stations=new Set(" +
     JSON.stringify(stations) +
     ")\nexport const validGauge=q=>stations.has(q)\nexport const cityIndex=" +

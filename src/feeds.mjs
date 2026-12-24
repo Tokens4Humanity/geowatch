@@ -789,6 +789,122 @@ function pomTimestamp(page, at) {
     throw Error("Stale county report");
   return t;
 }
+usOrigins.usquake =
+  "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson";
+function nearOutline(outline, km) {
+  const turn = (d) => ((d + 540) % 360) - 180;
+  const rings = outline.features[0].geometry.coordinates.map(([ring]) => {
+    const xs = ring.map((c) => c[0]),
+      ys = ring.map((c) => c[1]),
+      west = Math.min(...xs),
+      east = Math.max(...xs);
+    return {
+      ring,
+      south: Math.min(...ys),
+      north: Math.max(...ys),
+      mid: (west + east) / 2,
+      half: (east - west) / 2,
+    };
+  });
+  return (lat, lng) => {
+    const scale = Math.cos((lat * Math.PI) / 180) * 111.32,
+      dy = km / 110.57,
+      dx = km / Math.max(scale, 1);
+    for (const { ring, south, north, mid, half } of rings) {
+      if (
+        lat < south - dy ||
+        lat > north + dy ||
+        Math.abs(turn(lng - mid)) > half + dx
+      )
+        continue;
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [x, y] = ring[i],
+          [u, v] = ring[j];
+        if (y > lat !== v > lat && lng < ((u - x) * (lat - y)) / (v - y) + x)
+          inside = !inside;
+        const ax = turn(x - lng) * scale,
+          ay = (y - lat) * 110.57,
+          vx = turn(u - x) * scale,
+          vy = (v - y) * 110.57,
+          len = vx * vx + vy * vy,
+          f = len ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / len)) : 0;
+        if (Math.hypot(ax + f * vx, ay + f * vy) <= km) return true;
+      }
+      if (inside) return true;
+    }
+    return false;
+  };
+}
+function usQuakes(str, at, near) {
+  const d = JSON.parse(str),
+    made = d.metadata?.generated,
+    rows = [],
+    seen = new Set();
+  let dropped = 0;
+  if (
+    !Array.isArray(d.features) ||
+    !Number.isFinite(made) ||
+    made > at + 120000 ||
+    at - made > 900000
+  )
+    throw Error("No current earthquake list");
+  for (const f of d.features) {
+    const p = f?.properties,
+      place = f?.geometry?.coordinates,
+      [lng, lat, depth] = Array.isArray(place) ? place : [];
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lng) > 180 ||
+      !near(lat, lng) ||
+      (typeof p?.type === "string" && p.type !== "earthquake") ||
+      p?.status === "deleted" ||
+      (Number.isFinite(p?.time) && p.time <= at - 7 * 86400000) ||
+      seen.has(f.id)
+    )
+      continue;
+    if (
+      p?.type !== "earthquake" ||
+      !["automatic", "reviewed"].includes(p.status) ||
+      !Number.isFinite(p.mag) ||
+      p.mag < 2.45 ||
+      p.mag > 10 ||
+      !Number.isFinite(p.time) ||
+      p.time > at ||
+      typeof f.id !== "string" ||
+      !/^[a-z0-9_]{4,40}$/i.test(f.id)
+    ) {
+      dropped++;
+      continue;
+    }
+    seen.add(f.id);
+    const row = {
+      id: f.id,
+      name:
+        typeof p.place === "string" && p.place
+          ? p.place.slice(0, 120)
+          : lat.toFixed(2) + ", " + lng.toFixed(2),
+      mag: p.mag,
+      magType: typeof p.magType === "string" ? p.magType.slice(0, 12) : "",
+      depth: Number.isFinite(depth) && Math.abs(depth) <= 1000 ? depth : null,
+      t: p.time,
+      status: p.status,
+      lat,
+      lng,
+    };
+    if (Number.isInteger(p.sig) && p.sig > 600 && p.sig <= 3000)
+      row.sig = p.sig;
+    if (p.tsunami === 1) row.tsunami = 1;
+    rows.push(row);
+  }
+  if (!rows.length) throw Error("No earthquakes kept");
+  return {
+    at,
+    rows,
+    partial: dropped > 0 || d.metadata.count !== d.features.length,
+  };
+}
 async function nationalOutages(at, index, load = read) {
   const result = new Map();
   const [mass, first, names] = await Promise.allSettled([
@@ -882,6 +998,12 @@ async function collect(key, cities, q) {
   let at = Date.now(),
     rows,
     partial = false;
+  if (key === "usquake")
+    return usQuakes(
+      await read(usOrigins.usquake),
+      at,
+      nearOutline(JSON.parse(assets["/usoutline.json"][1]), 300),
+    );
   if (key === "uspower")
     return nationalOutages(at, JSON.parse(assets["/uscountyindex.json"][1]));
   if (key === "usfireperimeter")
