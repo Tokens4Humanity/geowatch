@@ -56,6 +56,8 @@ The following references are for further work. Current US coverage is documented
 
 Two follow-up studies would test whether hot spots coincide with downwind particulate readings and whether outages persist longer during flood-stage events. Both need historical observations and coverage adjustments before drawing conclusions.
 
+A [terrain study](docs/TERRAIN.md) tested whether open elevation data could tell a subscriber how high their point sits above a gauge at flood stage. The comparisons did not support printing a figure, so the app uses none of it. The study records what remains open.
+
 ## Satellite loading
 
 Geowatch renders the current viewport on a canvas aligned to Leaflet. It paints already decoded imagery from the widest available view to the finest, requests a quick overview if needed and refines the visible map after a 165 ms pause. Only tiles intersecting the current viewport are requested. Recently decoded images stay in tab memory with a target of 128 on phones or 320 on larger displays, plus any additional tiles needed for the current frame. The browser also applies the provider's HTTP caching headers. No offline download or all-Brazil preload occurs.
