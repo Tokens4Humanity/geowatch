@@ -14,7 +14,11 @@ import { origins, usOrigins } from "../worker/cloud.mjs";
 
 function harness() {
   const db = new DatabaseSync(":memory:");
-  for (const name of ["0001_sources", "0007_feed_history"])
+  for (const name of [
+    "0001_sources",
+    "0007_feed_history",
+    "0008_fire_perimeters",
+  ])
     db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
   const batches = [],
     store = new Map();
@@ -128,6 +132,30 @@ test("history counts events, not every station or unaffected town", () => {
   assert.equal(activeCount("river", [{ rank: 0 }, { rank: 1 }, { rank: 2 }]), 1);
   assert.equal(activeCount("sp", [{ n: 0 }, { n: 7 }]), 1);
   assert.equal(activeCount("alert", [{}, {}]), 2);
+});
+test("perimeter outlines are published without a history count", async () => {
+  const { env, db, batches } = harness();
+  await schedule(env, 1800000);
+  for (const id of ["usfire", "usfireperimeter"])
+    assert.equal(
+      await pollOne(
+        env,
+        batches.at(-1).find((j) => j.id === id),
+        async () => ({ at: 1800000000, rows: [{}, {}] }),
+        () => 1800000,
+      ),
+      "published",
+    );
+  assert.deepEqual(
+    db
+      .prepare("SELECT source,n FROM feed_history")
+      .all()
+      .map((r) => r.source + " " + r.n),
+    ["usfire 2"],
+  );
+  assert.deepEqual(Object.keys((await history(env, true, 1800000)).series), [
+    "usfire",
+  ]);
 });
 test("a slow job cannot publish over its replacement", async () => {
   const { env, batches } = harness();

@@ -361,6 +361,8 @@ const usOrigins = {
   uspower: "https://massoutage.com/api/v1/live/county-utilities",
   usfire:
     "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27%20AND%20FireOutDateTime%20IS%20NULL&outFields=UniqueFireIdentifier,IncidentName,POOState,IncidentSize,PercentContained,ModifiedOnDateTime_dt,FireDiscoveryDateTime,POOCounty&f=geojson",
+  usfireperimeter:
+    "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=attr_IncidentTypeCategory%3D%27WF%27%20AND%20attr_FireOutDateTime%20IS%20NULL%20AND%20%28attr_PercentContained%20IS%20NULL%20OR%20attr_PercentContained%3C100%29%20AND%20attr_ModifiedOnDateTime_dt%3ECURRENT_TIMESTAMP-INTERVAL%20%273%27%20DAY&outFields=attr_UniqueFireIdentifier,attr_ModifiedOnDateTime_dt,poly_PolygonDateTime,poly_DateCurrent&orderByFields=attr_ModifiedOnDateTime_dt%20DESC&maxAllowableOffset=0.001&geometryPrecision=3&f=geojson",
   usriver:
     "https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/0/query?where=units%3D%27ft%27%20AND%20flood%3C%3E%27%27&outFields=gaugelid,status,location,waterbody,state,obstime,action,flood,observed&geometryPrecision=5&f=geojson",
   usalert:
@@ -541,6 +543,149 @@ function usFeed(key, str, at) {
     ),
   };
 }
+function fireTurn(path) {
+  return path.reduce((sum, [lat, lng], i) => {
+    const [v, u] = path.at(i - 1);
+    return (
+      sum +
+      (lng - u) *
+        (Math.sin((lat * Math.PI) / 180) + Math.sin((v * Math.PI) / 180))
+    );
+  }, 0);
+}
+function fireOutline(g) {
+  const rings = [],
+    same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  if (!["Polygon", "MultiPolygon"].includes(g?.type)) return null;
+  const source = [g.coordinates].flat(g.type === "Polygon" ? 1 : 2);
+  if (!source.length) return null;
+  for (const ring of source) {
+    if (!Array.isArray(ring)) return null;
+    const path = [];
+    for (const pair of ring) {
+      const point = [
+        Math.round(pair?.[1] * 1000) / 1000,
+        Math.round(pair?.[0] * 1000) / 1000,
+      ];
+      if (!(Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180)) return null;
+      if (path.length > 1 && same(path.at(-2), point)) path.pop();
+      else if (!path.length || !same(path.at(-1), point)) path.push(point);
+    }
+    let a = 0,
+      b = path.length - 1;
+    while (
+      b - a > 1 &&
+      (same(path[a], path[b]) ||
+        same(path[a], path[b - 1]) ||
+        same(path[a + 1], path[b]))
+    )
+      if (same(path[a + 1], path[b])) a++;
+      else b--;
+    const closed = path.slice(a, b + 1);
+    if (closed.length > 2 && Math.abs(fireTurn(closed)) > 1e-9)
+      rings.push(closed);
+  }
+  return rings;
+}
+function plausibleFire(paths, reported, [x, y]) {
+  const rad = Math.PI / 180,
+    acres = 247.105,
+    pad = 5 / 111.195,
+    reach = pad / Math.cos(y * rad),
+    limit = 2 * reported + Math.PI * 5 ** 2 * acres;
+  let turn = 0,
+    south = 90,
+    north = -90,
+    west = 180,
+    east = -180;
+  for (const path of paths) {
+    turn += Math.abs(fireTurn(path));
+    for (const [lat, lng] of path) {
+      south = Math.min(south, lat);
+      north = Math.max(north, lat);
+      west = Math.min(west, lng);
+      east = Math.max(east, lng);
+    }
+  }
+  const wide = (east - west) * Math.cos(((north + south) / 2) * rad);
+  return (
+    y >= south - pad &&
+    y <= north + pad &&
+    x >= west - reach &&
+    x <= east + reach &&
+    ((turn * rad) / 2) * 6371 ** 2 * acres <= limit &&
+    ((north - south) ** 2 + wide ** 2) * 111.195 ** 2 * acres <= 10 * limit
+  );
+}
+function firePerimeters(text, fires, at) {
+  const d = JSON.parse(text),
+    incidents = JSON.parse(fires),
+    origins = new Map(
+      incidents.features.map((f) => [f?.properties?.UniqueFireIdentifier, f]),
+    ),
+    rows = [],
+    withheld = {},
+    seen = new Set(),
+    dated = (time) =>
+      typeof time === "number" && time >= Date.UTC(2000) && time <= at
+        ? time
+        : null;
+  let budget = 110000,
+    cut = false;
+  const fits = (entry) => {
+    const cost = JSON.stringify(entry).length + 1;
+    if (cost > budget) return !(cut = true);
+    budget -= cost;
+    return true;
+  };
+  for (const f of d.features) {
+    const p = f?.properties,
+      id = p?.attr_UniqueFireIdentifier,
+      t = p?.attr_ModifiedOnDateTime_dt,
+      origin = origins.get(id);
+    if (
+      !/^[A-Za-z0-9.-]{1,40}$/.test(typeof id === "string" ? id : "") ||
+      !Array.isArray(origin?.geometry?.coordinates) ||
+      seen.has(id) ||
+      !(t > at - 72 * 3600000 && t <= at) ||
+      (dated(p.poly_PolygonDateTime) ?? dated(p.poly_DateCurrent)) == null
+    )
+      continue;
+    seen.add(id);
+    const paths = fireOutline(f.geometry),
+      reported = Math.max(origin.properties.IncidentSize, 0) || 0,
+      why = !paths
+        ? "invalid"
+        : !paths.length
+          ? "small"
+          : !plausibleFire(paths, reported, origin.geometry.coordinates)
+            ? "mismatch"
+            : "";
+    if (why) {
+      if (fits([id, why])) withheld[id] = why;
+      continue;
+    }
+    const [row] = compactAlerts([
+      {
+        id,
+        t: dated(p.poly_PolygonDateTime),
+        edited: dated(p.poly_DateCurrent),
+        paths,
+      },
+    ]);
+    if (fits(row)) rows.push(row);
+  }
+  return {
+    at,
+    rows,
+    withheld,
+    partial: !!(
+      cut ||
+      d.properties?.exceededTransferLimit ||
+      incidents.properties?.exceededTransferLimit
+    ),
+  };
+}
 const pomApi = "https://poweroutmap.com/api/v1/outages/";
 function pomTimestamp(page, at) {
   const t = Date.parse(page?.meta?.updated);
@@ -648,6 +793,11 @@ async function collect(key, cities, q) {
     partial = false;
   if (key === "uspower")
     return nationalOutages(at, JSON.parse(assets["/uscountyindex.json"][1]));
+  if (key === "usfireperimeter")
+    return firePerimeters(
+      ...(await Promise.all([key, "usfire"].map((k) => read(usOrigins[k])))),
+      at,
+    );
   if (Object.hasOwn(usOrigins, key))
     return usFeed(key, await read(usOrigins[key]), at);
   if (key === "report") {

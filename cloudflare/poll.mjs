@@ -38,6 +38,7 @@ export const activeCount = (id, rows) =>
   ).length;
 // The first poll in each half hour fills the slot. Later ones write nothing.
 async function record(env, id, rows, now) {
+  if (id === "usfireperimeter") return;
   const at = Math.floor(now / STEP) * STEP;
   await env.DB.prepare(
     `INSERT INTO feed_history(source,slot,at,n) VALUES(?,?,?,?)

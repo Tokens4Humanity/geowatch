@@ -371,6 +371,7 @@ test("country choices isolate all startup assets and polling endpoints", async (
           "/usboundaries.json",
           "/usoutline.json",
           "/api/usfire",
+          "/api/usfireperimeter",
           "/api/usriver",
           "/api/usrivermore",
           "/api/uspower",
@@ -675,6 +676,667 @@ test("at local zoom each separated fire retains its location ahead of selected a
     assert.equal(overview.get(gauge).x, gauge.x);
     assert.equal(overview.get(gauge).y, gauge.y);
   }
+});
+test("recorded NIFC perimeters join incidents by fire identifier, keep their own dates and stay compact", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const { parse, firePerimeters, usOrigins } = vm.runInNewContext(
+    code.split("export {")[0] + ";({parse:usFeed,firePerimeters,usOrigins})",
+  );
+  const app = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const decode = vm.runInNewContext(
+    app.slice(
+      app.indexOf("function decodeLine("),
+      app.indexOf("const geometry = {}"),
+    ) + ";decodeLine",
+  );
+  for (const part of [
+    "attr_IncidentTypeCategory%3D%27WF%27",
+    "attr_FireOutDateTime%20IS%20NULL",
+    "attr_ModifiedOnDateTime_dt%3ECURRENT_TIMESTAMP-INTERVAL%20%273%27%20DAY",
+    "maxAllowableOffset=0.001&geometryPrecision=3",
+  ])
+    assert.ok(usOrigins.usfireperimeter.includes(part));
+  const recorded = Date.parse("2026-12-24T01:04:50Z");
+  const text = await fs.readFile(
+    "scripts/fixtures/usfireperimeter.geojson",
+    "utf8",
+  );
+  const incidents = await fs.readFile(
+    "scripts/fixtures/usfire.geojson",
+    "utf8",
+  );
+  const source = JSON.parse(text).features;
+  const fires = parse("usfire", incidents, recorded);
+  const feed = firePerimeters(text, incidents, recorded);
+  assert.equal(source.length, 11);
+  assert.equal(fires.rows.length, 11);
+  assert.equal(feed.rows.length, 9);
+  assert.equal(
+    JSON.stringify(feed.withheld),
+    '{"2026-WIWIS-FIRE125641":"small","2026-WIWIS-FIRE125602":"small"}',
+  );
+  assert.equal(feed.partial, false);
+  assert.equal(feed.at, recorded);
+  assert.ok(text.length > 30000);
+  assert.ok(JSON.stringify(feed).length < 4096);
+  const incident = (id) => fires.rows.find((r) => r.id === id);
+  const row = (id) => feed.rows.find((r) => r.id === id);
+  for (const r of feed.rows) {
+    assert.ok(incident(r.id));
+    assert.ok(r.t ?? r.edited);
+    assert.equal(r.paths, undefined);
+    assert.equal(r.acres, undefined);
+    assert.ok(r.encoded.every((line) => decode(line, 1000).length >= 3));
+  }
+  for (const collapsed of ["2026-WIWIS-FIRE125602", "2026-WIWIS-FIRE125641"]) {
+    assert.equal(row(collapsed), undefined);
+    assert.ok(incident(collapsed));
+  }
+  const older = row("2026-SDCRA-000112");
+  assert.equal(new Date(older.t).toISOString(), "2026-08-26T13:47:30.082Z");
+  assert.ok(older.t < incident(older.id).t);
+  const undated = row("2026-SDCRA-000060");
+  assert.equal(undated.t, null);
+  assert.equal(
+    new Date(undated.edited).toISOString(),
+    "2026-12-15T20:26:25.766Z",
+  );
+  assert.deepEqual(
+    Array.from(feed.rows, (r) => r.id).filter(
+      (id) => recorded - row(id).t < 72 * 3600000,
+    ),
+    ["2026-SDCRA-000099", "2026-SDRBA-000127"],
+  );
+  const first = source[0].geometry.coordinates[0];
+  assert.equal(
+    JSON.stringify(decode(feed.rows[0].encoded[0], 1000)),
+    JSON.stringify(first.slice(0, -1).map(([lng, lat]) => [lat, lng])),
+  );
+  const large = row("2026-COCUX-001160");
+  assert.ok(large.encoded.length > 1);
+  const origin = incident(large.id);
+  const reach = Math.max(
+    ...large.encoded
+      .flatMap((line) => decode(line, 1000))
+      .map(([lat, lng]) =>
+        Math.hypot(
+          (lat - origin.lat) * 111.195,
+          (lng - origin.lng) * 111.195 * Math.cos((origin.lat * Math.PI) / 180),
+        ),
+      ),
+  );
+  assert.ok(reach > 20);
+  assert.equal(
+    firePerimeters(text, JSON.stringify({ features: [] }), recorded).rows
+      .length,
+    0,
+  );
+});
+test("perimeter adapter withholds implausible, misplaced and collapsed outlines and skips undated, stale, malformed and duplicate input", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const app = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const firePerimeters = vm.runInNewContext(
+    code.split("export {")[0] + ";firePerimeters",
+  );
+  const decode = vm.runInNewContext(
+    app.slice(
+      app.indexOf("function decodeLine("),
+      app.indexOf("const geometry = {}"),
+    ) + ";decodeLine",
+  );
+  const at = Date.parse("2026-08-10T12:00:00Z");
+  const box = (west, south, east, north) => [
+    [
+      [west, south],
+      [east, south],
+      [east, north],
+      [west, north],
+      [west, south],
+    ],
+  ];
+  const square = box(-120.1, 40, -120, 40.1);
+  const polygon = (coordinates) => ({ type: "Polygon", coordinates });
+  const feature = (id, properties = {}, geometry = polygon(square)) => ({
+    geometry,
+    properties: {
+      attr_UniqueFireIdentifier: id,
+      attr_ModifiedOnDateTime_dt: at - 3600000,
+      poly_PolygonDateTime: at - 7200000,
+      poly_DateCurrent: at - 7000000,
+      size: 23000,
+      ...properties,
+    },
+  });
+  const read = (features, origin = [-120.05, 40.05], limit) =>
+    firePerimeters(
+      JSON.stringify({ features }),
+      JSON.stringify({
+        properties: { exceededTransferLimit: limit },
+        features: features.map((f) => ({
+          properties: {
+            UniqueFireIdentifier: f?.properties?.attr_UniqueFireIdentifier,
+            IncidentSize: f?.properties?.size,
+          },
+          geometry: { type: "Point", coordinates: origin },
+        })),
+      }),
+      at,
+    );
+  const ids = (feed) => Array.from(feed.rows, (r) => r.id.slice(-2));
+  const reasons = (feed) =>
+    Object.entries(feed.withheld)
+      .map(([id, why]) => id.slice(-2) + " " + why)
+      .join(", ");
+  const outline = (row) =>
+    JSON.stringify(Array.from(row.encoded, (line) => decode(line, 1000)));
+  const flip = (ring) => ring.map(([lng, lat]) => [lat, lng]);
+  assert.equal(
+    JSON.stringify(read([])),
+    JSON.stringify({ at, rows: [], withheld: {}, partial: false }),
+  );
+  assert.throws(() => firePerimeters("{}", '{"features":[]}', at));
+  assert.throws(() => firePerimeters('{"features":[]}', "{}", at));
+  assert.throws(() => firePerimeters("<html>", '{"features":[]}', at));
+  const kept = read([
+    null,
+    feature("2026-CAXXX-000001"),
+    feature("2026-CAXXX-000001", { poly_PolygonDateTime: at - 1 }),
+    feature("2026-CAXXX-000002", {
+      attr_ModifiedOnDateTime_dt: at - 73 * 3600000,
+    }),
+    feature("2026-CAXXX-000003", { attr_ModifiedOnDateTime_dt: at + 60000 }),
+    feature("2026-CAXXX-000004", {
+      poly_PolygonDateTime: null,
+      poly_DateCurrent: null,
+    }),
+    feature(
+      "2026-CAXXX-000005",
+      {},
+      { type: "Point", coordinates: [-120, 40] },
+    ),
+    feature("2026-CAXXX-000006", {}, polygon(null)),
+    feature("2026-CAXXX-000007", {}, polygon(box(-120, 40, -121, 400))),
+    feature(
+      "2026-CAXXX-000008",
+      {},
+      polygon(box(-120.0001, 40.0001, -120.0002, 40.0003)),
+    ),
+    feature(null),
+    { geometry: polygon(square) },
+    feature("2026-CAXXX-000009", { poly_PolygonDateTime: at + 86400000 }),
+    feature("2026-CAXXX-000010", {
+      poly_PolygonDateTime: 0,
+      poly_DateCurrent: -8.64e15,
+    }),
+    feature("2026-CAXXX-000011", { poly_PolygonDateTime: -1 }),
+    feature("2026-CAXXX-000012", {
+      poly_PolygonDateTime: String(at - 7200000),
+    }),
+    feature("2026-CAXXX-000013", {
+      poly_PolygonDateTime: String(at - 7200000),
+      poly_DateCurrent: String(at - 7000000),
+    }),
+  ]);
+  assert.deepEqual(ids(kept), ["01", "09", "11", "12"]);
+  assert.equal(reasons(kept), "05 invalid, 06 invalid, 07 invalid, 08 small");
+  assert.equal(kept.rows[0].t, at - 7200000);
+  for (const row of kept.rows.slice(1)) {
+    assert.equal(row.t, null);
+    assert.equal(row.edited, at - 7000000);
+  }
+  assert.equal(kept.partial, false);
+  const fire = box(-120.01, 40, -120, 40.01)[0];
+  const half = box(-120.07, 40, -120, 40.09)[0];
+  const zigzag = Array.from({ length: 400 }, (_, i) => [
+    -120 + i * 0.001,
+    40 + (i % 2) * 0.3,
+  ]);
+  const unsafe = read([
+    feature("2026-CAXXX-000021", { size: 12 }, polygon(box(-125, 24, -66, 49))),
+    feature(
+      "2026-CAXXX-000022",
+      { size: 2300 },
+      polygon([[...square[0].slice(0, 2), [0, 0], ...square[0].slice(2)]]),
+    ),
+    feature("2026-CAXXX-000023", {}, polygon(box(-119.9, 40.2, -119.8, 40.3))),
+    feature("2026-CAXXX-000024", { size: 12 }),
+    feature("2026-CAXXX-000025", { size: 9000 }),
+    feature("2026-CAXXX-000026", { size: 2000 }),
+    feature("2026-CAXXX-000027", { size: null }),
+    feature(
+      "2026-CAXXX-000028",
+      { size: null },
+      polygon(box(-120.6, 39.6, -119.4, 40.5)),
+    ),
+    feature(
+      "2026-CAXXX-000029",
+      { size: 250 },
+      polygon([[...fire.slice(0, 2), [-120, 40.72], ...fire.slice(1)]]),
+    ),
+    feature(
+      "2026-CAXXX-000030",
+      { size: 250 },
+      polygon([[...fire.slice(0, 2), [-120, 40.72], ...fire.slice(2)]]),
+    ),
+    feature(
+      "2026-CAXXX-000031",
+      { size: null },
+      polygon([[...zigzag, ...zigzag.slice(0, -1).reverse()]]),
+    ),
+    feature(
+      "2026-CAXXX-000032",
+      { size: null },
+      polygon([[...zigzag, [-120, 40.3]]]),
+    ),
+    feature("2026-CAXXX-000033", { size: undefined }, polygon([fire])),
+    feature(
+      "2026-CAXXX-000037",
+      {},
+      polygon([
+        [
+          [-120.05, 40],
+          [-120.05, 40.01],
+          [-120.05, 40.03],
+          [-120.05, 40],
+        ],
+      ]),
+    ),
+    feature("2026-CAXXX-000038", {}, polygon([])),
+    feature("2026-CAXXX-000039", {}, polygon([[[-120, "north"]]])),
+    feature("2026-CAXXX-000040", {}, null),
+    feature("2026-CAXXX-000034", { size: "none" }, polygon([half])),
+    feature(
+      "2026-CAXXX-000035",
+      { size: null },
+      {
+        type: "MultiPolygon",
+        coordinates: [
+          [half],
+          [half.map(([lng, lat]) => [lng + 0.07, lat]).reverse()],
+        ],
+      },
+    ),
+    feature(
+      "2026-CAXXX-000036",
+      {},
+      polygon([
+        [
+          [-120.3, 40.05],
+          ...fire.slice(0, 4).reverse(),
+          fire[3],
+          [-120.3, 40.05],
+        ],
+      ]),
+    ),
+  ]);
+  assert.deepEqual(ids(unsafe), ["25", "26", "29", "33", "34", "36"]);
+  assert.equal(
+    reasons(unsafe),
+    "21 mismatch, 22 mismatch, 23 mismatch, 24 mismatch, 27 mismatch, " +
+      "28 mismatch, 30 mismatch, 31 small, 32 mismatch, 37 small, " +
+      "38 invalid, 39 invalid, 40 invalid, 35 mismatch",
+  );
+  assert.equal(unsafe.partial, false);
+  assert.equal(
+    outline(unsafe.rows[2]),
+    JSON.stringify([flip(fire.slice(0, -1))]),
+  );
+  assert.equal(JSON.parse(outline(unsafe.rows[5]))[0].length, 4);
+  assert.doesNotMatch(outline(unsafe.rows[5]), /-120\.3/);
+  assert.equal(
+    reasons(read([feature("2026-CAXXX-000041")], [-120.16, 40.05])),
+    "41 mismatch",
+  );
+  assert.equal(
+    reasons(read([feature("2026-CAXXX-000041")], [-120.15, 40.14])),
+    "",
+  );
+  assert.equal(read([feature("2026-CAXXX-000041")]).partial, false);
+  assert.equal(
+    read([feature("2026-CAXXX-000041")], undefined, true).partial,
+    true,
+  );
+  for (const point of [undefined, { coordinates: null }, { coordinates: 7 }]) {
+    const unmatched = firePerimeters(
+      JSON.stringify({ features: [feature("2026-CAXXX-000042")] }),
+      JSON.stringify({
+        features: [
+          null,
+          { properties: {} },
+          {
+            properties: { UniqueFireIdentifier: point && "2026-CAXXX-000042" },
+            geometry: point,
+          },
+        ],
+      }),
+      at,
+    );
+    assert.equal(unmatched.rows.length + reasons(unmatched).length, 0);
+    assert.equal(unmatched.partial, false);
+  }
+  const size = (feed) => JSON.stringify(feed).length;
+  const many = Array.from({ length: 2000 }, (_, i) =>
+    feature("2026-CAXXX-1" + String(i).padStart(5, "0"), {}, polygon([fire])),
+  );
+  assert.equal(read(many.slice(0, 900)).rows.length, 900);
+  assert.equal(read(many.slice(0, 900)).partial, false);
+  const capped = read(many);
+  assert.ok(capped.rows.length > 900 && capped.rows.length < 2000);
+  assert.equal(capped.partial, true);
+  assert.ok(size(capped) > 109000 && size(capped) <= 110100);
+  const unread = read(
+    Array.from({ length: 6000 }, (_, i) =>
+      feature("2026-CAXXX-2" + String(i).padStart(5, "0"), {}, null),
+    ),
+  );
+  assert.equal(unread.rows.length, 0);
+  assert.equal(unread.partial, true);
+  assert.ok(Object.keys(unread.withheld).length < 6000);
+  assert.ok(size(unread) > 90000 && size(unread) <= 110100);
+  const bytes = (feed) => Buffer.byteLength(JSON.stringify(feed));
+  const named = (ids, geometry) =>
+    read(ids.map((id) => feature(id, {}, geometry)));
+  const wide = Array.from({ length: 3000 }, (_, i) => "火".repeat(30) + i);
+  for (const feed of [
+    named(wide, polygon([fire])),
+    named(wide, null),
+    named(["火".repeat(100000)], null),
+    named(["2026-CAXXX-" + "0".repeat(100000)], null),
+    named(['2026-"\\-000001', "2026 CAXXX 000001", "", 7], null),
+  ]) {
+    assert.equal(bytes(feed), size(feed));
+    assert.ok(bytes(feed) < 100);
+    assert.equal(feed.rows.length + reasons(feed).length, 0);
+    assert.equal(feed.partial, false);
+  }
+  assert.deepEqual(
+    ids(
+      named(["2026-MEMES-26001329.2", "2026-OR711S-000365"], polygon([fire])),
+    ),
+    [".2", "65"],
+  );
+  assert.equal(bytes(capped), size(capped));
+  const long = Array.from({ length: 9000 }, (_, i) =>
+    i < 4500 ? [-120 + i * 0.001, 40] : [-115.5 - (i - 4500) * 0.001, 41],
+  );
+  const crowded = read(
+    [
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+        feature(
+          "2026-CAXXX-00010" + n,
+          { size: 1e8 },
+          { type: "MultiPolygon", coordinates: [[long]] },
+        ),
+      ),
+      feature("2026-CAXXX-000109"),
+    ],
+    [-119.95, 40.05],
+  );
+  assert.deepEqual(ids(crowded), ["01", "02", "03", "04", "05", "06", "09"]);
+  assert.equal(reasons(crowded), "");
+  assert.equal(crowded.partial, true);
+  assert.ok(size(crowded) <= 110100);
+});
+test("a US fire shows its perimeter with a dated label, flags an older outline and never treats a missing one as mapped", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const updated = Date.now() - 3600000,
+    iso = (time) => new Date(time).toISOString(),
+    lastYear = new Date().getUTCFullYear() - 1;
+  const polygons = [];
+  const context = (en) => ({
+    data: {},
+    items: [],
+    selected: null,
+    markers: {},
+    num: String,
+    t: (pt, english) => (en ? english : pt),
+    stamp: iso,
+    ringBounds: (ring) => ring,
+    L: {
+      polygon: (rings, style) => ({
+        addTo: () => polygons.push({ rings, style }),
+      }),
+    },
+  });
+  const load = (scope) =>
+    vm.runInNewContext(
+      code.slice(
+        code.indexOf("function perimeterInfo("),
+        code.indexOf("function usSources("),
+      ) + ";({perimeterInfo,fireAreas})",
+      scope,
+    );
+  const english = context(true),
+    portuguese = context(false);
+  const { perimeterInfo, fireAreas } = load(english);
+  const fire = { k: "fire", uid: "usfire1", t: updated };
+  assert.equal(perimeterInfo(fire), "");
+  english.data.perimeter = { error: true };
+  assert.match(perimeterInfo(fire), /Perimeters are unavailable right now\./);
+  english.data.perimeter = { rows: [] };
+  assert.match(
+    perimeterInfo(fire),
+    /No perimeter is available for this incident\./,
+  );
+  english.data.perimeter = { rows: [], partial: true };
+  assert.match(perimeterInfo(fire), /incomplete and may have omitted one\./);
+  assert.doesNotMatch(perimeterInfo(fire), /No perimeter is available/);
+  const sized = { ...fire, id: "2026-CAXXX-000001" };
+  english.data.perimeter.withheld = { [sized.id]: "small" };
+  assert.match(perimeterInfo(sized), /too small to draw at this resolution/);
+  assert.match(perimeterInfo(fire), /incomplete and may have omitted one\./);
+  english.data.perimeter.withheld = { [sized.id]: "mismatch" };
+  assert.match(
+    perimeterInfo(sized),
+    /does not agree with the reported location or size and is not shown\./,
+  );
+  english.data.perimeter.withheld = { [sized.id]: "invalid" };
+  assert.match(perimeterInfo(sized), /its geometry could not be read\./);
+  const ring = [
+    [40, -120.1],
+    [40, -120],
+    [40.1, -120],
+  ];
+  const mapped = {
+    ...fire,
+    perimeter: { t: updated - 86400000, rings: [ring] },
+  };
+  const older = perimeterInfo(mapped);
+  assert.ok(older.includes(iso(updated - 86400000) + "</p>"));
+  assert.doesNotMatch(older, /acres/);
+  assert.match(older, /<p>Perimeter mapped · /);
+  assert.match(older, /older than the latest incident update/);
+  assert.match(
+    older,
+    /generalized to about 100 m, so a smaller fire is drawn at about that size\./,
+  );
+  assert.match(older, /can lag the real fire edge/);
+  const current = perimeterInfo({
+    ...mapped,
+    perimeter: { t: updated + 60000, rings: [ring] },
+  });
+  assert.doesNotMatch(current, /older than|acres/);
+  const edited = perimeterInfo({
+    ...mapped,
+    perimeter: { t: null, edited: updated - 60000, rings: [ring] },
+  });
+  assert.match(edited, /<p>Perimeter record edited · /);
+  assert.ok(edited.includes(iso(updated - 60000)));
+  assert.match(edited, /older than the latest incident update/);
+  const past = Date.UTC(lastYear, 11, 20);
+  assert.ok(
+    perimeterInfo({
+      ...mapped,
+      perimeter: { t: past, rings: [ring] },
+    }).includes("Perimeter mapped · " + lastYear + " · " + iso(past)),
+  );
+  portuguese.data.perimeter = { rows: [] };
+  const local = load(portuguese).perimeterInfo;
+  assert.match(local(fire), /Sem perímetro disponível para este incidente\./);
+  assert.match(local(mapped), /<p>Mapeamento do perímetro · /);
+  assert.match(
+    local({
+      ...mapped,
+      perimeter: { t: null, edited: updated, rings: [ring] },
+    }),
+    /<p>Edição do registro do perímetro · /,
+  );
+  portuguese.data.perimeter = { rows: [], partial: true };
+  assert.match(local(fire), /incompleta e pode ter omitido o dele\./);
+  portuguese.data.perimeter.withheld = { [sized.id]: "small" };
+  assert.match(local(sized), /pequeno demais para ser desenhado/);
+  portuguese.data.perimeter.withheld = { [sized.id]: "mismatch" };
+  assert.match(local(sized), /não condiz com o local ou o tamanho informados/);
+  portuguese.data.perimeter.withheld = { [sized.id]: "invalid" };
+  assert.match(local(sized), /a geometria não pôde ser lida\./);
+  portuguese.data.perimeter = { rows: [] };
+  assert.match(local(mapped), /anterior à última atualização do incidente/);
+  assert.match(local(mapped), /atrasado em relação à frente real do fogo/);
+  portuguese.data.perimeter = { error: true };
+  assert.match(local(fire), /Perímetros indisponíveis no momento\./);
+  const far = [
+    [10, 10],
+    [10, 11],
+    [11, 11],
+  ];
+  const view = { intersects: (bounds) => bounds === ring };
+  english.items.push(fire, mapped, {
+    ...mapped,
+    uid: "usfire2",
+    perimeter: { t: updated, rings: [far] },
+  });
+  english.items.push({
+    k: "river",
+    uid: "usriver1",
+    perimeter: mapped.perimeter,
+  });
+  fireAreas(view, 6);
+  assert.equal(polygons.length, 0);
+  english.selected = { uid: mapped.uid };
+  fireAreas(view, 4);
+  assert.equal(polygons.length, 1);
+  english.selected = null;
+  fireAreas(view, 7);
+  assert.equal(polygons.length, 2);
+  assert.ok(polygons.every((p) => p.rings.length === 1 && p.rings[0] === ring));
+  assert.ok(polygons.every((p) => p.style.interactive === false));
+});
+test("the map joins a perimeter to its incident, draws it and renders again once perimeters arrive", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const run = (source, scope) =>
+    new Function("scope", "with (scope) {" + source + "}")(
+      new Proxy(scope, {
+        has: () => true,
+        get: (target, key) => (key in target ? target[key] : globalThis[key]),
+      }),
+    );
+  const outline = { t: 5, rings: [[[1, 2]]] };
+  const scope = {
+    feeds: ["fire"],
+    power: [],
+    us: true,
+    items: [],
+    data: {
+      fire: { at: 9, rows: [{ id: "a", lat: 1, lng: 2, t: 7, name: "A" }] },
+      perimeter: { index: new Map([["a", outline]]) },
+    },
+  };
+  run(
+    code.slice(
+      code.indexOf("  function normalize() {"),
+      code.indexOf("  const alertBounds = new WeakMap();"),
+    ) + ";normalize()",
+    scope,
+  );
+  assert.equal(scope.items[0].perimeter, outline);
+  assert.match(
+    code,
+    /alertMarkers\(visible, selected, extent, z\);\s+if \(us && enabled\.has\("fire"\)\) fireAreas\(extent, z\);/,
+  );
+  for (const fails of [false, true]) {
+    const draws = [],
+      calls = [];
+    const page = {
+      stream: { signal: { aborted: false } },
+      us: true,
+      feeds: ["fire"],
+      data: {},
+      document: { body: { classList: { remove() {} } } },
+      updateFooter() {},
+      normalize() {},
+      main() {},
+      draw: () => draws.push(page.data.perimeter),
+      decodeLine: (line, scale) => [line, scale],
+      get: async (path) => {
+        calls.push(path);
+        if (!path.includes("perimeter")) return { at: 1, rows: [] };
+        await wait(20);
+        if (fails) throw Error("503");
+        return { at: 1, rows: [{ id: "a", t: 5, encoded: ["x"] }] };
+      },
+    };
+    await run(
+      code.slice(
+        code.indexOf("  async function refresh() {"),
+        code.indexOf('  $("#refresh").onclick'),
+      ) + ";return refresh()",
+      page,
+    );
+    assert.deepEqual(calls.sort(), ["/api/usfire", "/api/usfireperimeter"]);
+    assert.equal(draws[0], undefined);
+    assert.equal(draws.length, 2);
+    assert.equal(page.loading, false);
+    if (fails) assert.equal(draws[1].error, true);
+    else
+      assert.equal(
+        JSON.stringify(draws[1].index.get("a").rings),
+        '[["x",1000]]',
+      );
+  }
+});
+test("the perimeter source gets no trend chart or caption under Sources", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const outline = { dataset: { trend: "perimeter" } },
+    fire = { dataset: { trend: "fire" } };
+  const loadTrends = vm.runInNewContext(
+    code.slice(
+      code.indexOf("  function trendLines("),
+      code.indexOf("  function sources("),
+    ) + ";loadTrends",
+    {
+      us: true,
+      all: () => [outline, fire],
+      get: async () => ({
+        series: { usfire: [7, 9], usfireperimeter: [3, 4] },
+      }),
+      power: ["power"],
+      t: (p, e) => e,
+      num: String,
+      esc: String,
+    },
+  );
+  await loadTrends();
+  assert.equal(outline.innerHTML, "");
+  assert.match(fire.innerHTML, /Active wildfires · 24 h · latest 9/);
+  assert.match(
+    code,
+    /"NIFC · WFIGS · " \+ t\("perímetros", "perimeters"\),\s+"perimeter",/,
+  );
 });
 test("river subline counts unique stations in the selected language", async () => {
   const code = await fs.readFile(

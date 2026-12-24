@@ -21,7 +21,7 @@ npx wrangler d1 execute geowatch --local --command 'SELECT id, records, last_ok,
 curl -fsS http://localhost:8787/api/uspower
 ```
 
-A successful scheduled response only confirms dispatch. Wait for queue completion. A feed with no first snapshot returns HTTP 503. Check all 13 rows and open the map. The tests use local SQLite and in-memory object storage. The 2,904-row scheduler simulation exercises dispatch, duplicate suppression and work limits without contacting providers.
+A successful scheduled response only confirms dispatch. Wait for queue completion. A feed with no first snapshot returns HTTP 503. Check all 14 rows and open the map. The tests use local SQLite and in-memory object storage. The 2,904-row scheduler simulation exercises dispatch, duplicate suppression and work limits without contacting providers.
 
 ## First production deployment
 
@@ -62,7 +62,7 @@ Keep credentials in the CLI keychain or CI secrets. The site has no admin endpoi
 | Civil Defense, NWS | 2 minutes | 6 minutes |
 | River overview, both NOAA queries | 5 minutes | 24 hours for display only |
 | Brazil distribution feeds and US outage aggregation | 5 minutes | 15 minutes |
-| NIFC | 10 minutes | 30 minutes |
+| NIFC incidents and [perimeters](../cloudflare/migrations/0008_fire_perimeters.sql) | 10 minutes | 30 minutes |
 | INPE | 15 minutes | 60 minutes |
 
 The [source registry](../cloudflare/migrations/0001_sources.sql) and [river retention update](../cloudflare/migrations/0006_river_retention.sql) define these limits. Delayed gauge lists retain the station count and last check age. After 24 hours without a successful poll, only the archive timestamp remains. River emails require a successful, current poll under 30 minutes old and a reading under three hours old. All DB times are Unix seconds. Payload times are Unix milliseconds. Check status with the production config and the following query.
@@ -85,11 +85,11 @@ For a new provider verify access and reuse terms, an authoritative URL, timestam
 
 ## Storage and request costs
 
-Steady state is one current object per alert feed plus recently opened station reports. R2 holds neither the map tiles nor an archive of each poll. The first 13 current payloads totaled about 7.4 MB. This sample can grow with the number and size of incidents. An R2 lifecycle rule can remove an abandoned object after two days, even if it is still referenced. The application rejects stale data much sooner.
+Steady state is one current object per alert feed plus recently opened station reports. R2 holds neither the map tiles nor an archive of each poll. The first 13 current payloads totaled about 7.4 MB. The perimeter snapshot added later was 3 KB in December and 71 KB in a simulation of 10 August 2026. Its adapter stops adding outlines and reasons at 110 KB, so the stored object never exceeds that by more than its small envelope. This sample can grow with the number and size of incidents. An R2 lifecycle rule can remove an abandoned object after two days, even if it is still referenced. The application rejects stale data much sooner.
 
-[R2 Standard](https://developers.cloudflare.com/r2/pricing/) includes 10 GB-month, 1 million Class A and 10 million Class B operations per month across the account. The application has no independent cap on that account. Measure traffic and storage across the other projects as well. A healthy schedule has about 4,000 feed writes per day before station reads, retries and user traffic. Grouping up to three due feeds per small message reduces [queue operations](https://developers.cloudflare.com/queues/platform/pricing/). Each normal message incurs a write, read and deletion. Free allowances can change. Check actual billing and queue analytics before adding providers or reducing intervals.
+[R2 Standard](https://developers.cloudflare.com/r2/pricing/) includes 10 GB-month, 1 million Class A and 10 million Class B operations per month across the account. The application has no independent cap on that account. Measure traffic and storage across the other projects as well. A healthy schedule has up to 4,416 feed writes per day before station reads, retries and user traffic. The perimeter poll makes two upstream requests each time, up to 288 per day on a healthy schedule. Retries after a failed poll can add more. Grouping up to three due feeds per small message reduces [queue operations](https://developers.cloudflare.com/queues/platform/pricing/). Each normal message incurs a write, read and deletion. Free allowances can change. Check actual billing and queue analytics before adding providers or reducing intervals.
 
-The `feed_history` table backs the 24-hour curves under **Sources**. The first successful poll in each half hour stores one count per source. Each source has 48 slots that are overwritten a day later, so 13 sources never exceed 624 rows or about 624 writes per day. No cleanup job is needed. Missed polls appear as gaps. River counts include only gauges at action stage or above. Outage counts include only places with customers out. `/api/history` (Brazil) and `/api/ushistory` are cached at the edge for five minutes. The standalone preview has no history.
+The `feed_history` table backs the 24-hour curves under **Sources**. The first successful poll in each half hour stores one count per source. Each source has 48 slots that are overwritten a day later, so 13 sources never exceed 624 rows or about 624 writes per day. The perimeter source is polled but never recorded here, because a count of outlines is not a count of events. No cleanup job is needed. Missed polls appear as gaps. River counts include only gauges at action stage or above. Outage counts include only places with customers out. `/api/history` (Brazil) and `/api/ushistory` are cached at the edge for five minutes. The standalone preview has no history.
 
 The browser requests this history only when someone opens **Sources** from the alerts view. Map refreshes and the main sidebar do not request it.
 
