@@ -1,5 +1,7 @@
 let cities;
-const cache = new Map();
+const cache = new Map(),
+  pending = new Map(),
+  failed = new Map();
 export default {
   async fetch(request) {
     const url = new URL(request.url),
@@ -77,13 +79,24 @@ export default {
       Date.now() - item.at >
         (key === "usalert" ? 60000 : key === "alert" ? 90000 : 300000)
     ) {
+      const held =
+        Date.now() - failed.get(id) < 60000 &&
+        !(key.includes("river") && url.searchParams.get("recheck") === "1");
       try {
-        if (!key.startsWith("us"))
-          cities ??= JSON.parse(assets["/cities.json"][1]);
-        item = await collect(key, cities, q);
+        if (held) throw Error("Recent failure");
+        let read = pending.get(id);
+        if (!read) {
+          if (!key.startsWith("us"))
+            cities ??= JSON.parse(assets["/cities.json"][1]);
+          read = collect(key, cities, q).finally(() => pending.delete(id));
+          pending.set(id, read);
+        }
+        item = await read;
+        failed.delete(id);
         if (cache.size >= 65) cache.delete(cache.keys().next().value);
         cache.set(id, item);
       } catch {
+        if (!held) failed.set(id, Date.now());
         if (key.startsWith("usriver") && item && Date.now() - item.at < 3600000)
           return Response.json(
             { ...item, backup: true },
