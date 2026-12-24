@@ -4531,7 +4531,12 @@
         "Avisos com área definida no mapa",
         "Warnings with mapped areas covering your pin",
       ),
-      fire: t("Detecções a até 5 km", "Detections within 5 km"),
+      fire: us
+        ? t(
+            "Incidente atualizado nas últimas 6 h a até 5 km, ou a até 5 km do perímetro, se mapeado no máximo 24 h antes da atualização e com tamanho do incêndio informado",
+            "Incident updated in the last 6 h within 5 km, or within 5 km of its perimeter if mapped at most 24 h before the update and the fire has a reported size",
+          )
+        : t("Detecções a até 5 km", "Detections within 5 km"),
       river: t(
         "Cota de inundação a até 5 km",
         "Gauges at flood stage within 5 km",

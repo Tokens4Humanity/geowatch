@@ -1,4 +1,12 @@
 export const sender = "alerts@tokens4humanity.com";
+const reserve = { day: 150, month: 2250 };
+export const edgeCap = {
+  fire: 25,
+  day: 200 - reserve.day,
+  month: 3000 - reserve.month,
+};
+const unreserved =
+  "NOT (delivery_id GLOB 'code-*' OR delivery_id GLOB 'link-*' OR delivery_id GLOB '*-tornado-*')";
 const primary = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
   SELECT ?,unixepoch(),CASE WHEN reserved < allowance AND
     (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400)<200
@@ -18,6 +26,17 @@ const rolling = `INSERT INTO email_attempts(delivery_id,created,cloudflare_at)
       AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400
         AND (delivery_id GLOB 'code-*' OR delivery_id GLOB 'link-*')) < 60))
     AND NOT EXISTS (SELECT 1 FROM email_attempts WHERE delivery_id GLOB ? AND created>unixepoch()-?)
+    AND (? IS NULL OR (
+      NOT EXISTS (SELECT 1 FROM email_attempts WHERE delivery_id>=? AND delivery_id<?||'~'
+        AND created>unixepoch()-21600)
+      AND NOT EXISTS (SELECT 1 FROM email_attempts WHERE delivery_id>=? AND delivery_id<?||'~'
+        AND created>unixepoch()-540)
+      AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400
+        AND delivery_id GLOB '*-fire-edge-'||?||'*')<${edgeCap.fire}
+      AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-86400
+        AND ${unreserved})<${edgeCap.day}
+      AND (SELECT count(*) FROM email_attempts WHERE cloudflare_at>unixepoch()-2678400
+        AND ${unreserved})<${edgeCap.month}))
   ON CONFLICT(delivery_id) DO NOTHING RETURNING cloudflare_at`;
 const backup = `UPDATE email_attempts SET resend_at=unixepoch()
   WHERE delivery_id=? AND resend_at IS NULL AND EXISTS (
@@ -49,6 +68,8 @@ export async function deliverAlert(env, message, request = fetch) {
   // Trigger and claim run in the same statement. Charge even uncertain attempts.
   const auto = env.EMAIL_ROLLING === "true";
   const { subscription = null, cooldown = 0, prefix = "" } = message;
+  const edges = subscription + "-fire-edge-",
+    fire = message.fire ?? null;
   const slot = auto
     ? await env.DB.prepare(rolling)
         .bind(
@@ -60,6 +81,12 @@ export async function deliverAlert(env, message, request = fetch) {
           message.pending ?? null,
           prefix ? prefix + "*" : "!",
           cooldown,
+          fire,
+          edges + fire,
+          edges + fire,
+          edges,
+          edges,
+          fire,
         )
         .first()
     : await env.DB.prepare(primary).bind(deliveryId).first();
