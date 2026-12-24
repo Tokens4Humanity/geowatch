@@ -54,6 +54,23 @@ We matched 2,904 distinct IDs against the [Department of Energy OpenEI directory
 * [ONS interruptions](https://dados.ons.org.br/dataset/interrupcao_carga) lists the latest 30 published rows involving the operational network. MW measures interrupted load. Minutes indicate mean interruption duration. Multiple records may refer to a single disturbance. The series cannot identify an outage at a specific generator or establish a real-time nationwide blackout.
 * [EIA-860M](https://www.eia.gov/electricity/data/eia860m/) operating inventory supplies US thermal units grouped by plant ID, including nuclear and combustion units. Nameplate capacity is in MW. The year is the earliest included unit. Mixed fuels appear under other thermal. [EIA-923](https://www.eia.gov/electricity/data/eia923/) supplies net monthly MWh for matching plant and prime mover combinations. Coverage varies and values can be negative. [EIA Hourly Electric Grid Monitor](https://www.eia.gov/electricity/gridmonitor/) provides hourly balancing-area demand in MWh. Regional demand is separate from individual plant production.
 
+### Transmission grid
+
+The [importer](../scripts/transmission.py) joins the ONS registries of [substations](https://dados.ons.org.br/dataset/subestacao) and [transmission lines](https://dados.ons.org.br/dataset/linha-transmissao), both CC BY, into `src/grid.json`. It keeps lines in operation at 230 kV and above and merges parallel circuits. ONS lists endpoints, not routes, so the map draws straight lines. A circuit is omitted if an endpoint has no location or if the gap between endpoints exceeds the registered length by more than 15% plus 5 km, which exposes misplaced coordinates. The layer has no live status and cannot establish an outage. Local distribution networks are excluded. Run `python scripts/transmission.py` to refresh the file.
+
+#### Nearby hotspots
+
+The browser compares two lists of coordinates it already has: INPE satellite hotspots and this registry. No extra server work or data source is involved. The code is `hotspotsNear` in [app.js](../src/app.js).
+
+1. Keep hotspots detected in the last 24 hours.
+2. For each substation, measure the distance to each hotspot as `sqrt((dLat * 111.2)^2 + (dLng * 111.2 * cos(lat))^2)` in km. A substation within 2 km is highlighted with the number of detections and the time of the latest one.
+3. For each connection, find the point on the straight line closest to the hotspot and measure the distance to it. Within 2 km the connection is marked as having a possible hotspot nearby. Connections longer than 80 km and direct current links are skipped because their real route can be far from the straight line.
+4. Hotspots are sorted by latitude so that each item is only compared with those in its own band. The result is reused until the hotspot feed or registry changes.
+
+The 2 km radius and the 80 km limit are practical choices. They have not been validated against real line routes. Satellite positions are also approximate, more so for geostationary satellites such as GOES. A smaller radius would miss real fires and a larger one would add false matches.
+
+Several satellites can detect the same fire, so the count is of detections, not fires. A detection can be an industrial heat source, including a power plant. It cannot establish damage or an outage. If the hotspot feed is unavailable or late, the view says so instead of reporting no hotspots.
+
 ### Plant reports
 
 The [status importer](../scripts/plant_status.py) compares installed and operational MW from the same hour of [ONS availability](https://dados.ons.org.br/dataset/disponibilidade_usina). A reduction of at least 20% triggers a warning. A dark marker requires zero available MW and matching zero generation. Positive or missing generation at zero availability gets a warning instead. [Wind](https://dados.ons.org.br/dataset/restricao_coff_eolica_usi) and [solar](https://dados.ons.org.br/dataset/restricao_coff_fotovoltaica) restrictions reflect documented minutes in the latest half-hour. Restrictions for a group can affect several icons and do not establish an individual failure.

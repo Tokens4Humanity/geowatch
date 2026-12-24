@@ -1594,6 +1594,87 @@ main p.explain {
   border-radius: 13px;
   gap: 3px;
 }
+#viewSwitch.three {
+  grid-template-columns: 1fr 1.65fr 1fr;
+}
+#viewSwitch.three button {
+  min-width: 0;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 15px;
+  gap: 4px;
+  padding: 0 2px;
+}
+#viewSwitch.three button svg {
+  flex: none;
+}
+.plant-mode main small.grid-caption {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.grid-caption + .grid-legend {
+  margin-top: 6px;
+}
+@media (max-width: 740px) {
+  body.plant-mode:not(.detail):has(#gridLevel) {
+    --panel: 224px;
+  }
+}
+@media (max-width: 350px) {
+  #viewSwitch.three button {
+    font-size: 12px;
+    gap: 2px;
+  }
+  #viewSwitch.three button svg {
+    width: 14px;
+  }
+}
+#viewSwitch [hidden] {
+  display: none;
+}
+.grid-swatch {
+  flex: none;
+  width: 16px;
+  height: 5px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #13213b40;
+}
+.grid-fire {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+  border-radius: 50%;
+  border: 3px solid #ff3b30;
+  background: #ff3b3040;
+}
+.grid-fires {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0 4px;
+  margin: 14px 0 18px;
+}
+.plant-mode main .grid-near {
+  background: #ffeceb;
+  color: #9c1c14;
+}
+.plant-mode main .grid-near small,
+.plant-mode main .grid-possible {
+  color: #9c1c14;
+}
+.grid-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.grid-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 #viewSwitch button {
   font-size: 14px;
   font-weight: 600;
@@ -1679,6 +1760,7 @@ main p.explain {
   align-items: center;
   justify-content: space-between;
 }
+#gridLevel,
 #plantType {
   font: inherit;
   font-weight: 550;
@@ -1880,6 +1962,7 @@ main p.explain {
 .plant-head {
   gap: 8px;
 }
+#gridLevel,
 #plantType {
   min-width: 0;
 }

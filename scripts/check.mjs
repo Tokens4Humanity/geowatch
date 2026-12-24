@@ -1359,3 +1359,65 @@ test("Sources loads only the selected country's history and renders its chart", 
     assert.match(node.innerHTML, us ? /latest 9 · max 9/ : /latest 4 · max 4/);
   }
 });
+test("transmission registry stays internally consistent and indexes both line ends", async () => {
+  const d = JSON.parse(await fs.readFile("src/grid.json", "utf8"));
+  assert.match(d.asof, /^20\d\d-\d\d-\d\d$/);
+  assert.ok(d.stations.length >= 400 && d.lines.length >= 800);
+  for (const [a, b, kv, count, km] of d.lines) {
+    assert.ok(d.stations[a] && d.stations[b] && a !== b);
+    assert.ok(kv >= 230 && count >= 1 && km >= 0);
+  }
+  for (const [, state, , lat, lng, kvs] of d.stations) {
+    assert.match(state, /^[A-Z]{2}$/);
+    assert.ok(lat > -35 && lat < 6 && lng > -75 && lng < -34);
+    assert.equal(kvs[0], Math.max(...kvs));
+  }
+  const code = await fs.readFile("src/app.js", "utf8");
+  const { indexGrid, levelOf } = vm.runInNewContext(
+    code.slice(
+      code.indexOf("  const gridLevels = ["),
+      code.indexOf("  async function loadGrid("),
+    ) + ";({indexGrid,levelOf})",
+  );
+  assert.deepEqual([800, 525, 500, 440, 345, 230].map(levelOf), [0, 1, 1, 2, 2, 3]);
+  indexGrid(d);
+  assert.equal(d.links.flat().length, d.lines.length * 2);
+  assert.equal(d.order.length, d.stations.length);
+  assert.equal((await request("grid.json")).status, 200);
+});
+test("hotspots match nearby substations and short lines, never old or distant ones", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const hotspotsNear = vm.runInNewContext(
+    code.slice(
+      code.indexOf("  function hotspotsNear("),
+      code.indexOf("  const fireColor"),
+    ) + ";hotspotsNear",
+  );
+  const now = 1e12,
+    site = (lat, lng) => ["X", "MA", "Y", lat, lng, [230]];
+  const short = [0, 1, 230, 1, 60, 0],
+    long = [0, 2, 230, 1, 500, 0];
+  const d = {
+    stations: [site(-5, -45), site(-5, -44.5), site(-9, -45)],
+    lines: [short, long],
+  };
+  const run = (...points) => hotspotsNear(d, [{ points }, {}], now);
+  let r = run([-5.01, -45, now - 5, "A"], [-5.012, -45, now - 9, "A"]);
+  assert.deepEqual([...r.sites.keys()], [0]);
+  assert.equal(r.sites.get(0).count, 2);
+  assert.equal(r.sites.get(0).t, now - 5);
+  // Halfway along the short line, then along the long one.
+  r = run([-5.015, -44.75, now, "A"], [-7, -45, now, "A"]);
+  assert.equal(r.sites.size, 0);
+  assert.deepEqual([...r.lines.keys()], [short]);
+  r = run([-5.03, -44.75, now, "A"], [-5, -45, now - 86400001, "A"]);
+  assert.equal(r.sites.size + r.lines.size, 0);
+});
+test("grid copy never claims that a line is at risk or out of service", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  assert.doesNotMatch(code, /linha em risco|line at risk|linha desligada\b/i);
+  assert.match(code, /Foco detectado por perto/);
+  assert.match(code, /Possível foco próximo ao traçado estimado/);
+  assert.match(code, /Estimated routes · No live line status/);
+  assert.doesNotMatch(code, /t\("Usinas", "Plants"\)/);
+});
