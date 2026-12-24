@@ -281,13 +281,23 @@ function scopePower(row) {
   row.n = Math.max(0, row.n - rural);
   return row;
 }
+// CPFL spells a few municipality names differently from IBGE.
+const cpflNames = {
+  3504602: "Bady Bassit",
+  3509601: "Campo Limpo",
+  4301701: "Barão do Cotegipe",
+};
 function power(k, str, cities) {
   if (k === "cpfl") {
     const d = JSON.parse(str).dados[0],
       t = brTime(d.ultimaAtualizacao);
     return d.cidades
       .filter(
-        (c) => cities[c.codIbge] && fold(cities[c.codIbge][0]) === fold(c.nome),
+        (c) =>
+          cities[c.codIbge] &&
+          [cities[c.codIbge][0], cpflNames[c.codIbge]].some(
+            (name) => name && fold(name) === fold(c.nome),
+          ),
       )
       .map((c) => ({
         id: c.codIbge,

@@ -990,6 +990,38 @@ test("outage disk area follows customer share and has no invented denominator", 
   for (const total of [undefined, 0, 1, NaN, Infinity])
     assert.equal(outageSymbol({ n: 2, total }), "");
 });
+test("CPFL keeps municipalities it spells differently and drops mismatched codes", async () => {
+  const source = await fs.readFile("src/feeds.mjs", "utf8");
+  const power = vm.runInNewContext(source.split("export {")[0] + ";power");
+  const town = (codIbge, nome) => ({
+    codIbge,
+    nome,
+    bairros: [{ nome: "Centro", totalEmergencias: 1, totalProgramadas: 0 }],
+  });
+  const rows = power(
+    "cpfl",
+    JSON.stringify({
+      dados: [
+        {
+          ultimaAtualizacao: "2026-12-23 20:38:49",
+          cidades: [
+            town(3504602, "BADY BASSIT"),
+            town(3509601, "CAMPO LIMPO"),
+            town(4301701, "Barão do Cotegipe"),
+            town(3509502, "CAMPO LIMPO"),
+          ],
+        },
+      ],
+    }),
+    {
+      3504602: ["Bady Bassitt"],
+      3509601: ["Campo Limpo Paulista"],
+      4301701: ["Barão de Cotegipe"],
+      3509502: ["Campinas"],
+    },
+  );
+  assert.equal(rows.map((r) => r.id).join(), "3504602,3509601,4301701");
+});
 test("public alerts keep megaphones without painting regions, including when selected", async () => {
   const code = await fs.readFile("src/app.js", "utf8");
   const alert = {
