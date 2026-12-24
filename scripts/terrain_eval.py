@@ -321,6 +321,9 @@ def table(rows):
         if arctic.any():
             over, middle = sum(abs(gap[arctic]) > limit[arctic]), np.median(gap[arctic])
             notes.append(f"{group}, tiles listing ArcticDEM: {sum(arctic)}, {over} beyond, median {middle:+.1f} m")
+        if any(not r["lat"] or not r["lng"] for r in mine):
+            notes.append(f"{group}: coordinates omitted from the published results")
+            continue
         places = len({(r["lat"], r["lng"]) for r in mine})
         tide = sum(bool(re.search("tide gau?ge", r["name"], re.IGNORECASE)) for r in mine)
         notes.append(f"{group}: {places} distinct positions, {tide} tide gauges")
@@ -347,6 +350,8 @@ def main():
             show(["Gauge", "Flooded", "Tiles", "GLO-30", "HAND", "Over 30 m, flooded and dry"], *orders)
         else:
             rows = load(given[0]) if given else []
+            if any(not r["lat"] or not r["lng"] for r in rows):
+                sys.exit("Coordinates omitted. Run gauges without a CSV to use the live station lists.")
             points = [(r["group"], r["name"], float(r["lat"]), float(r["lng"])) for r in rows] or lists()
             path, failed = measure(folder, points)
             table(load(path))

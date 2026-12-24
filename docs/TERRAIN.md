@@ -95,16 +95,16 @@ Height above the gauge site orders these positions well, and better than HAND. T
 uv run scripts/terrain_eval.py /tmp/terrain table docs/terrain-gauges.csv
 # Section 2, about 6 minutes and 280 MB on a first run
 uv run scripts/terrain_eval.py /tmp/terrain floods
-# Section 1 measured again at the same gauges, about half an hour and 1 GB
-uv run scripts/terrain_eval.py /tmp/terrain gauges docs/terrain-gauges.csv
+# Section 1 measured again with live gauge lists, about half an hour and 1 GB
+uv run scripts/terrain_eval.py /tmp/terrain gauges
 ```
 
-[terrain-gauges.csv](terrain-gauges.csv) holds one line per gauge, read on 2026-12-24. It is kept because the lists are live: a NOAA list read hours later had already changed, and with it the random sample. Leave the file out of the last command to draw from today's lists. Any subset of its lines also works.
+[terrain-gauges.csv](terrain-gauges.csv) holds one line per gauge, read on 2026-12-24. It is kept because the lists are live: a NOAA list read hours later had already changed, and with it the random sample. The Brazilian rows contain the measurements with row numbers only, pending clarification of the station list reuse terms. The table command reproduces the model comparisons offline. Use the live lists to measure Brazilian sites locally. For a fixed sample, supply a CSV containing only rows with coordinates.
 
 | Column | Meaning |
 | --- | --- |
 | `group` | `SGB`, `NOAA` (the sample) or `NOAA-AK` |
-| `name`, `lat`, `lng` | As published by the gauge list |
+| `name`, `lat`, `lng` | NOAA list values. Brazilian names and coordinates are omitted |
 | `outcome` | `stated`, or the reason no figure is given |
 | `tile_sources` | Inputs the tiles around the gauge list: `ned13` (3DEP 1/3 arc-second), `ned` and `ned_topobathy` (3DEP 1/9 arc-second), `pgdc_5m` (ArcticDEM), `srtm`, `gmted`, `etopo1`, `nrcan_cdem` (Canada). Being listed does not show which input supplied a pixel. |
 | `tiles_m` | Gauge-site level in the tiles, in meters |

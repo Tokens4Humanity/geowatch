@@ -1,285 +1,285 @@
 group,name,lat,lng,outcome,tile_sources,tiles_m,tiles_unfiltered_m,second_m
-SGB,ABR - 13450000 - ASSIS BRASIL,-10.94361,-69.56556,stated,srtm,231.0,230.0,226.0
-SGB,BRA - 13470000 - BRASILÉIA,-11.01611,-68.75083,stated,srtm,187.0,185.0,177.5
-SGB,CDO - 13540000 - COLÔNIA DOLORES,-10.56055,-68.70444,lower ground within 300 m,srtm,191.0,190.0,174.5
-SGB,XPU - 13550000 - XAPURI,-10.64972,-68.50638,stated,srtm,164.0,163.0,158.0
-SGB,CAP - 13568000 - CAPIXABA,-10.38861,-67.93527,stated,srtm,146.0,145.0,138.5
-SGB,ESP - 13572000 - ESPALHA,-10.005,-68.52944,stated,srtm,166.0,166.0,159.5
-SGB,RRO - 13578000 - RIO ROLA,-10.05666,-67.96388,stated,gmted+srtm,139.0,138.0,139.9
-SGB,RBR - 13600002 - RIO BRANCO,-9.975,-67.80083,stated,srtm,131.0,130.0,123.0
-SGB,AL - Almeirim,-1.53277,-52.57694,stated,gmted+srtm,0.77,0.77,0.0
-SGB,BAN - Bandeirantes,-13.6897,-50.8,lower ground within 300 m,gmted+srtm,238.0,237.0,240.6
-SGB,BAR - Barcelos,-0.96583,-62.93111,stated,etopo1+srtm,25.0,19.0,20.5
-SGB,BER - Beruri,-3.8989,-61.3742,lower ground within 300 m,gmted+srtm,23.0,22.0,29.2
-SGB,BOV - Boa Vista,2.82611,-60.65805,stated,gmted+srtm,63.29,64.0,60.5
-SGB,CRC - Caracarai,1.82138,-61.12361,stated,gmted+srtm,45.0,43.0,42.0
-SGB,CCI - Cucuí,1.21527,-66.8525,stated,gmted+srtm,79.52,79.0,75.0
-SGB,CUR - Curicuriari,-0.20055,-66.80222,stated,gmted+srtm,51.86,49.0,42.0
-SGB,FBO - Fonte Boa,-2.49138,-66.06166,stated,etopo1+srtm,50.78,50.78,36.0
-SGB,ITC - Itacoatiara,-3.1347,-58.483,site spans over 20 m,gmted+srtm,6.0,5.0,11.0
-SGB,ITA - Itaituba,-4.2756,-55.9822,stated,gmted+srtm,6.92,6.92,5.0
-SGB,JPR - Ji-Paraná,-10.87,-61.93,coarse coordinates,gmted+srtm,136.0,136.0,
-SGB,MCP - Macapá,0.02081,-51.04961,stated,etopo1+srtm,-2.38,-2.38,0.0
-SGB,MRU - Manacapuru,-3.31056,-60.60944,stated,gmted+srtm,6.85,6.84,11.0
-SGB,MAO - Manaus,-3.13667,-60.02694,lower ground within 300 m,etopo1+gmted+srtm,16.0,15.0,12.0
-SGB,OB - Óbidos,-1.91917,-55.51306,stated,gmted+srtm,4.0,3.0,5.3
-SGB,PO - Pedra do Ó,-4.5278,-54.0125,stated,etopo1+srtm,160.0,159.0,154.2
-SGB,PM - Porto de Moz,-1.75306,-52.24066,stated,gmted+srtm,3.0,2.0,0.0
-SGB,PVL - Porto Velho,-8.74833,-63.91694,stated,gmted+srtm,54.0,53.0,51.5
-SGB,RBR - Rio Branco,-9.975,-67.80083,stated,srtm,131.0,130.0,123.0
-SGB,STR - Santarém,-2.41361,-54.73778,stated,gmted+srtm,3.27,3.27,3.5
-SGB,SFA - São Félix do Araguaia,-11.6181,-50.6625,stated,gmted+srtm,189.54,189.54,187.0
-SGB,TAB - Tabatinga,-4.23472,-69.9447,stated,gmted+srtm,63.0,62.0,64.5
-SGB,AC - Araguacema (27320000),-8.8028,-49.5555,stated,gmted+srtm,158.17,158.17,151.5
-SGB,AR - Araguaiana (24850000),-15.7381,-51.8281,stated,gmted+srtm,274.12,274.12,276.0
-SGB,AT - Araguatins (28850000),-5.6344,-48.1297,stated,gmted+srtm,100.54,100.45,91.5
-SGB,AU - Aruanã (25200000),-14.9122,-51.0822,stated,gmted+srtm,250.16,250.16,245.0
-SGB,BD - Bandeirantes (25700000),-13.69,-50.8013,lower ground within 300 m,gmted+srtm,225.0,189.0,222.0
-SGB,BG - Barra do Garças (24700000),-15.8916,-52.228,stated,gmted+srtm,290.87,290.75,281.0
-SGB,CA - Conceição do Araguaia (27500000),-8.2694,-49.2594,stated,gmted+srtm,149.16,149.16,146.0
-SGB,DT - Descarreto (23700000),-5.7894,-47.4689,stated,gmted+srtm,115.55,115.35,108.5
-SGB,IT - Itupiranga (29200000),-5.128,-49.324,pit removed,etopo1+srtm,82.71,68.0,73.0
-SGB,MB - Marabá (29050000),-5.338,-49.124,stated,gmted+srtm,79.89,79.84,76.5
-SGB,SF - São Félix do Araguaia (26350000),-11.6181,-50.6625,stated,gmted+srtm,189.54,189.54,187.0
-SGB,XA - Xambioá (28300000),-6.413,-48.536,stated,etopo1+srtm,133.0,132.0,129.9
-SGB,BVB - BOA VISTA,2.82611,-60.65806,stated,gmted+srtm,63.29,64.0,60.5
-SGB,CCI - Caracaraí,1.82139,-61.12361,stated,gmted+srtm,45.0,43.0,42.0
-SGB,FazBand - Fazenda Bandeira Branca,4.63055,-60.43722,lower ground within 300 m,srtm,676.0,675.0,678.1
-SGB,FazCaju - Fazenda Cajupiranga,3.43805,-61.03666,stated,gmted+srtm,77.26,77.26,75.0
-SGB,FPAR - Fazenda Paraíso,3.31778,-60.34472,stated,gmted+srtm,69.0,69.0,65.0
-SGB,FPAS - Fazenda Passarão,3.20777,-60.57111,lower ground within 300 m,gmted+srtm,72.0,72.0,75.1
-SGB,FéeEsp - Fé e Esperança,2.87083,-61.44055,stated,etopo1+srtm,82.0,80.0,74.0
-SGB,MA - Maracá,3.3528,-61.4222,stated,gmted+srtm,85.0,85.0,84.0
-SGB,MCJ - Mucajaí,2.47139,-60.91778,lower ground within 300 m,gmted+srtm,71.0,71.0,70.3
-SGB,PTAC - Ponte do Tacutu,3.57103,-59.88831,stated,gmted+srtm,73.75,71.0,72.0
-SGB,VSU - Vila Surumu,4.1961,-60.7939,stated,srtm,119.0,118.0,118.0
-SGB,871700 - Barca do Caí - WEB,-29.59013,-51.38353,stated,srtm,9.0,9.0,6.0
-SGB,8716859 - Bom Princípio - WEB,-29.5072,-51.3556,stated,srtm,19.0,17.0,10.5
-SGB,872300 - Costa do Rio Cadeia - WEB,-29.58993,-51.3137,site spans over 20 m,srtm,15.0,13.0,10.4
-SGB,871650 - Feliz - WEB,-29.45547,-51.30632,lower ground within 300 m,srtm,31.0,31.0,20.0
-SGB,871500 - Linha Gonzaga - WEB,-29.30556,-50.99667,site spans over 20 m,srtm,131.0,129.0,130.5
-SGB,871600 - Nova Palmira - WEB,-29.33534,-51.18888,stated,srtm,59.0,58.0,52.0
-SGB,8730000 - Passo do Caí - WEB,-29.86464,-51.36369,stated,gmted+srtm,3.0,2.0,0.5
-SGB,872700 - Passo Montenegro - WEB,-29.70109,-51.4402,stated,srtm,6.0,6.0,4.0
-SGB,ANA-PC - Picada Café,-29.4619,-51.14,site spans over 20 m,srtm,79.0,78.0,71.0
-SGB,871680 - São Vendelino - WEB,-29.38278,-51.36889,stated,srtm,73.0,71.0,71.1
-SGB,871630 - Vale Real - WEB,-29.39994,-51.25363,stated,srtm,43.0,42.0,34.0
-SGB,BO - Belo Oriente,-19.32972,-42.37083,lower ground within 300 m,gmted+srtm,203.0,205.0,196.0
-SGB,BRS - Brecha (SAH),-20.54923,-42.9662,lower ground within 300 m,srtm,573.0,573.0,574.0
-SGB,CO - Cachoeira dos Óculos,-19.7875,-42.4825,site spans over 20 m,gmted+srtm,249.27,252.0,250.4
-SGB,CL - Colatina,-19.50917,-40.60556,lower ground within 300 m,gmted+srtm,44.0,44.0,32.0
-SGB,GV - Governador Valadares,-18.88333,-41.95083,stated,gmted+srtm,154.44,154.42,150.0
-SGB,LI - Linhares,-19.41528,-40.07556,lower ground within 300 m,gmted+srtm,13.43,13.43,14.5
-SGB,MC - Mário de Carvalho,-19.525,-42.64417,stated,srtm,234.0,231.0,223.0
-SGB,NV - Naque Velho,-19.18861,-42.42306,stated,etopo1+srtm,197.0,197.0,195.5
-SGB,NE - Nova Era Telemétrica,-19.76667,-43.02611,stated,srtm,520.0,519.0,508.5
-SGB,PN - Ponte Nova,-20.38361,-42.9,lower ground within 300 m,srtm,425.0,427.0,440.9
-SGB,RP - Rio Piracicaba,-19.93056,-43.17278,stated,gmted+srtm,618.0,618.0,609.0
-SGB,TU - Tumiritinga,-18.98056,-41.63333,stated,gmted+srtm,133.0,132.0,133.6
-SGB,VM - Vila Matias,-18.575,-41.91806,stated,srtm,193.0,192.0,186.0
-SGB,87398750 - 4 Irmãos Canal Gravataí,-29.9803,-50.7439,stated,gmted+srtm,9.0,9.0,6.3
-SGB,87406000 - Albatroz,-29.96583,-51.16555,stated,gmted+srtm,2.0,2.0,0.0
-SGB,87318000 - Arroio Caraá,-29.791,-50.4338,stated,srtm,41.0,40.0,38.7
-SGB,87170000 - Barca do Caí,-29.59,-51.38333,stated,srtm,9.0,9.0,6.0
-SGB,86780000 - Barra do Fão,-29.22388,-52.16222,stated,srtm,72.0,71.0,65.0
-SGB,87168590 - Bom Princípio,-29.5072,-51.3556,stated,srtm,19.0,17.0,10.5
-SGB,86881000 - Bom Retiro do Sul Montante,-29.60805,-51.95111,stated,gmted+srtm,11.07,11.0,9.0
-SGB,87450004 - Cais Mauá C6,-30.0211,-51.2211,stated,etopo1+gmted+srtm,0.59,0.59,0.0
-SGB,85623010 - Camping São Sepé,-30.1942,-53.5633,stated,srtm,70.0,68.0,66.2
-SGB,87380000 - Campo Bom,-29.69166,-51.04611,stated,srtm,9.0,8.0,7.0
-SGB,87401750 - CORSAN Alvorada,-29.9683,-51.0367,stated,srtm,3.0,3.0,1.8
-SGB,87230000 - Costa do Rio Cadeia Montante,-29.59055,-51.31361,stated,srtm,15.0,13.0,10.4
-SGB,85400000 - Dona Francisca,-29.62694,-53.35277,stated,gmted+srtm,39.0,38.0,34.0
-SGB,86720000 - Encantado,-29.24361,-51.86139,stated,gmted+srtm,37.32,37.32,29.5
-SGB,86879300 - Estrela,-29.47167,-51.965,stated,gmted+srtm,17.7,16.63,14.0
-SGB,87165001 - Feliz,-29.455,-51.30611,stated,srtm,31.0,31.0,20.0
-SGB,87376000 - Foz do Paranhana,-29.6858,-50.8122,stated,srtm,19.0,18.0,9.0
-SGB,87450005 - Ilha da Pintada,-30.03,-51.25055,stated,etopo1+gmted+srtm,1.0,-1.0,0.0
-SGB,87460120 - Ipanema,-30.13527,-51.23277,stated,gmted+srtm,4.1,7.0,0.0
-SGB,86560000 - Linha Colombo,-28.91222,-51.95305,site spans over 20 m,srtm,208.0,207.0,197.0
-SGB,87150000 - Linha Gonzaga,-29.3075,-50.99583,lower ground within 300 m,srtm,138.0,134.0,131.5
-SGB,86472000 - Linha José Júlio,-29.09777,-51.69972,site spans over 20 m,srtm,75.0,75.0,66.5
-SGB,86510000 - Muçum,-29.16722,-51.86861,lower ground within 300 m,srtm,54.0,51.0,38.0
-SGB,87160000 - Nova Palmira,-29.33555,-51.18888,stated,srtm,59.0,58.0,52.0
-SGB,86500000 - Passo Carreiro,-28.84888,-51.8325,site spans over 20 m,srtm,247.0,245.0,239.5
-SGB,87399000 - Passo das Canoas Auxiliar,-29.96444,-50.97777,stated,gmted+srtm,5.0,4.0,0.0
-SGB,87300000 - Passo do Caí,-29.86464,-51.36369,stated,gmted+srtm,3.0,2.0,0.5
-SGB,87270000 - Passo Montenegro,-29.70111,-51.44111,stated,srtm,6.0,6.0,4.0
-SGB,85642000 - Passo São Lourenço,-30.00777,-53.01555,lower ground within 300 m,gmted+srtm,25.0,25.0,23.8
-SGB,86160000 - Passo Tainhas,-28.86805,-50.45611,stated,srtm,628.0,626.0,623.5
-SGB,87189000 - Picada Café,-29.4614,-51.14,stated,srtm,79.0,79.0,71.0
-SGB,86895000 - Porto Mariante,-29.69222,-51.97,stated,gmted+srtm,8.74,6.0,7.0
-SGB,85900000 - Rio Pardo,-29.995,-52.37555,stated,gmted+srtm,11.0,11.0,12.3
-SGB,86472600 - Santa Tereza,-29.17805,-51.73222,lower ground within 300 m,srtm,66.0,64.0,54.0
-SGB,87382000 - São Leopoldo,-29.75888,-51.14833,stated,srtm,2.0,1.0,2.0
-SGB,87168000 - São Vendelino,-29.38277,-51.36888,stated,srtm,73.0,71.0,71.1
-SGB,86950000 - Taquari,-29.80694,-51.87583,stated,gmted+srtm,4.01,0.0,3.0
-SGB,87242000 - Terminal CATSUL Guaíba,-30.1075,-51.3111,stated,gmted+srtm,0.62,0.73,0.0
-SGB,87010000 - Triunfo,-29.9419,-51.6942,stated,gmted+srtm,2.0,2.0,0.5
-SGB,87450020 - Usina do Gasômetro,-30.03472,-51.24194,stated,etopo1+gmted+srtm,1.49,1.49,0.0
-SGB,87163000 - Vale Real,-29.39972,-51.25361,stated,srtm,43.0,42.0,34.0
-SGB,CAN - Cantanhede,-3.63297,-44.37489,stated,srtm,18.0,17.0,12.0
-SGB,CAX - Caxias,-4.865,-43.36805,stated,srtm,57.0,56.0,51.0
-SGB,COD - Codó,-4.45583,-43.88,stated,srtm,34.0,32.0,30.5
-SGB,COL - Colinas,-6.02722,-44.25222,stated,srtm,129.0,129.0,125.5
-SGB,COR - Coroatá,-4.12609,-44.13056,stated,srtm,22.0,21.0,21.0
-SGB,ITA - Itapecuru-Mirim,-3.39218,-44.36193,stated,srtm,12.0,10.0,8.0
-SGB,MON - Montevideu,-5.33889,-43.88388,stated,srtm,85.0,84.0,76.5
-SGB,PEL - 15050001 - PONTES E LACERDA,-15.2153,-59.3539,stated,srtm,226.0,225.0,222.5
-SGB,PIM - 15130000 - PIMENTEIRAS,-13.48624,-61.05052,stated,gmted+srtm,167.7,167.53,164.0
-SGB,PDN - 15150000 - PEDRAS NEGRAS,-12.85296,-62.8993,stated,gmted+srtm,142.96,142.9,138.0
-SGB,PRB - 15200000 - PRINCIPE DA BEIRA,-12.42666,-64.42527,stated,gmted+srtm,129.23,129.23,122.0
-SGB,GRM - 15250000 - GUAJARÁ-MIRIM,-10.7925,-65.34778,stated,gmted+srtm,118.42,118.42,110.5
-SGB,JRB - 15318000 - UHE JIRAU JUSANTE RIO BENI,-10.36706,-65.38253,stated,gmted+srtm,103.0,102.97,103.5
-SGB,MNJ - 15326000 - MORADA NOVA JUSANTE,-9.7847,-65.5275,stated,gmted+srtm,98.0,97.0,88.0
-SGB,PVL - 15400000 - PORTO VELHO,-8.74833,-63.91694,stated,gmted+srtm,54.0,53.0,51.5
-SGB,JPR - 15560000 - JI-PARANÁ,-10.87,-61.93,coarse coordinates,gmted+srtm,136.0,136.0,
-SGB,can - CANHOTINHO - 39575000,-8.8825,-36.2186,stated,srtm,510.0,510.0,506.2
-SGB,CORR - CORRENTES - 39690000,-9.1315,-36.3227,stated,srtm,373.0,373.0,369.9
-SGB,fbf - FAZENDA BOA FORTUNA - 39770000,-9.4672,-35.8597,stated,srtm,46.0,45.0,40.0
-SGB,mur - MURICI PONTE - 39760000,-9.3136,-35.9497,stated,srtm,80.0,80.0,80.8
-SGB,pal - PALMEIRINA - 39715000,-9.00194,-36.3264,stated,gmted+srtm,528.0,526.0,524.5
-SGB,smu - SANTANA DO MUNDAÚ,-9.1678,-36.2175,lower ground within 300 m,srtm,220.0,219.0,216.1
-SGB,sjl - SÃO JOSÉ DA LAJE - 39720000,-9.0042,-36.0511,stated,srtm,264.0,262.0,258.4
-SGB,upa - UNIÃO DOS PALMARES - 39740000,-9.1544,-36.0358,stated,srtm,138.0,137.0,132.0
-SGB,SFI - 58880001 - SÃO FIDÉLIS,-21.6451,-41.7523,stated,gmted+srtm,21.0,21.0,14.5
-SGB,PMU - 58920000 - PATROCÍNIO DO MURIAÉ,-21.15056,-42.21444,stated,srtm,176.0,174.0,170.5
-SGB,CLA - 58930000 - CARANGOLA,-20.73833,-42.02389,stated,srtm,402.0,400.0,396.5
-SGB,PLA - 58934000 - PORCIÚNCULA,-20.96139,-42.03778,stated,srtm,188.0,187.0,183.5
-SGB,INA - 58940000 - ITAPERUNA,-21.20722,-41.89194,stated,srtm,106.0,104.0,105.0
-SGB,CMO - 58960000 - CARDOSO MOREIRA,-21.49139,-41.61333,site spans over 20 m,srtm,21.0,21.0,16.5
-SGB,CPS - 58974000 - CAMPOS,-21.75094,-41.32434,stated,gmted+srtm,7.57,7.66,4.0
-SGB,ACG - ACIMA DO CORREGO GRANDE,-16.6081,-55.2064,stated,etopo1+srtm,175.0,172.0,163.0
-SGB,AQD - AQUIDAUANA,-20.47,-55.8,coarse coordinates,srtm,144.0,144.0,
-SGB,BDBG - BARRA DO BUGRES,-15.07,-57.18,coarse coordinates,gmted+srtm,183.0,183.0,
-SGB,BVN - BELA VISTA DO NORTE,-17.64,-57.69,coarse coordinates,gmted+srtm,93.0,92.0,
-SGB,CAC - CÁCERES (DNPVN),-16.07,-57.7,coarse coordinates,gmted+srtm,117.0,116.0,
-SGB,CXM - COXIM,-18.5,-54.76,coarse coordinates,gmted+srtm,196.73,196.66,
-SGB,CGB - CUIABÁ-BEIRA RIO,-15.6189,-56.0997,pit removed,gmted+srtm,150.92,132.0,143.0
-SGB,MT7338 - ESTRADA MT-738,-20.76,-56.09,coarse coordinates,srtm,141.0,140.0,
-SGB,FTCbr - FORTE COIMBRA,-19.91,-57.78,coarse coordinates,gmted+srtm,83.0,82.0,
-SGB,LAD - LADÁRIO (BASE NAVAL),-19.0,-57.59,coarse coordinates,gmted+srtm,84.7,84.7,
-SGB,PLM - PALMEIRAS,-20.44,-55.42,coarse coordinates,srtm,185.0,185.0,
-SGB,PCçao - PORTO CONCEIÇÃO,-17.14,-57.35,coarse coordinates,gmted+srtm,98.0,97.0,
-SGB,PEsp - PORTO ESPERANÇA,-19.6,-57.43,coarse coordinates,gmted+srtm,83.0,83.0,
-SGB,TAIAM - POUSADA TAIAMÃ (Ex-Porto Jofre),-17.36,-56.77,coarse coordinates,gmted+srtm,112.0,111.0,
-SGB,SJer - SÃO JERÔNIMO,-17.2,-56.0,coarse coordinates,gmted+srtm,122.0,121.0,
-SGB,SJPq - SÃO JOSÉ DO PIQUIRI,-17.29,-56.38,coarse coordinates,gmted+srtm,120.0,119.0,
-SGB,MRND - MIRANDA,-20.24,-56.39,coarse coordinates,gmted+srtm,117.0,117.0,
-SGB,PMurt - PORTO MURTINHO,-21.7,-57.89,coarse coordinates,gmted+srtm,77.51,76.0,
-SGB,AP - Alto do Parnaíba,-9.11314,-45.92611,stated,srtm,273.0,272.0,269.0
-SGB,BAL - Balsas,-7.53483,-46.03611,stated,srtm,235.0,235.0,230.0
-SGB,BG - Barão de Grajaú,-6.7619,-43.0264,stated,gmted+srtm,105.06,105.0,100.5
-SGB,BLC - Barra do Lance,-7.24714,-43.64897,stated,srtm,142.0,140.0,137.0
-SGB,CN - Coelho Neto,-4.28886,-42.98558,stated,etopo1+srtm,40.0,39.0,34.0
-SGB,CCII - Cristino Castro II,-8.7925,-44.20706,lower ground within 300 m,srtm,230.0,230.0,229.0
-SGB,ESP - Esperantina,-3.9,-42.23,coarse coordinates,etopo1+srtm,56.0,56.0,
-SGB,FAL - Fazenda Alegria,-4.40964,-42.18128,stated,srtm,96.0,94.0,92.0
-SGB,FB - Fazenda Bandeira,-7.39044,-44.61381,stated,srtm,175.0,175.0,170.2
-SGB,FBE - Fazenda Boa Esperança,-5.22305,-41.7375,site spans over 20 m,srtm,118.0,116.0,112.5
-SGB,FC - Fazenda Cantinho II,-5.2025,-42.69667,stated,etopo1+srtm,63.0,59.0,55.5
-SGB,FPII - Fazenda Paracati II,-8.27167,-45.66472,stated,srtm,236.0,235.0,229.0
-SGB,FTII - Fazenda Talhada II,-6.98611,-42.08833,stated,srtm,141.0,139.0,138.6
-SGB,FV - Fazenda Veneza,-5.57206,-43.02436,stated,gmted+srtm,73.91,73.82,65.0
-SGB,FUP - Formosa do Uruçuí Preto,-8.67222,-44.88528,stated,srtm,287.0,286.0,285.5
-SGB,FA - Francisco Ayres,-6.62255,-42.69765,stated,srtm,109.0,107.0,105.7
-SGB,GUA - Guadalupe,-6.77234,-43.5471,stated,gmted+srtm,122.0,121.0,114.0
-SGB,LZ - Luzilândia,-3.45436,-42.36992,stated,etopo1+srtm,17.76,17.0,14.0
-SGB,PB - Pedra Branca,-4.39306,-42.40722,stated,srtm,88.0,88.0,85.5
-SGB,PDNH - Pedrinhas,-4.23775,-42.30539,stated,srtm,82.0,77.0,81.0
-SGB,PRC - Piracuruca,-3.93739,-41.71769,stated,srtm,54.0,52.0,50.0
-SGB,PIT - Ponte da Itaueira,-6.80956,-42.95778,stated,srtm,119.0,118.0,117.6
-SGB,PP - Prata do Piaui,-5.66244,-42.20528,stated,srtm,79.0,76.0,76.0
-SGB,RG - Redenção do Gurguéia,-9.53972,-44.60139,stated,etopo1+srtm,291.0,290.0,287.2
-SGB,SCPII - Santa Cruz do Piauí II,-7.18597,-41.7705,stated,srtm,165.0,164.0,160.9
-SGB,SFB - São Felix de Balsas,-7.08208,-44.81244,lower ground within 300 m,srtm,178.0,178.0,169.5
-SGB,SJP - São João do Piauí,-8.35608,-42.24539,stated,gmted+srtm,209.0,208.0,206.2
-SGB,SV - Sítio Velho,-7.38092,-44.82667,stated,srtm,179.0,178.0,170.5
-SGB,TE - Teresina Chesf,-5.13522,-42.81108,stated,etopo1+srtm,59.0,55.0,53.0
-SGB,TGS - Tinguis,-3.72422,-41.97442,stated,etopo1+srtm,16.0,15.0,15.3
-SGB,GUA - 58730001 - GUARANI,-21.35621,-43.05009,site spans over 20 m,srtm,404.0,403.0,391.5
-SGB,ADT - 58735000 - ASTOLFO DUTRA,-21.3094,-42.86185,stated,gmted+srtm,243.0,242.0,236.0
-SGB,XOP - 58736000 - BARRA DO XOPOTÓ,-21.29295,-42.81975,stated,gmted+srtm,231.0,230.0,225.5
-SGB,MAU - 58765010 - USINA MAURÍCIO JUSANTE,-21.4502,-42.7994,stated,srtm,187.0,187.0,179.5
-SGB,CTG - 58770000 - CATAGUASES,-21.39,-42.70164,stated,srtm,170.0,169.0,163.5
-SGB,PAD - 58790002 - SANTO ANTÔNIO DE PÁDUA,-21.53786,-42.15778,stated,srtm,84.0,84.0,79.0
-SGB,APE - 58792100 - APERIBÉ,-21.62083,-42.10068,stated,gmted+srtm,65.0,65.0,58.5
-SGB,BA - Barra-46998000,-11.0928,-43.1403,stated,etopo1+srtm,404.76,404.76,399.0
-SGB,BJL - Bom Jesus da Lapa - 45480000,-13.2572,-43.435,stated,etopo1+srtm,427.06,427.06,420.0
-SGB,BO - Boqueirão-46902000,-11.3553,-43.8456,stated,gmted+srtm,413.0,413.0,411.5
-SGB,CM - Cachoeira da Manteiga-42210000,-16.65745,-45.08106,stated,etopo1+srtm,476.0,472.0,464.5
-SGB,CA - Carinhanha-45298000,-14.3044,-43.7633,stated,etopo1+srtm,442.9,442.9,430.5
-SGB,GA - Gameleira-46035000,-12.8686,-43.3797,stated,gmted+srtm,420.96,420.96,415.0
-SGB,IB - Ibotirama-46150000,-12.1825,-43.2231,stated,gmted+srtm,413.9,413.0,408.5
-SGB,JU - Juazeiro-48020000,-9.4064,-40.5036,stated,gmted+srtm,357.82,357.7,357.0
-SGB,MG - Manga-44500000,-14.7572,-43.9322,stated,etopo1+srtm,448.52,448.52,435.0
-SGB,MP - Morpara-46360000,-11.5583,-43.2825,stated,gmted+srtm,404.59,404.59,403.0
-SGB,PM - Pedras de Maria da Cruz-44290002,-15.7022,-44.5469,stated,gmted+srtm,453.0,452.97,448.0
-SGB,PI - Pirapora-41135000,-17.36916,-44.94333,stated,etopo1+srtm,485.38,484.0,480.5
-SGB,PN - Porto Novo-45960001,-13.2914,-43.9089,stated,srtm,433.0,431.0,425.0
-SGB,PO - Propriá-49705000,-10.2139,-36.8239,stated,gmted+srtm,2.76,2.58,1.5
-SGB,SF - São Francisco-44200000,-15.94972,-44.86166,stated,gmted+srtm,470.0,470.0,469.5
-SGB,SGA - São Gonçalo do Abaeté-41090006,-18.1092,-45.4664,stated,srtm,559.0,558.0,554.1
-SGB,SR - São Romão-43200000,-16.37178,-45.0664,stated,gmted+srtm,466.2,465.0,461.0
-SGB,VP - Várzea da Palma-41990000,-17.59388,-44.71475,stated,etopo1+srtm,492.0,488.0,479.5
-SGB,86780000 - Barra do Fão,-29.2239,-52.1622,stated,srtm,72.0,71.0,65.0
-SGB,86881000 - Bom Retiro do Sul,-29.60837,-51.9504,stated,gmted+srtm,9.96,9.96,8.5
-SGB,86720000 - Encantado,-29.24361,-51.86139,stated,gmted+srtm,37.32,37.32,29.5
-SGB,8687930 - Estrela,-29.47166,-51.965,stated,gmted+srtm,17.7,16.63,14.0
-SGB,86560000 - Linha Colombo,-28.9122,-51.9531,site spans over 20 m,srtm,208.0,207.0,197.0
-SGB,86472000 - Linha José Júlio,-29.09807,-51.69956,lower ground within 300 m,srtm,76.0,76.0,70.2
-SGB,8651000 - Muçum,-29.16694,-51.86722,stated,srtm,47.0,47.0,38.0
-SGB,86500000 - Passo Carreiro,-28.84888,-51.8325,site spans over 20 m,srtm,247.0,245.0,239.5
-SGB,86160000 - Passo Tainhas,-28.88269,-50.39594,lower ground within 300 m,srtm,861.0,861.0,862.9
-SGB,86895000 - Porto Mariante,-29.69958,-51.9665,stated,gmted+srtm,7.52,7.17,6.5
-SGB,86472600 - Santa Tereza,-29.1783,-51.7324,site spans over 20 m,srtm,65.0,62.0,54.0
-SGB,86950000 - Taquari,-29.80688,-51.87659,stated,gmted+srtm,3.8,3.68,3.0
-SGB,7675000 - Alegrete,-29.76833,-55.7875,stated,gmted+srtm,74.0,73.0,68.5
-SGB,7450000 - Alto Uruguai,-27.3009,-54.14,lower ground within 300 m,gmted+srtm,128.13,128.13,122.5
-SGB,7396000 - Barra do Chapecó Aux.,-27.0419,-52.9544,site spans over 20 m,gmted+srtm,237.04,237.04,234.0
-SGB,7625100 - Dom Pedrito,-30.9703,-54.6933,stated,gmted+srtm,126.0,124.0,118.5
-SGB,7135000 - Encruzilhada II,-27.50777,-50.11277,stated,srtm,833.0,832.0,828.0
-SGB,7555000 - Garruchos,-28.1825,-55.64333,pit removed,gmted+srtm,66.06,52.0,61.0
-SGB,7430000 - Guatapara de Baixo,-26.5881,-53.4536,site spans over 20 m,srtm,330.0,329.0,322.0
-SGB,7410000 - Iraí,-27.19027,-53.26527,lower ground within 300 m,gmted+srtm,217.0,216.0,211.7
-SGB,7432900 - Itapiranga,-27.17198,-53.70977,stated,gmted+srtm,169.04,168.94,164.5
-SGB,7284900 - Joaçaba I,-27.1594,-51.4811,site spans over 20 m,srtm,518.0,517.0,507.5
-SGB,7429500 - Linha Jataí,-27.0133,-53.2953,stated,srtm,250.0,250.0,247.1
-SGB,7656000 - Manoel Viana,-29.59555,-55.48083,stated,gmted+srtm,65.0,63.0,63.5
-SGB,7674200 - Passo do Osório,-29.9511,-55.6003,stated,srtm,90.0,88.0,87.6
-SGB,7670000 - Passo dos Britos,-29.9731,-55.7478,stated,srtm,83.0,81.0,79.5
-SGB,7680000 - Passo Mariano Pinto,-29.30833,-56.05472,stated,gmted+srtm,58.0,58.0,52.5
-SGB,7578000 - Passo São Borja,-28.63,-56.03944,lower ground within 300 m,gmted+srtm,66.0,66.0,63.9
-SGB,7630000 - Ponte Ibicuí da Armada,-30.28083,-54.90361,stated,gmted+srtm,88.0,88.0,84.0
-SGB,7377000 - Porto Fae Novo,-26.81684,-52.73333,stated,srtm,325.0,323.0,320.0
-SGB,7480000 - Porto Lucena,-27.85444,-55.0225,site spans over 20 m,gmted+srtm,98.0,98.0,96.2
-SGB,7472000 - Porto Mauá,-27.578,-54.683,lower ground within 300 m,gmted+srtm,118.0,118.0,115.2
-SGB,7750000 - Quaraí,-30.38444,-56.46583,lower ground within 300 m,srtm,92.0,92.0,88.6
-SGB,RBO - Rio Bonito,-27.7022,-49.84,site spans over 20 m,srtm,838.0,837.0,837.5
-SGB,7271500 - Rio das Antas,-26.8958,-51.0756,stated,srtm,780.0,777.0,775.0
-SGB,7631000 - Rosário do Sul,-30.24277,-54.91611,stated,gmted+srtm,90.71,90.56,83.5
-SGB,7523000 - Santo Ângelo,-28.35461,-54.26741,stated,srtm,189.0,187.0,191.5
-SGB,7390000 - Saudades,-26.9244,-53.0089,stated,srtm,271.0,270.0,268.0
-SGB,7281000 - Tangará,-27.0881,-51.2581,stated,srtm,640.0,637.0,629.5
-SGB,7120000 - Vila Canoas,-27.8028,-49.7786,stated,srtm,842.0,842.0,840.5
-SGB,7590000 - Itaqui,-29.11805,-56.55777,stated,gmted+srtm,49.0,48.0,46.0
-SGB,7715000 - Uruguaiana,-29.74805,-57.08944,stated,gmted+srtm,43.77,43.0,42.0
-SGB,JQBA - Jequitibá,-19.23555,-44.02073,stated,srtm,610.0,609.0,606.0
-SGB,PTLI - Ponte do Licínio,-18.67196,-44.19282,stated,srtm,548.0,547.0,544.0
-SGB,PRS - Ponte Raul Soares,-19.55972,-43.91111,stated,gmted+srtm,646.0,644.0,643.0
-SGB,PRJU - Presidente Juscelino,-18.64586,-44.05034,stated,srtm,555.0,555.0,548.0
-SGB,RAP - Raposos,-19.96327,-43.80686,stated,gmted+srtm,711.0,710.0,706.5
-SGB,RIA - Rio Acima,-20.09194,-43.79194,site spans over 20 m,gmted+srtm,740.0,738.0,732.5
-SGB,SHP - Santo Hipólito,-18.30611,-44.22583,lower ground within 300 m,srtm,527.0,525.0,516.0
-SGB,VZPA - Varzea da Palma,-17.59,-44.7148,stated,etopo1+srtm,492.0,487.0,479.5
-SGB,BSR - 18460000 - Boa Sorte,-6.73505,-51.99488,stated,gmted+srtm,184.0,182.0,178.0
-SGB,BES - 18500000 - Boa Esperança,-6.74126,-51.76983,stated,gmted+srtm,191.0,191.0,184.0
-SGB,PDO - 18700000 - PEDRA DO Ó,-4.5329,-54.0131,lower ground within 300 m,etopo1+srtm,164.36,164.36,148.0
-SGB,ALT - 18850000 - Altamira,-3.21461,-52.21227,stated,etopo1+srtm,87.47,87.47,91.5
-SGB,BMJ - 18935000 - UHE Belo Monte Jusante,-2.91653,-51.92058,site spans over 20 m,gmted+srtm,1.96,1.96,1.0
-SGB,VXG - 18936000 - Vitória do Xingu,-2.8812,-52.0117,stated,gmted+srtm,2.0,1.0,1.0
-SGB,SZL - 18938001 - Souzel,-2.6219,-51.9545,stated,etopo1+srtm,6.97,0.0,0.0
-SGB,PMZ - 18950003 - Porto de Moz,-1.7521,-52.24003,stated,gmted+srtm,4.0,3.0,0.0
+SGB,Row 1,,,stated,srtm,231.0,230.0,226.0
+SGB,Row 2,,,stated,srtm,187.0,185.0,177.5
+SGB,Row 3,,,lower ground within 300 m,srtm,191.0,190.0,174.5
+SGB,Row 4,,,stated,srtm,164.0,163.0,158.0
+SGB,Row 5,,,stated,srtm,146.0,145.0,138.5
+SGB,Row 6,,,stated,srtm,166.0,166.0,159.5
+SGB,Row 7,,,stated,gmted+srtm,139.0,138.0,139.9
+SGB,Row 8,,,stated,srtm,131.0,130.0,123.0
+SGB,Row 9,,,stated,gmted+srtm,0.77,0.77,0.0
+SGB,Row 10,,,lower ground within 300 m,gmted+srtm,238.0,237.0,240.6
+SGB,Row 11,,,stated,etopo1+srtm,25.0,19.0,20.5
+SGB,Row 12,,,lower ground within 300 m,gmted+srtm,23.0,22.0,29.2
+SGB,Row 13,,,stated,gmted+srtm,63.29,64.0,60.5
+SGB,Row 14,,,stated,gmted+srtm,45.0,43.0,42.0
+SGB,Row 15,,,stated,gmted+srtm,79.52,79.0,75.0
+SGB,Row 16,,,stated,gmted+srtm,51.86,49.0,42.0
+SGB,Row 17,,,stated,etopo1+srtm,50.78,50.78,36.0
+SGB,Row 18,,,site spans over 20 m,gmted+srtm,6.0,5.0,11.0
+SGB,Row 19,,,stated,gmted+srtm,6.92,6.92,5.0
+SGB,Row 20,,,coarse coordinates,gmted+srtm,136.0,136.0,
+SGB,Row 21,,,stated,etopo1+srtm,-2.38,-2.38,0.0
+SGB,Row 22,,,stated,gmted+srtm,6.85,6.84,11.0
+SGB,Row 23,,,lower ground within 300 m,etopo1+gmted+srtm,16.0,15.0,12.0
+SGB,Row 24,,,stated,gmted+srtm,4.0,3.0,5.3
+SGB,Row 25,,,stated,etopo1+srtm,160.0,159.0,154.2
+SGB,Row 26,,,stated,gmted+srtm,3.0,2.0,0.0
+SGB,Row 27,,,stated,gmted+srtm,54.0,53.0,51.5
+SGB,Row 28,,,stated,srtm,131.0,130.0,123.0
+SGB,Row 29,,,stated,gmted+srtm,3.27,3.27,3.5
+SGB,Row 30,,,stated,gmted+srtm,189.54,189.54,187.0
+SGB,Row 31,,,stated,gmted+srtm,63.0,62.0,64.5
+SGB,Row 32,,,stated,gmted+srtm,158.17,158.17,151.5
+SGB,Row 33,,,stated,gmted+srtm,274.12,274.12,276.0
+SGB,Row 34,,,stated,gmted+srtm,100.54,100.45,91.5
+SGB,Row 35,,,stated,gmted+srtm,250.16,250.16,245.0
+SGB,Row 36,,,lower ground within 300 m,gmted+srtm,225.0,189.0,222.0
+SGB,Row 37,,,stated,gmted+srtm,290.87,290.75,281.0
+SGB,Row 38,,,stated,gmted+srtm,149.16,149.16,146.0
+SGB,Row 39,,,stated,gmted+srtm,115.55,115.35,108.5
+SGB,Row 40,,,pit removed,etopo1+srtm,82.71,68.0,73.0
+SGB,Row 41,,,stated,gmted+srtm,79.89,79.84,76.5
+SGB,Row 42,,,stated,gmted+srtm,189.54,189.54,187.0
+SGB,Row 43,,,stated,etopo1+srtm,133.0,132.0,129.9
+SGB,Row 44,,,stated,gmted+srtm,63.29,64.0,60.5
+SGB,Row 45,,,stated,gmted+srtm,45.0,43.0,42.0
+SGB,Row 46,,,lower ground within 300 m,srtm,676.0,675.0,678.1
+SGB,Row 47,,,stated,gmted+srtm,77.26,77.26,75.0
+SGB,Row 48,,,stated,gmted+srtm,69.0,69.0,65.0
+SGB,Row 49,,,lower ground within 300 m,gmted+srtm,72.0,72.0,75.1
+SGB,Row 50,,,stated,etopo1+srtm,82.0,80.0,74.0
+SGB,Row 51,,,stated,gmted+srtm,85.0,85.0,84.0
+SGB,Row 52,,,lower ground within 300 m,gmted+srtm,71.0,71.0,70.3
+SGB,Row 53,,,stated,gmted+srtm,73.75,71.0,72.0
+SGB,Row 54,,,stated,srtm,119.0,118.0,118.0
+SGB,Row 55,,,stated,srtm,9.0,9.0,6.0
+SGB,Row 56,,,stated,srtm,19.0,17.0,10.5
+SGB,Row 57,,,site spans over 20 m,srtm,15.0,13.0,10.4
+SGB,Row 58,,,lower ground within 300 m,srtm,31.0,31.0,20.0
+SGB,Row 59,,,site spans over 20 m,srtm,131.0,129.0,130.5
+SGB,Row 60,,,stated,srtm,59.0,58.0,52.0
+SGB,Row 61,,,stated,gmted+srtm,3.0,2.0,0.5
+SGB,Row 62,,,stated,srtm,6.0,6.0,4.0
+SGB,Row 63,,,site spans over 20 m,srtm,79.0,78.0,71.0
+SGB,Row 64,,,stated,srtm,73.0,71.0,71.1
+SGB,Row 65,,,stated,srtm,43.0,42.0,34.0
+SGB,Row 66,,,lower ground within 300 m,gmted+srtm,203.0,205.0,196.0
+SGB,Row 67,,,lower ground within 300 m,srtm,573.0,573.0,574.0
+SGB,Row 68,,,site spans over 20 m,gmted+srtm,249.27,252.0,250.4
+SGB,Row 69,,,lower ground within 300 m,gmted+srtm,44.0,44.0,32.0
+SGB,Row 70,,,stated,gmted+srtm,154.44,154.42,150.0
+SGB,Row 71,,,lower ground within 300 m,gmted+srtm,13.43,13.43,14.5
+SGB,Row 72,,,stated,srtm,234.0,231.0,223.0
+SGB,Row 73,,,stated,etopo1+srtm,197.0,197.0,195.5
+SGB,Row 74,,,stated,srtm,520.0,519.0,508.5
+SGB,Row 75,,,lower ground within 300 m,srtm,425.0,427.0,440.9
+SGB,Row 76,,,stated,gmted+srtm,618.0,618.0,609.0
+SGB,Row 77,,,stated,gmted+srtm,133.0,132.0,133.6
+SGB,Row 78,,,stated,srtm,193.0,192.0,186.0
+SGB,Row 79,,,stated,gmted+srtm,9.0,9.0,6.3
+SGB,Row 80,,,stated,gmted+srtm,2.0,2.0,0.0
+SGB,Row 81,,,stated,srtm,41.0,40.0,38.7
+SGB,Row 82,,,stated,srtm,9.0,9.0,6.0
+SGB,Row 83,,,stated,srtm,72.0,71.0,65.0
+SGB,Row 84,,,stated,srtm,19.0,17.0,10.5
+SGB,Row 85,,,stated,gmted+srtm,11.07,11.0,9.0
+SGB,Row 86,,,stated,etopo1+gmted+srtm,0.59,0.59,0.0
+SGB,Row 87,,,stated,srtm,70.0,68.0,66.2
+SGB,Row 88,,,stated,srtm,9.0,8.0,7.0
+SGB,Row 89,,,stated,srtm,3.0,3.0,1.8
+SGB,Row 90,,,stated,srtm,15.0,13.0,10.4
+SGB,Row 91,,,stated,gmted+srtm,39.0,38.0,34.0
+SGB,Row 92,,,stated,gmted+srtm,37.32,37.32,29.5
+SGB,Row 93,,,stated,gmted+srtm,17.7,16.63,14.0
+SGB,Row 94,,,stated,srtm,31.0,31.0,20.0
+SGB,Row 95,,,stated,srtm,19.0,18.0,9.0
+SGB,Row 96,,,stated,etopo1+gmted+srtm,1.0,-1.0,0.0
+SGB,Row 97,,,stated,gmted+srtm,4.1,7.0,0.0
+SGB,Row 98,,,site spans over 20 m,srtm,208.0,207.0,197.0
+SGB,Row 99,,,lower ground within 300 m,srtm,138.0,134.0,131.5
+SGB,Row 100,,,site spans over 20 m,srtm,75.0,75.0,66.5
+SGB,Row 101,,,lower ground within 300 m,srtm,54.0,51.0,38.0
+SGB,Row 102,,,stated,srtm,59.0,58.0,52.0
+SGB,Row 103,,,site spans over 20 m,srtm,247.0,245.0,239.5
+SGB,Row 104,,,stated,gmted+srtm,5.0,4.0,0.0
+SGB,Row 105,,,stated,gmted+srtm,3.0,2.0,0.5
+SGB,Row 106,,,stated,srtm,6.0,6.0,4.0
+SGB,Row 107,,,lower ground within 300 m,gmted+srtm,25.0,25.0,23.8
+SGB,Row 108,,,stated,srtm,628.0,626.0,623.5
+SGB,Row 109,,,stated,srtm,79.0,79.0,71.0
+SGB,Row 110,,,stated,gmted+srtm,8.74,6.0,7.0
+SGB,Row 111,,,stated,gmted+srtm,11.0,11.0,12.3
+SGB,Row 112,,,lower ground within 300 m,srtm,66.0,64.0,54.0
+SGB,Row 113,,,stated,srtm,2.0,1.0,2.0
+SGB,Row 114,,,stated,srtm,73.0,71.0,71.1
+SGB,Row 115,,,stated,gmted+srtm,4.01,0.0,3.0
+SGB,Row 116,,,stated,gmted+srtm,0.62,0.73,0.0
+SGB,Row 117,,,stated,gmted+srtm,2.0,2.0,0.5
+SGB,Row 118,,,stated,etopo1+gmted+srtm,1.49,1.49,0.0
+SGB,Row 119,,,stated,srtm,43.0,42.0,34.0
+SGB,Row 120,,,stated,srtm,18.0,17.0,12.0
+SGB,Row 121,,,stated,srtm,57.0,56.0,51.0
+SGB,Row 122,,,stated,srtm,34.0,32.0,30.5
+SGB,Row 123,,,stated,srtm,129.0,129.0,125.5
+SGB,Row 124,,,stated,srtm,22.0,21.0,21.0
+SGB,Row 125,,,stated,srtm,12.0,10.0,8.0
+SGB,Row 126,,,stated,srtm,85.0,84.0,76.5
+SGB,Row 127,,,stated,srtm,226.0,225.0,222.5
+SGB,Row 128,,,stated,gmted+srtm,167.7,167.53,164.0
+SGB,Row 129,,,stated,gmted+srtm,142.96,142.9,138.0
+SGB,Row 130,,,stated,gmted+srtm,129.23,129.23,122.0
+SGB,Row 131,,,stated,gmted+srtm,118.42,118.42,110.5
+SGB,Row 132,,,stated,gmted+srtm,103.0,102.97,103.5
+SGB,Row 133,,,stated,gmted+srtm,98.0,97.0,88.0
+SGB,Row 134,,,stated,gmted+srtm,54.0,53.0,51.5
+SGB,Row 135,,,coarse coordinates,gmted+srtm,136.0,136.0,
+SGB,Row 136,,,stated,srtm,510.0,510.0,506.2
+SGB,Row 137,,,stated,srtm,373.0,373.0,369.9
+SGB,Row 138,,,stated,srtm,46.0,45.0,40.0
+SGB,Row 139,,,stated,srtm,80.0,80.0,80.8
+SGB,Row 140,,,stated,gmted+srtm,528.0,526.0,524.5
+SGB,Row 141,,,lower ground within 300 m,srtm,220.0,219.0,216.1
+SGB,Row 142,,,stated,srtm,264.0,262.0,258.4
+SGB,Row 143,,,stated,srtm,138.0,137.0,132.0
+SGB,Row 144,,,stated,gmted+srtm,21.0,21.0,14.5
+SGB,Row 145,,,stated,srtm,176.0,174.0,170.5
+SGB,Row 146,,,stated,srtm,402.0,400.0,396.5
+SGB,Row 147,,,stated,srtm,188.0,187.0,183.5
+SGB,Row 148,,,stated,srtm,106.0,104.0,105.0
+SGB,Row 149,,,site spans over 20 m,srtm,21.0,21.0,16.5
+SGB,Row 150,,,stated,gmted+srtm,7.57,7.66,4.0
+SGB,Row 151,,,stated,etopo1+srtm,175.0,172.0,163.0
+SGB,Row 152,,,coarse coordinates,srtm,144.0,144.0,
+SGB,Row 153,,,coarse coordinates,gmted+srtm,183.0,183.0,
+SGB,Row 154,,,coarse coordinates,gmted+srtm,93.0,92.0,
+SGB,Row 155,,,coarse coordinates,gmted+srtm,117.0,116.0,
+SGB,Row 156,,,coarse coordinates,gmted+srtm,196.73,196.66,
+SGB,Row 157,,,pit removed,gmted+srtm,150.92,132.0,143.0
+SGB,Row 158,,,coarse coordinates,srtm,141.0,140.0,
+SGB,Row 159,,,coarse coordinates,gmted+srtm,83.0,82.0,
+SGB,Row 160,,,coarse coordinates,gmted+srtm,84.7,84.7,
+SGB,Row 161,,,coarse coordinates,srtm,185.0,185.0,
+SGB,Row 162,,,coarse coordinates,gmted+srtm,98.0,97.0,
+SGB,Row 163,,,coarse coordinates,gmted+srtm,83.0,83.0,
+SGB,Row 164,,,coarse coordinates,gmted+srtm,112.0,111.0,
+SGB,Row 165,,,coarse coordinates,gmted+srtm,122.0,121.0,
+SGB,Row 166,,,coarse coordinates,gmted+srtm,120.0,119.0,
+SGB,Row 167,,,coarse coordinates,gmted+srtm,117.0,117.0,
+SGB,Row 168,,,coarse coordinates,gmted+srtm,77.51,76.0,
+SGB,Row 169,,,stated,srtm,273.0,272.0,269.0
+SGB,Row 170,,,stated,srtm,235.0,235.0,230.0
+SGB,Row 171,,,stated,gmted+srtm,105.06,105.0,100.5
+SGB,Row 172,,,stated,srtm,142.0,140.0,137.0
+SGB,Row 173,,,stated,etopo1+srtm,40.0,39.0,34.0
+SGB,Row 174,,,lower ground within 300 m,srtm,230.0,230.0,229.0
+SGB,Row 175,,,coarse coordinates,etopo1+srtm,56.0,56.0,
+SGB,Row 176,,,stated,srtm,96.0,94.0,92.0
+SGB,Row 177,,,stated,srtm,175.0,175.0,170.2
+SGB,Row 178,,,site spans over 20 m,srtm,118.0,116.0,112.5
+SGB,Row 179,,,stated,etopo1+srtm,63.0,59.0,55.5
+SGB,Row 180,,,stated,srtm,236.0,235.0,229.0
+SGB,Row 181,,,stated,srtm,141.0,139.0,138.6
+SGB,Row 182,,,stated,gmted+srtm,73.91,73.82,65.0
+SGB,Row 183,,,stated,srtm,287.0,286.0,285.5
+SGB,Row 184,,,stated,srtm,109.0,107.0,105.7
+SGB,Row 185,,,stated,gmted+srtm,122.0,121.0,114.0
+SGB,Row 186,,,stated,etopo1+srtm,17.76,17.0,14.0
+SGB,Row 187,,,stated,srtm,88.0,88.0,85.5
+SGB,Row 188,,,stated,srtm,82.0,77.0,81.0
+SGB,Row 189,,,stated,srtm,54.0,52.0,50.0
+SGB,Row 190,,,stated,srtm,119.0,118.0,117.6
+SGB,Row 191,,,stated,srtm,79.0,76.0,76.0
+SGB,Row 192,,,stated,etopo1+srtm,291.0,290.0,287.2
+SGB,Row 193,,,stated,srtm,165.0,164.0,160.9
+SGB,Row 194,,,lower ground within 300 m,srtm,178.0,178.0,169.5
+SGB,Row 195,,,stated,gmted+srtm,209.0,208.0,206.2
+SGB,Row 196,,,stated,srtm,179.0,178.0,170.5
+SGB,Row 197,,,stated,etopo1+srtm,59.0,55.0,53.0
+SGB,Row 198,,,stated,etopo1+srtm,16.0,15.0,15.3
+SGB,Row 199,,,site spans over 20 m,srtm,404.0,403.0,391.5
+SGB,Row 200,,,stated,gmted+srtm,243.0,242.0,236.0
+SGB,Row 201,,,stated,gmted+srtm,231.0,230.0,225.5
+SGB,Row 202,,,stated,srtm,187.0,187.0,179.5
+SGB,Row 203,,,stated,srtm,170.0,169.0,163.5
+SGB,Row 204,,,stated,srtm,84.0,84.0,79.0
+SGB,Row 205,,,stated,gmted+srtm,65.0,65.0,58.5
+SGB,Row 206,,,stated,etopo1+srtm,404.76,404.76,399.0
+SGB,Row 207,,,stated,etopo1+srtm,427.06,427.06,420.0
+SGB,Row 208,,,stated,gmted+srtm,413.0,413.0,411.5
+SGB,Row 209,,,stated,etopo1+srtm,476.0,472.0,464.5
+SGB,Row 210,,,stated,etopo1+srtm,442.9,442.9,430.5
+SGB,Row 211,,,stated,gmted+srtm,420.96,420.96,415.0
+SGB,Row 212,,,stated,gmted+srtm,413.9,413.0,408.5
+SGB,Row 213,,,stated,gmted+srtm,357.82,357.7,357.0
+SGB,Row 214,,,stated,etopo1+srtm,448.52,448.52,435.0
+SGB,Row 215,,,stated,gmted+srtm,404.59,404.59,403.0
+SGB,Row 216,,,stated,gmted+srtm,453.0,452.97,448.0
+SGB,Row 217,,,stated,etopo1+srtm,485.38,484.0,480.5
+SGB,Row 218,,,stated,srtm,433.0,431.0,425.0
+SGB,Row 219,,,stated,gmted+srtm,2.76,2.58,1.5
+SGB,Row 220,,,stated,gmted+srtm,470.0,470.0,469.5
+SGB,Row 221,,,stated,srtm,559.0,558.0,554.1
+SGB,Row 222,,,stated,gmted+srtm,466.2,465.0,461.0
+SGB,Row 223,,,stated,etopo1+srtm,492.0,488.0,479.5
+SGB,Row 224,,,stated,srtm,72.0,71.0,65.0
+SGB,Row 225,,,stated,gmted+srtm,9.96,9.96,8.5
+SGB,Row 226,,,stated,gmted+srtm,37.32,37.32,29.5
+SGB,Row 227,,,stated,gmted+srtm,17.7,16.63,14.0
+SGB,Row 228,,,site spans over 20 m,srtm,208.0,207.0,197.0
+SGB,Row 229,,,lower ground within 300 m,srtm,76.0,76.0,70.2
+SGB,Row 230,,,stated,srtm,47.0,47.0,38.0
+SGB,Row 231,,,site spans over 20 m,srtm,247.0,245.0,239.5
+SGB,Row 232,,,lower ground within 300 m,srtm,861.0,861.0,862.9
+SGB,Row 233,,,stated,gmted+srtm,7.52,7.17,6.5
+SGB,Row 234,,,site spans over 20 m,srtm,65.0,62.0,54.0
+SGB,Row 235,,,stated,gmted+srtm,3.8,3.68,3.0
+SGB,Row 236,,,stated,gmted+srtm,74.0,73.0,68.5
+SGB,Row 237,,,lower ground within 300 m,gmted+srtm,128.13,128.13,122.5
+SGB,Row 238,,,site spans over 20 m,gmted+srtm,237.04,237.04,234.0
+SGB,Row 239,,,stated,gmted+srtm,126.0,124.0,118.5
+SGB,Row 240,,,stated,srtm,833.0,832.0,828.0
+SGB,Row 241,,,pit removed,gmted+srtm,66.06,52.0,61.0
+SGB,Row 242,,,site spans over 20 m,srtm,330.0,329.0,322.0
+SGB,Row 243,,,lower ground within 300 m,gmted+srtm,217.0,216.0,211.7
+SGB,Row 244,,,stated,gmted+srtm,169.04,168.94,164.5
+SGB,Row 245,,,site spans over 20 m,srtm,518.0,517.0,507.5
+SGB,Row 246,,,stated,srtm,250.0,250.0,247.1
+SGB,Row 247,,,stated,gmted+srtm,65.0,63.0,63.5
+SGB,Row 248,,,stated,srtm,90.0,88.0,87.6
+SGB,Row 249,,,stated,srtm,83.0,81.0,79.5
+SGB,Row 250,,,stated,gmted+srtm,58.0,58.0,52.5
+SGB,Row 251,,,lower ground within 300 m,gmted+srtm,66.0,66.0,63.9
+SGB,Row 252,,,stated,gmted+srtm,88.0,88.0,84.0
+SGB,Row 253,,,stated,srtm,325.0,323.0,320.0
+SGB,Row 254,,,site spans over 20 m,gmted+srtm,98.0,98.0,96.2
+SGB,Row 255,,,lower ground within 300 m,gmted+srtm,118.0,118.0,115.2
+SGB,Row 256,,,lower ground within 300 m,srtm,92.0,92.0,88.6
+SGB,Row 257,,,site spans over 20 m,srtm,838.0,837.0,837.5
+SGB,Row 258,,,stated,srtm,780.0,777.0,775.0
+SGB,Row 259,,,stated,gmted+srtm,90.71,90.56,83.5
+SGB,Row 260,,,stated,srtm,189.0,187.0,191.5
+SGB,Row 261,,,stated,srtm,271.0,270.0,268.0
+SGB,Row 262,,,stated,srtm,640.0,637.0,629.5
+SGB,Row 263,,,stated,srtm,842.0,842.0,840.5
+SGB,Row 264,,,stated,gmted+srtm,49.0,48.0,46.0
+SGB,Row 265,,,stated,gmted+srtm,43.77,43.0,42.0
+SGB,Row 266,,,stated,srtm,610.0,609.0,606.0
+SGB,Row 267,,,stated,srtm,548.0,547.0,544.0
+SGB,Row 268,,,stated,gmted+srtm,646.0,644.0,643.0
+SGB,Row 269,,,stated,srtm,555.0,555.0,548.0
+SGB,Row 270,,,stated,gmted+srtm,711.0,710.0,706.5
+SGB,Row 271,,,site spans over 20 m,gmted+srtm,740.0,738.0,732.5
+SGB,Row 272,,,lower ground within 300 m,srtm,527.0,525.0,516.0
+SGB,Row 273,,,stated,etopo1+srtm,492.0,487.0,479.5
+SGB,Row 274,,,stated,gmted+srtm,184.0,182.0,178.0
+SGB,Row 275,,,stated,gmted+srtm,191.0,191.0,184.0
+SGB,Row 276,,,lower ground within 300 m,etopo1+srtm,164.36,164.36,148.0
+SGB,Row 277,,,stated,etopo1+srtm,87.47,87.47,91.5
+SGB,Row 278,,,site spans over 20 m,gmted+srtm,1.96,1.96,1.0
+SGB,Row 279,,,stated,gmted+srtm,2.0,1.0,1.0
+SGB,Row 280,,,stated,etopo1+srtm,6.97,0.0,0.0
+SGB,Row 281,,,stated,gmted+srtm,4.0,3.0,0.0
 NOAA,FLMA1 Big Escambia Creek at Flomaton,31.0105,-87.26265,stated,ned+ned13,18.21,18.13,16.9
 NOAA,CATA1 Catoma Creek at Montgomery,32.30722,-86.29944,stated,ned13,48.25,47.72,48.4
 NOAA,GWDA1 Shades Creek at Greenwood,33.32565,-86.9487,stated,ned13,148.77,147.72,146.9
