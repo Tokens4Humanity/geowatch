@@ -383,6 +383,258 @@ test("animated assets, river geometries and IBGE coverage", async () => {
     assert.ok(record[1] < 1850 && record[2] <= 10000);
   }
 });
+test("six-hour rise from recorded SGB readings is withheld on gaps, dropouts, erratic series and hidden turns", async () => {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const report = vm.runInNewContext(code.split("export {")[0] + ";report");
+  const encantado = [
+    327, 332, 337, 340, 341, 344, 343, 343, 343, 343, 341, 338, 338, 338, 339,
+    340, 343, 348, 353, 363, 374, 381, 393, 408, 415, 429, 444, 451, 466,
+  ];
+  const assisBrasil = [
+    413, 414, 476, 478, 415, 415, 480, 480, 414, 414, 481, 481, 412, 411, 480,
+    479, 408, 408, 478, 478, 404, 403, 475, 474, 399,
+  ];
+  const linhaJoseJulio = [
+    335, 335, 336, 337, 338, 341, 343, 350, 364, 388, 418, 445, 468, 485, 497,
+    505, 512, 515, 518, 519, 520, 521, 520, 519, 518,
+  ];
+  const end = Date.UTC(2026, 10, 24, 20, 30);
+  const rise = (
+    values,
+    minutes = 15,
+    limits = [500, 900],
+    header = "20:30",
+    missing = [],
+  ) => {
+    const kept = values
+      .map((v, i) => [end - (values.length - 1 - i) * minutes * 60000, v])
+      .filter((_, i) => !missing.includes(i));
+    const found =
+      report(`${values.at(-1)} Cota (cm) Última medição: <b>24/11/2026 ${header}</b>
+ const labels = [${kept.map(([t]) => "'" + new Date(t).toISOString().slice(0, 19).replace("T", " ") + "'").join(", ")}]
+ const valoresCota = [${kept.map((x) => x[1]).join(",")}]
+ ${limits.map((v) => `{nome: "Cota", cor: "#f00", valor: "${v}.000"},`).join("")}`).rise;
+    return found && { ...found };
+  };
+  const steady = { cm: 125, hours: 6, recent: 51 };
+  const near = (limit, eta) => ({ ...steady, next: limit, eta });
+  assert.deepEqual(rise(encantado), near(500, 1.6));
+  assert.deepEqual(
+    rise(
+      encantado.filter((_, i) => i % 4 === 0),
+      60,
+    ),
+    steady,
+  );
+  const ending = (before, ...steps) =>
+    rise(
+      steps.reduce(
+        (all, step) => [...all, all.at(-1) + step],
+        [...Array.from({ length: 20 }, (_, i) => 100 + 2 * i), 138 + before],
+      ),
+      15,
+      [220],
+    ).next;
+  assert.equal(ending(2, 2, 2, 2, 29), 220);
+  assert.equal(ending(2, 2, 2, 2, 30), undefined);
+  assert.equal(ending(2, 30, 2, 2, 2), undefined);
+  assert.equal(ending(2, 10, 10, 10, 30), undefined);
+  assert.equal(ending(2, 10, 10, 11, 30), 220);
+  assert.equal(ending(30, 10, 10, 10, 10), 220);
+  assert.deepEqual(rise(encantado, 15, [466, 500]), near(500, 1.6));
+  assert.deepEqual(rise(encantado, 15, [560]), near(560, 4.5));
+  assert.deepEqual(rise(encantado, 15, [591]), near(591, 6));
+  assert.deepEqual(rise(encantado, 15, [592]), steady);
+  assert.deepEqual(rise(encantado, 15, [400]), steady);
+  assert.deepEqual(rise(encantado, 15, []), steady);
+  assert.deepEqual(rise(encantado.slice(7)), {
+    cm: 123,
+    hours: 5.25,
+    recent: 51,
+    next: 500,
+    eta: 1.5,
+  });
+  const slowing = Array.from({ length: 22 }, (_, i) =>
+    i < 18 ? 100 + (i * 112) / 17 : 212 + (i - 17) * 2.75,
+  );
+  assert.deepEqual(rise(slowing, 15, [225]), {
+    cm: 123,
+    hours: 5.25,
+    recent: 11,
+  });
+  assert.equal(rise(encantado.slice(8)), null);
+  assert.deepEqual(rise(encantado.toReversed()), {
+    cm: -88,
+    hours: 6,
+    recent: -14,
+  });
+  assert.deepEqual(rise(linhaJoseJulio, 15, [650]), {
+    cm: 183,
+    hours: 6,
+    recent: -2,
+  });
+  assert.deepEqual(rise(linhaJoseJulio.slice(0, 22), 15, [650]), {
+    cm: 186,
+    hours: 5.25,
+    recent: 6,
+  });
+  const hourly = (...values) => rise(values, 60, [values.at(-1) + 5]);
+  const line = (cm, recent) => ({ cm, hours: 6, recent });
+  const ahead = (cm, recent, next, eta) => ({ ...line(cm, recent), next, eta });
+  assert.deepEqual(
+    hourly(100, 102, 104, 106, 108, 109, 110),
+    ahead(10, 1, 115, 3),
+  );
+  assert.deepEqual(
+    hourly(100, 103, 106, 109, 111, 111, 112),
+    ahead(12, 1, 117, 2.5),
+  );
+  assert.deepEqual(hourly(100, 103, 106, 109, 111, 111.1, 112), line(12, 0.9));
+  assert.deepEqual(
+    hourly(100, 101.5, 103, 104.5, 106, 107.5, 109),
+    line(9, 1.5),
+  );
+  assert.deepEqual(
+    rise([100, 102, 104, 106, 108, 110, 112.3], 60, []),
+    line(12.3, 2.3),
+  );
+  assert.deepEqual(
+    rise([100, 101.6, 103.2, 104.8, 106.4, 108.2, 109.8], 60, [115]),
+    line(9.8, 1.6),
+  );
+  assert.deepEqual(hourly(100, 120, 140, 160, 180, 180, 180), line(80, 0));
+  assert.deepEqual(hourly(100, 110, 120, 151, 130, 140, 150), line(50, 10));
+  assert.deepEqual(hourly(100, 120, 140, 150, 146, 147, 149), line(49, 2));
+  assert.deepEqual(hourly(100, 120, 140, 150, 145, 140, 139), line(39, -1));
+  assert.deepEqual(hourly(100, 120, 140, 150, 146, 146, 146), line(46, 0));
+  assert.equal(hourly(100, 120, 140, 150, 145, 145, 145), null);
+  assert.deepEqual(hourly(100, 80, 60, 50, 54, 54, 54), line(-46, 0));
+  assert.equal(hourly(100, 80, 60, 50, 55, 55, 55), null);
+  assert.equal(hourly(100, 106, 106, 103, 101, 101, 101), null);
+  assert.equal(hourly(100, 94, 94, 97, 99, 99, 99), null);
+  assert.equal(hourly(100, 106, 106, 103, 100, 100, 100), null);
+  assert.equal(hourly(100, 94, 94, 97, 100, 100, 100), null);
+  assert.deepEqual(hourly(110, 108, 104, 100, 100, 100, 105), line(-5, 5));
+  assert.deepEqual(hourly(100, 94, 100, 94, 100, 102, 104), line(4, 2));
+  assert.equal(hourly(100, 93.9, 100, 93.9, 100, 102, 104), null);
+  assert.deepEqual(hourly(500, 470, 440, 410, 380, 350, 250), line(-250, -100));
+  assert.equal(hourly(500, 470, 440, 410, 380, 350, 249), null);
+  assert.deepEqual(hourly(100, 100, 100, 100, 100, 149, 149), line(49, 0));
+  assert.equal(hourly(100, 100, 100, 100, 100, 150, 150), null);
+  assert.deepEqual(hourly(100, 104, 108, 113, 163, 163, 163), line(63, 0));
+  assert.equal(hourly(100, 104, 108, 112.5, 162.5, 162.5, 162.5), null);
+  assert.equal(hourly(340, 340, 340, 340, 340, 340, 0), null);
+  assert.equal(rise([100, 110, 120, 130, 140], 90), null);
+  const without = (...missing) => rise(encantado, 15, [], "20:30", missing);
+  assert.deepEqual(without(12, 13, 14, 15, 16), steady);
+  assert.equal(without(12, 13, 14, 15, 16, 17), null);
+  assert.equal(without(...encantado.keys()), null);
+  assert.deepEqual(without(24, 25, 26, 27), line(125, 58));
+  assert.equal(without(23, 24, 25, 26, 27), null);
+  const fine = Array.from({ length: 85 }, (_, i) => 100 + i);
+  const hole = (size) =>
+    rise(fine, 5, [], "20:30", fine.map((_, i) => i).slice(20, 20 + size));
+  assert.deepEqual(hole(17), line(72, 12));
+  assert.equal(hole(18), null);
+  assert.equal(
+    rise(
+      encantado.filter((_, i) => i % 8 === 4),
+      120,
+    ),
+    null,
+  );
+  assert.equal(rise(encantado, 15, [500], "20:45"), null);
+  assert.equal(rise(assisBrasil), null);
+});
+test("gauge detail shows the last-hour change, projects from now and stays silent on old, stored or undated reports", async () => {
+  const code = await fs.readFile(
+    new URL("../src/app.js", import.meta.url),
+    "utf8",
+  );
+  const detail = (en) =>
+    vm.runInNewContext(
+      code.slice(
+        code.indexOf("function riseInfo("),
+        code.indexOf("function waterInfo("),
+      ) + ";riseInfo",
+      {
+        t: (pt, english) => (en ? english : pt),
+        num: (n) => n.toLocaleString(en ? "en-US" : "pt-BR"),
+      },
+    );
+  const meter = (v) => v / 100 + " m";
+  const at = Date.UTC(2026, 11, 23, 20, 45),
+    hour = 3600000;
+  const rise = { cm: 184, hours: 6, recent: 79, next: 650, eta: 4.2 };
+  const show = (en, change, age = hour, stored = false) =>
+    detail(en)({ t: at, rise: change }, meter, stored, at + age);
+  assert.equal(
+    show(false, { ...rise, recent: 79.5 }),
+    '<p class="comparison">+184 cm em 6 h e +79,5 cm em cerca de uma hora até esta medição</p><details class="projection"><summary>Projeção experimental</summary><p class="explain">Se o ritmo dessas 6 h se mantivesse (+30,7 cm/h), o nível chegaria à próxima cota oficial (6.5 m) em cerca de 3 h a partir de agora. É uma extrapolação em linha reta, não uma previsão.</p></details>',
+  );
+  assert.equal(
+    show(true, { ...rise, cm: 186, hours: 5.25, eta: 1.7 }),
+    '<p class="comparison">+186 cm in 5.3 h and +79 cm in roughly the last hour before this reading</p><details class="projection"><summary>Experimental projection</summary><p class="explain">If the pace of those 5.3 h held (+35.4 cm/h), the level would reach the next official threshold (6.5 m) in less than 1 h from now. This is a straight-line extrapolation, not a forecast.</p></details>',
+  );
+  const line =
+    '<p class="comparison">+184 cm in 6 h and +79 cm in roughly the last hour before this reading</p>';
+  const minute = hour / 60;
+  assert.match(show(true, { ...rise, eta: 2 }), /in about 1 h from now/);
+  assert.match(show(true, { ...rise, eta: 4.6 }), /in about 4 h from now/);
+  assert.match(show(true, { ...rise, eta: 6 }, 0), /in about 6 h from now/);
+  assert.match(
+    show(true, { ...rise, eta: 4.8 }, 15 * minute),
+    /in about 5 h from now/,
+  );
+  assert.match(
+    show(true, { ...rise, eta: 4.4 }, -30 * minute),
+    /in about 4 h from now/,
+  );
+  assert.equal(show(true, rise, -31 * minute), "");
+  assert.match(show(true, { ...rise, eta: 4.5 }, 4 * hour), /less than 1 h/);
+  assert.equal(show(true, rise, 4 * hour + minute), "");
+  assert.match(show(true, { ...rise, eta: 2 }, 62 * minute), /less than 1 h/);
+  assert.match(show(true, { ...rise, eta: 1.1 }, 65 * minute), /less than 1 h/);
+  assert.equal(show(true, { ...rise, eta: 1 }), line);
+  assert.equal(show(true, { ...rise, eta: 0.9 }), line);
+  assert.equal(show(true, { cm: 184, hours: 6, recent: 79 }), line);
+  assert.equal(
+    show(true, { cm: -0.04, hours: 6, recent: 0.04 }),
+    '<p class="comparison">0 cm in 6 h and 0 cm in roughly the last hour before this reading</p>',
+  );
+  assert.equal(
+    show(true, null),
+    "<small>6-hour change unavailable: readings are missing or irregular.</small>",
+  );
+  assert.match(show(false, null), /indisponível/);
+  for (const hidden of [
+    show(true, undefined),
+    show(true, null, 4 * hour + minute),
+    show(true, null, -31 * minute),
+    show(true, rise, hour, true),
+    show(true, null, hour, true),
+  ])
+    assert.equal(hidden, "");
+  const panel = (backup) =>
+    vm.runInNewContext(
+      code.slice(
+        code.indexOf("function riseInfo("),
+        code.indexOf("function outageShare("),
+      ) + ";waterInfo",
+      {
+        t: (_, english) => english,
+        num: String,
+        matchRiver: () => null,
+        reportData: { gauge: { backup } },
+        Date: { now: () => at + hour },
+      },
+    )({ q: "gauge" }, { t: at, avg7: null, rise }, meter);
+  assert.match(panel(false), /\+184 cm in 6 h .* in about 3 h from now/);
+  assert.doesNotMatch(panel(true), /184|unavailable/);
+});
 test("seven equally weighted days exclude current level and reject incomplete days", async () => {
   const code = await fs.readFile(
     new URL("../src/feeds.mjs", import.meta.url),

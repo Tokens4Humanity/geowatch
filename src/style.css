@@ -1165,6 +1165,12 @@ main p.comparison {
 main p.comparison.power {
   color: #945500;
 }
+main .projection summary {
+  font-size: 13px;
+  color: var(--blue);
+  cursor: pointer;
+  padding: 6px 0;
+}
 main p.explain {
   color: var(--muted);
   font-size: 13px;
