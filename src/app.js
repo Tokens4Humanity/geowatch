@@ -1746,6 +1746,7 @@
                 : k === "alert"
                   ? 62
                   : 39 + Math.log10(1 + (a.acres || 0)) * 10;
+          if (k === "fire") a.perimeter = data.perimeter?.index?.get(r.id);
           out.push(a);
           continue;
         }
@@ -2495,6 +2496,7 @@
       let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
       geography(z, extent);
       const fallbacks = alertMarkers(visible, selected, extent, z);
+      if (us && enabled.has("fire")) fireAreas(extent, z);
       // A hotspot may be in view even with its municipality's latest detection outside.
       if (!us && z > 7 && enabled.has("fire")) {
         for (const a of items) {
@@ -2619,8 +2621,14 @@
         const aggregate = a.k === "power" && !a.incident;
         const chart =
           aggregate && z >= 8 && !late(a.key) ? outageSymbol(a) : "";
+        const mappedAt = a.perimeter?.t ?? a.perimeter?.edited;
         const stat =
-          sel && z >= 8 && !late(a.key)
+          sel && a.k === "fire" && a.perimeter?.rings.length && mappedAt < a.t
+            ? (a.perimeter.t ? t("Perímetro", "Outline") : t("Editado", "Edited")) +
+              " · " + new Date(mappedAt).toLocaleDateString(locale(), {
+                month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+              })
+            : sel && z >= 8 && !late(a.key)
             ? us && a.k === "river"
               ? num(a.stage) + " ft"
               : reading && matchRiver(a) && reading.avg7 != null
@@ -2996,8 +3004,91 @@
         "Local de origem informado pelo NIFC. A área queimada pode se estender além do ponto.",
         "NIFC point of origin. The fire may extend beyond this point.",
       ) +
+      "</p>" +
+      perimeterInfo(a)
+    );
+  }
+  function perimeterInfo(a) {
+    const p = a.perimeter,
+      feed = data.perimeter,
+      why = feed?.withheld?.[a.id];
+    if (!feed) return "";
+    if (!p)
+      return (
+        "<p>" +
+        (why === "small"
+          ? t(
+              "O NIFC tem um perímetro para este incidente, pequeno demais para ser desenhado nesta resolução de cerca de 100 m.",
+              "NIFC has a perimeter for this incident. It is too small to draw at this resolution of about 100 m.",
+            )
+          : why === "mismatch"
+            ? t(
+                "O NIFC tem um perímetro para este incidente, mas ele não condiz com o local ou o tamanho informados e não é exibido.",
+                "NIFC has a perimeter for this incident, but it does not agree with the reported location or size and is not shown.",
+              )
+            : why
+              ? t(
+                  "O NIFC tem um registro de perímetro para este incidente, mas a geometria não pôde ser lida.",
+                  "NIFC has a perimeter record for this incident, but its geometry could not be read.",
+                )
+              : feed.partial
+                ? t(
+                    "Nenhum perímetro carregado para este incidente. A lista está incompleta e pode ter omitido o dele.",
+                    "No perimeter loaded for this incident. The list is incomplete and may have omitted one.",
+                  )
+                : feed.rows
+                  ? t(
+                      "Sem perímetro disponível para este incidente.",
+                      "No perimeter is available for this incident.",
+                    )
+                  : t(
+                      "Perímetros indisponíveis no momento.",
+                      "Perimeters are unavailable right now.",
+                    )) +
+        "</p>"
+      );
+    const mapped = p.t ?? p.edited,
+      year = new Date(mapped).getUTCFullYear();
+    return (
+      "<p>" +
+      (p.t != null
+        ? t("Mapeamento do perímetro", "Perimeter mapped")
+        : t("Edição do registro do perímetro", "Perimeter record edited")) +
+      " · " +
+      (year !== new Date().getUTCFullYear() ? year + " · " : "") +
+      stamp(mapped) +
+      "</p><p>" +
+      (mapped < a.t
+        ? t(
+            "Perímetro anterior à última atualização do incidente. ",
+            "This perimeter is older than the latest incident update. ",
+          )
+        : "") +
+      t(
+        "Contorno generalizado em cerca de 100 m; um incêndio menor aparece com cerca desse tamanho. O perímetro mapeado pode estar atrasado em relação à frente real do fogo.",
+        "Outline generalized to about 100 m, so a smaller fire is drawn at about that size. A mapped perimeter can lag the real fire edge.",
+      ) +
       "</p>"
     );
+  }
+  function fireAreas(view, z) {
+    for (const a of items) {
+      if (a.k !== "fire" || !a.perimeter || (z < 7 && a.uid !== selected?.uid))
+        continue;
+      const lag = a.t - (a.perimeter.t ?? a.perimeter.edited);
+      if (lag > 86400000 && a.uid !== selected?.uid) continue;
+      const rings = a.perimeter.rings.filter((ring) =>
+        view.intersects(ringBounds(ring)),
+      );
+      if (rings.length)
+        L.polygon(rings, {
+          color: "#ff5a1f",
+          weight: 2,
+          dashArray: lag > 0 ? "7 5" : null,
+          fillOpacity: lag > 0 ? 0.09 : 0.18,
+          interactive: false,
+        }).addTo(markers);
+    }
   }
   function usSources(line) {
     dialog(
@@ -3024,6 +3115,17 @@
         t(
           "Incêndios florestais atualizados em até 72 horas, sem data de extinção ou indicação de controle total.",
           "Wildfires updated within 72 hours with no reported extinguishment or full containment.",
+        ) +
+        "</p>" +
+        line(
+          "NIFC · WFIGS · " + t("perímetros", "perimeters"),
+          "perimeter",
+          "https://www.arcgis.com/home/item.html?id=d1c32af3212341869b3c810f1a215824",
+        ) +
+        "<p>" +
+        t(
+          "Perímetros publicados para parte desses incêndios, generalizados em cerca de 100 m. Cada perímetro tem data própria e pode estar atrasado em relação à frente real do fogo. O marcador continua no local de origem.",
+          "Perimeters are published for some of these incidents and generalized to about 100 m. Each has its own date and can lag the real fire edge. The marker stays at the point of origin.",
         ) +
         "</p>" +
         line(
@@ -5221,6 +5323,22 @@
       data.river = combineGauges(gaugeParts);
       renderFeed();
     }
+    async function perimeters() {
+      try {
+        const feed = await get("/api/usfireperimeter", "no-store");
+        feed.index = new Map(
+          feed.rows.map((r) => [
+            r.id,
+            { ...r, rings: r.encoded.map((s) => decodeLine(s, 1000)) },
+          ]),
+        );
+        data.perimeter = feed;
+      } catch {
+        data.perimeter = { error: true };
+      }
+      return true;
+    }
+    const outlines = us && perimeters();
     await Promise.all(
       feeds.map(async (k) => {
         if (k === "river") return gauges();
@@ -5254,6 +5372,7 @@
         draw();
       }),
     );
+    if (await outlines) renderFeed();
     checked = Date.now();
     loading = false;
     updateFooter();
