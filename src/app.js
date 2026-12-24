@@ -1071,9 +1071,10 @@
   // Null means the feed cannot be used. It never means that no fire was found.
   function gridFires() {
     if (!data.fire?.rows || err("fire") || late("fire")) return null;
-    if (gridFireCache.feed !== data.fire || gridFireCache.grid !== grid)
+    if (gridFireCache.feed !== data.fire || gridFireCache.grid !== grid || Date.now() >= gridFireCache.until)
       gridFireCache = {
         feed: data.fire,
+        until: Date.now() + 60000,
         grid,
         result: hotspotsNear(grid, data.fire.rows),
       };
@@ -1090,7 +1091,7 @@
     " · " +
     fireFacts(hit);
   const lineFireText = () =>
-    t("Possível foco próximo", "Possible hotspot nearby");
+    t("Possível foco próximo ao traçado estimado", "Possible hotspot near estimated route");
   const fireNote = () =>
     t(
       "Focos de satélite em 24 h, a até 2 km. Podem ser outras fontes de calor, como uma usina. Não indicam dano nem desligamento.",
@@ -1120,8 +1121,8 @@
         " · " +
         num(lines) +
         (lines === 1
-          ? t(" ligação com possível foco", " connection with a possible hotspot")
-          : t(" ligações com possível foco", " connections with a possible hotspot")) +
+          ? t(" ligação com possível foco no traçado estimado", " link with a possible hotspot along the estimated route")
+          : t(" ligações com possível foco no traçado estimado", " links with a possible hotspot along estimated routes")) +
         "</p>" +
         sites
           .map(
@@ -1445,7 +1446,9 @@
             "</option>",
         )
         .join("") +
-      '</select></div><div class="grid-legend">' +
+      '</select></div><small class="grid-caption">' +
+      t("Traçados estimados · Sem status em tempo real", "Estimated routes · No live line status") +
+      '</small><div class="grid-legend">' +
       gridLevels.map((x, i) => "<span>" + swatch(i) + x.label + "</span>").join("") +
       "</div></div><p>" +
       num(choices.length) +
@@ -3045,7 +3048,7 @@
       t("Visualização do mapa", "Map view"),
     );
     $("#alertsView").innerHTML = icon("alert", 17) + t("Alertas", "Alerts");
-    $("#generation").innerHTML = icon("plant", 17) + (us ? plantTitle() : t("Usinas", "Plants"));
+    $("#generation").innerHTML = icon("plant", 17) + plantTitle();
     $("#generation").title = plantTitle();
     $("#alertsView").setAttribute(
       "aria-pressed",

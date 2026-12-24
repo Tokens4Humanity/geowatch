@@ -1164,5 +1164,7 @@ test("grid copy never claims that a line is at risk or out of service", async ()
   const code = await fs.readFile("src/app.js", "utf8");
   assert.doesNotMatch(code, /linha em risco|line at risk|linha desligada\b/i);
   assert.match(code, /Foco detectado por perto/);
-  assert.match(code, /Possível foco próximo/);
+  assert.match(code, /Possível foco próximo ao traçado estimado/);
+  assert.match(code, /Estimated routes · No live line status/);
+  assert.doesNotMatch(code, /t\("Usinas", "Plants"\)/);
 });

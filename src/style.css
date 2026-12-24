@@ -1595,7 +1595,40 @@ main p.explain {
   gap: 3px;
 }
 #viewSwitch.three {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1.65fr 1fr;
+}
+#viewSwitch.three button {
+  min-width: 0;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 15px;
+  gap: 4px;
+  padding: 0 2px;
+}
+#viewSwitch.three button svg {
+  flex: none;
+}
+.plant-mode main small.grid-caption {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.grid-caption + .grid-legend {
+  margin-top: 6px;
+}
+@media (max-width: 740px) {
+  body.plant-mode:not(.detail):has(#gridLevel) {
+    --panel: 224px;
+  }
+}
+@media (max-width: 350px) {
+  #viewSwitch.three button {
+    font-size: 12px;
+    gap: 2px;
+  }
+  #viewSwitch.three button svg {
+    width: 14px;
+  }
 }
 #viewSwitch [hidden] {
   display: none;
