@@ -620,6 +620,22 @@ p {
   padding-top: 15px;
   line-height: 1.8;
 }
+.stage-history {
+  margin: 14px 0;
+}
+.stage-history .graph {
+  margin-bottom: 4px;
+}
+.stage-history small.line {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.stage-history small + small {
+  display: block;
+}
 .graph {
   display: block;
   width: 100%;

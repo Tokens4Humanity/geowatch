@@ -3524,6 +3524,7 @@ test("transmission registry stays internally consistent and indexes both line en
       code.indexOf("  const gridLevels = ["),
       code.indexOf("  async function loadGrid("),
     ) + ";({indexGrid,levelOf})",
+    { us: false },
   );
   assert.deepEqual(
     [800, 525, 500, 440, 345, 230].map(levelOf),
@@ -3569,4 +3570,86 @@ test("grid copy never claims that a line is at risk or out of service", async ()
   assert.match(code, /Possível foco próximo ao traçado estimado/);
   assert.match(code, /Estimated routes · No live line status/);
   assert.doesNotMatch(code, /t\("Usinas", "Plants"\)/);
+});
+
+test("US gauge history uses observed feet, preserves gaps and caches by station", async () => {
+  const app = await fs.readFile("src/app.js", "utf8");
+  const now = Date.now(), calls = [];
+  const sample = (minutes, primary) => ({
+    validTime: new Date(now - minutes * 60000).toISOString(), primary,
+  });
+  const product = { primaryName: "Stage", primaryUnits: "ft", data: [
+    sample(-1, 200), sample(0, 3), sample(15, 2), sample(120, 1),
+    sample(135, 0), sample(120, 1.5), sample(140, -9999),
+    sample(150, null), sample(1441, 4), null,
+  ] };
+  const ctx = {
+    us: true, AbortController, setTimeout, clearTimeout, selected: null,
+    t: (_, en) => en, esc: String, num: String, stamp: String,
+    fetch: async (url) => {
+      calls.push(url);
+      return { ok: url.includes("/astf1/"), json: async () => product };
+    },
+  };
+  const { stageSeries, stageChart, loadStage } = vm.runInNewContext(
+    app.slice(app.indexOf("function stageSeries("), app.indexOf("function usRiverInfo(")) +
+      ";({stageSeries, stageChart, loadStage})", ctx);
+  for (const primaryName of ["Stage", "Pool", "Tide Height"]) {
+    assert.deepEqual(Array.from(stageSeries({ ...product, primaryName }, now), p => p[1]), [0, 1.5, 2, 3]);
+  }
+  assert.equal(stageSeries({ ...product, primaryUnits: "kcfs" }, now).length, 0);
+  assert.equal(stageSeries({ ...product, primaryName: "Flow" }, now).length, 0);
+  assert.equal(stageSeries(product, now + 90000000).length, 0);
+  const a = { k: "river", id: "ASTF1", t: now };
+  await loadStage(a);
+  await loadStage(a);
+  assert.equal((stageChart(a).match(/<polyline/g) || []).length, 2);
+  assert.match(stageChart(a), /24h range · 0 – 3 ft/);
+  await loadStage({ ...a, id: "../bad" });
+  assert.deepEqual(calls, ["https://api.water.noaa.gov/nwps/v1/gauges/astf1/stageflow/observed"]);
+  const b = { ...a, id: "OTHER" };
+  await loadStage(b);
+  assert.match(stageChart(b), /unavailable/);
+  ctx.us = false;
+  await loadStage({ ...a, id: "BR123" });
+  assert.equal(calls.length, 2);
+});
+
+test("US transmission archive serves decodable routes connected at both ends", async () => {
+  const response = await request("grid-us.json");
+  assert.equal(response.status, 200);
+  const grid = await response.json();
+  const app = await fs.readFile("src/app.js", "utf8");
+  const decode = vm.runInNewContext(app.slice(app.indexOf("function decodeLine("),
+    app.indexOf("const geometry = {}")) + ";decodeLine");
+  assert.match(grid.asof, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(grid.lines.length > 5000 && grid.stations.length > 3000);
+  assert.ok(grid.lines.some(l => /GEORGIA POWER/i.test(l[7])));
+  for (const [a,b,kv,count,km,dc,path,owner] of grid.lines) {
+    assert.ok(a !== b && kv >= 230 && km > 0 && count === 1);
+    assert.ok([0,1].includes(dc) && typeof owner === "string");
+    const route = decode(path, 10000);
+    assert.ok(route.length >= 2);
+    for (const [id, point] of [[a,route[0]], [b,route.at(-1)]]) {
+      const station = grid.stations[id];
+      assert.ok(station[5].includes(kv));
+      assert.ok(Math.abs(station[3]-point[0]) < 0.0001 && Math.abs(station[4]-point[1]) < 0.0001);
+    }
+  }
+});
+
+test("US wildfire origins compare against bends and exclude old and future points", async () => {
+  const app = await fs.readFile("src/app.js", "utf8");
+  const near = vm.runInNewContext(app.slice(app.indexOf("function originsNear("),
+    app.indexOf("const fireColor", app.indexOf("function originsNear("))) + ";originsNear");
+  const line = { route: [[36,-84],[37,-83],[36,-82]], bounds: {
+    getNorth: () => 37, getSouth: () => 36, getWest: () => -84, getEast: () => -82,
+  }};
+  const now = Date.now();
+  const hits = near({ stations: [["a","TN","",36,-84]], lines: [line] }, [
+    { lat: 37, lng: -83, t: now }, { lat: 36, lng: -83, t: now },
+    { lat: 36, lng: -84, t: now-86400001 }, { lat: 36, lng: -84, t: now+1 },
+  ], now);
+  assert.equal(hits.lines.get(line).count, 1);
+  assert.equal(hits.sites.size, 0);
 });

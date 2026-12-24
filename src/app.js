@@ -975,7 +975,7 @@
     gridLimit = 30;
   // ONS abbreviates in capitals, such as "F.IGUACU 60HZ".
   const siteName = (s) =>
-    nice(s)
+    s.startsWith("#") ? t("Junção ", "Junction ") + s : nice(s)
       .replace(/\.(\p{L})/gu, (x) => x.toUpperCase())
       .replace(/hz\b/i, "Hz")
       .replace(/ (i{2,3}|iv|vi{0,3})\b/gi, (x) => x.toUpperCase());
@@ -987,6 +987,8 @@
     { min: 345, label: "345–440 kV", sat: "#ffe066", street: "#7d6200", width: 1.8 },
     { min: 0, label: "230 kV", sat: "#6fd3ff", street: "#0b6fa8", width: 1.3 },
   ];
+  const bands = us ? ["600+ kV", "500–599 kV", "345–499 kV", "230–344 kV"] : null;
+  if (bands) gridLevels.forEach((g, i) => (g.label = bands[i]));
   const levelOf = (kv) => gridLevels.findIndex((x) => kv >= x.min);
   const levelColor = (i) => gridLevels[i][mode === "sat" ? "sat" : "street"];
   const swatch = (i) =>
@@ -997,6 +999,10 @@
   function indexGrid(d) {
     d.links = d.stations.map(() => []);
     for (const row of d.lines) {
+      if (row[6]) {
+        row.route = decodeLine(row[6], 10000);
+        row.bounds = L.latLngBounds(row.route);
+      }
       d.links[row[0]].push(row);
       d.links[row[1]].push(row);
     }
@@ -1066,6 +1072,43 @@
     }
     return { sites, lines };
   }
+  // NIFC publishes incident origins, not satellite detections. Check the
+  // generalized polyline itself, including bends far from the endpoints.
+  function originsNear(d, rows, now = Date.now()) {
+    const sites = new Map(), lines = new Map();
+    const points = rows.filter((p) => p.t <= now && p.t >= now - 86400000)
+      .map((p) => [p.lat, p.lng, p.t, p.name]);
+    function record(table, key, p) {
+      const hit = table.get(key) || { count: 0, t: 0, found: [] };
+      hit.count++;
+      hit.t = Math.max(hit.t, p[2]);
+      hit.found.push(p);
+      table.set(key, hit);
+    }
+    for (const p of points) {
+      const [lat, lng] = p, x = 111.2 * Math.cos(lat * Math.PI / 180);
+      d.stations.forEach((s, i) => {
+        if (Math.abs(s[3] - lat) <= 2 / 111.2 &&
+            Math.hypot((s[3] - lat) * 111.2, (s[4] - lng) * x) <= 2) record(sites, i, p);
+      });
+      for (const line of d.lines) {
+        const b = line.bounds;
+        if (lat > b.getNorth() + 2 / 111.2 || lat < b.getSouth() - 2 / 111.2 ||
+            lng > b.getEast() + 2 / x || lng < b.getWest() - 2 / x) continue;
+        for (let i = 1; i < line.route.length; i++) {
+          const a = line.route[i - 1], c = line.route[i],
+            ax = (a[1] - lng) * x, ay = (a[0] - lat) * 111.2,
+            dx = (c[1] - a[1]) * x, dy = (c[0] - a[0]) * 111.2,
+            f = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+          if (Math.hypot(ax + f * dx, ay + f * dy) <= 2) {
+            record(lines, line, p);
+            break;
+          }
+        }
+      }
+    }
+    return { sites, lines };
+  }
   const fireColor = "#ff3b30";
   let gridFireCache = {};
   // Null means the feed cannot be used. It never means that no fire was found.
@@ -1076,28 +1119,52 @@
         feed: data.fire,
         until: Date.now() + 60000,
         grid,
-        result: hotspotsNear(grid, data.fire.rows),
+        result: (us ? originsNear : hotspotsNear)(grid, data.fire.rows),
       };
     return gridFireCache.result;
   }
   const fireFacts = (hit) =>
     num(hit.count) +
-    (hit.count === 1 ? t(" detecção", " detection") : t(" detecções", " detections")) +
+    (us ? (hit.count === 1 ? t(" incêndio", " wildfire") : t(" incêndios", " wildfires"))
+        : hit.count === 1 ? t(" detecção", " detection") : t(" detecções", " detections")) +
     " · " +
     t("mais recente ", "latest ") +
     stamp(hit.t);
   const fireText = (hit) =>
-    t("Foco detectado por perto", "Hotspot detected nearby") +
+    (us ? t("Incêndio com origem próxima", "Nearby wildfire origin") : t("Foco detectado por perto", "Hotspot detected nearby")) +
     " · " +
     fireFacts(hit);
-  const lineFireText = () =>
+  const lineFireText = () => us ? t("Origem de incêndio próxima ao traçado", "Wildfire origin near route") :
     t("Possível foco próximo ao traçado estimado", "Possible hotspot near estimated route");
-  const fireNote = () =>
+  const fireNote = () => us ? t(
+    "Origens de incêndios do NIFC a até 2 km, com atualização nas últimas 24 h. A proximidade não indica danos ou interrupção.",
+    "NIFC wildfire origins within 2 km, updated in the last 24 hours. Proximity does not establish damage or an outage.",
+  ) :
     t(
       "Focos de satélite em 24 h, a até 2 km. Podem ser outras fontes de calor, como uma usina. Não indicam dano nem desligamento.",
       "Satellite hotspots within 2 km over 24 hours. They can be other heat sources, such as a power plant. They do not indicate damage or an outage.",
     );
   function gridFireSection(choices) {
+    if (us) {
+      const fires = gridFires();
+      const sites = new Set(choices.filter((i) => fires?.sites.has(i)));
+      const links = [...(fires?.lines.keys() || [])].filter((l) => inLevel(l[2]));
+      for (const link of links) sites.add(link[0]);
+      const rows = [...sites].map((i) => {
+        const station = grid.stations[i];
+        return '<button class="plant-row" data-site="' + i +
+          '"><i class="grid-fire"></i><span><b>' + esc(siteName(station[0])) +
+          ", " + esc(station[1]) + "</b><small>" +
+          (fires.sites.has(i) ? fireText(fires.sites.get(i)) : lineFireText()) +
+          "</small></span>" + icon("chev", 15) + "</button>";
+      }).join("");
+      return '<div class="grid-fires"><h2>' + t("Incêndios próximos", "Nearby wildfires") +
+        "</h2><p>" + (fires ?
+          t("Pontos próximos: ", "Nearby endpoints: ") + choices.filter((i) => fires.sites.has(i)).length +
+          t(" · Linhas: ", " · Lines: ") + links.length :
+          t("Dados de incêndios indisponíveis.", "Wildfire data unavailable.")) +
+        "</p>" + rows + "<p>" + fireNote() + "</p></div>";
+    }
     const fires = gridFires();
     let body;
     if (!fires)
@@ -1158,7 +1225,7 @@
     gridError = false;
     main();
     try {
-      grid = indexGrid(await get("/grid.json"));
+      grid = indexGrid(await get(us ? "/grid-us.json" : "/grid.json"));
     } catch {
       gridError = true;
     }
@@ -1175,13 +1242,13 @@
         grid.stations[i][5].some(inLevel) &&
         (!gridLevel || grid.links[i].some((l) => inLevel(l[2]))),
     );
-  const lineLabel = ([a, b, kv, count, km, dc]) =>
+  const lineLabel = ([a, b, kv, count, km, dc, path, owner]) =>
     siteName(grid.stations[a][0]) +
     " — " +
     siteName(grid.stations[b][0]) +
     " · " +
-    lineFacts(kv, count, km, dc);
-  const lineFacts = (kv, count, km, dc) =>
+    lineFacts(kv, count, km, dc, path, owner);
+  const lineFacts = (kv, count, km, dc, path, owner) =>
     num(kv) +
     " kV" +
     (dc
@@ -1191,7 +1258,7 @@
         : "") +
     " · " +
     num(km) +
-    " km";
+    " km" + (owner ? " · " + nice(owner) : "");
   function openGridSite(i) {
     gridSite = i;
     if (gridLevel && !grid.stations[i][5].some(inLevel)) gridLevel = "";
@@ -1209,7 +1276,8 @@
   function gridSearch(s) {
     const found = (grid?.order || [])
       .filter((i) =>
-        fold(grid.stations[i].slice(0, 3).join(" ")).includes(s),
+        fold(grid.stations[i].slice(0, 3).join(" ")).includes(s) ||
+        (us && grid.links[i].some((line) => line[7] && fold(line[7]).includes(s))),
       )
       .slice(0, 7);
     results.innerHTML =
@@ -1225,7 +1293,7 @@
       "<p>" +
         (gridPending
           ? t("Carregando…", "Loading…")
-          : t("Nenhuma subestação encontrada", "No substations found")) +
+          : (us ? t("Nenhum ponto encontrado", "No endpoints found") : t("Nenhuma subestação encontrada", "No substations found"))) +
         "</p>";
     all("#results button").forEach(
       (b, n) => (b.onclick = () => openGridSite(found[n])),
@@ -1237,14 +1305,21 @@
     if (!grid) return;
     const at = (i) => grid.stations[i].slice(3, 5),
       fires = gridFires();
+    const overview = us && z < 7 && gridSite == null;
+    const groups = new Map();
     for (const row of grid.lines) {
       const [a, b, kv] = row,
         level = levelOf(kv),
         chosen = gridSite != null && (a === gridSite || b === gridSite);
       if (!chosen && !inLevel(kv)) continue;
-      const path = [at(a), at(b)];
-      if (!extent.intersects(path)) continue;
+      const path = row.route || [at(a), at(b)];
+      if (!extent.intersects(row.bounds || path)) continue;
       const fire = fires?.lines.has(row);
+      if (overview && !fire && !row[5]) {
+        if (!groups.has(level)) groups.set(level, []);
+        groups.get(level).push(path);
+        continue;
+      }
       if (fire)
         L.polyline(path, {
           color: fireColor,
@@ -1264,6 +1339,13 @@
           { sticky: true },
         );
     }
+    // A single canvas path per voltage band keeps national zooms responsive.
+    for (const [level, paths] of groups) {
+      L.polyline(paths, {
+        interactive: false, color: levelColor(level),
+        opacity: 0.93, weight: Math.max(1.05, gridLevels[level].width * (z < 5 ? 0.72 : 0.95)),
+      }).addTo(markers);
+    }
     // Show the matching detections once they can be told apart.
     if (fires && z > 7)
       for (const [lat, lng, time, sat] of new Set(
@@ -1282,13 +1364,20 @@
           })
             .addTo(markers)
             .bindTooltip(
-              esc(t("Foco de calor", "Hotspot") + " · " + stamp(time) + " · " + sat),
+              esc((us ? t("Origem do incêndio", "Wildfire origin") : t("Foco de calor", "Hotspot")) + " · " + stamp(time) + " · " + sat),
             );
-    for (const i of gridChoices().reverse()) {
-      const s = grid.stations[i];
+    const dots = [], cells = new Set();
+    for (const i of gridChoices()) {
       if (i === gridSite || !extent.contains(at(i))) continue;
-      gridDot(i, z > 7 ? 5 : z > 5 ? 3.2 : 2.2, s);
+      if (overview && !fires?.sites.has(i)) {
+        const p = map.latLngToContainerPoint(at(i)), size = z < 5 ? 27 : 14;
+        const key = Math.floor(p.x / size) + ":" + Math.floor(p.y / size);
+        if (cells.has(key)) continue;
+        cells.add(key);
+      }
+      dots.push(i);
     }
+    for (const i of dots.reverse()) gridDot(i, z > 7 ? 5 : z > 5 ? 3.2 : 2.2, grid.stations[i]);
     if (gridSite != null) gridDot(gridSite, 9, grid.stations[gridSite]);
   }
   function gridDot(i, radius, s) {
@@ -1306,7 +1395,7 @@
       radius,
       weight: i === gridSite ? 3 : 1,
       color: mode === "sat" ? "#0b1b30" : "#ffffff",
-      fillColor: levelColor(levelOf(s[5][0])),
+      fillColor: levelColor(levelOf(s[5].find(inLevel) ?? s[5][0])),
       fillOpacity: 1,
     })
       .addTo(markers)
@@ -1323,12 +1412,16 @@
       )
       .on("click", () => openGridSite(i));
   }
-  const gridNote = () =>
+  const gridNote = () => us ? t(
+    "Traçados aproximados do arquivo HIFLD. Tracejado indica corrente contínua. Sem dados de operação em tempo real.",
+    "Generalized HIFLD routes. Dashed lines indicate direct current. No live operating status.",
+  ) :
     t(
       "Traçado aproximado: retas entre subestações. Tracejado: corrente contínua. Não mostra linhas desligadas nem falta de energia.",
       "Approximate routes: straight lines between substations. Dashed: direct current. Does not show lines out of service or power outages.",
     );
-  const gridSource = () =>
+  const gridSource = () => us ?
+    ext("https://www.arcgis.com/home/item.html?id=4d47d9dd308b48d5b9fb4e73e19ca2d7", "HIFLD Open · Montana DNRC") + " · " + esc(grid.asof) :
     ext("https://dados.ons.org.br/dataset/linha-transmissao", "ONS") +
     " · " +
     t("Cadastro", "Registry") +
@@ -1345,7 +1438,7 @@
       "</button><h1>" +
       esc(siteName(name)) +
       "</h1><p>" +
-      t("Subestação", "Substation") +
+      (us ? t("Ponto de transmissão", "Transmission endpoint") : t("Subestação", "Substation")) +
       " · " +
       esc(uf) +
       " · " +
@@ -1353,7 +1446,7 @@
       "</p>" +
       (fire
         ? '<div class="status-note grid-near"><b>' +
-          t("Foco detectado por perto", "Hotspot detected nearby") +
+          (us ? t("Incêndio com origem próxima", "Nearby wildfire origin") : t("Foco detectado por perto", "Hotspot detected nearby")) +
           "</b><p>" +
           fireFacts(fire) +
           "</p><small>" +
@@ -1380,7 +1473,7 @@
             ", " +
             esc(other[1]) +
             "</b><small>" +
-            lineFacts(...l.slice(2)) +
+            esc(lineFacts(...l.slice(2))) +
             "</small>" +
             (fires?.lines.has(l)
               ? '<small class="grid-possible">' + lineFireText() + "</small>"
@@ -1447,20 +1540,21 @@
         )
         .join("") +
       '</select></div><small class="grid-caption">' +
-      t("Traçados estimados · Sem status em tempo real", "Estimated routes · No live line status") +
+      (us ? "HIFLD " + esc(grid.asof.slice(0, 4)) + t(" · Sem status em tempo real", " · No live line status") :
+        t("Traçados estimados · Sem status em tempo real", "Estimated routes · No live line status")) +
       '</small><div class="grid-legend">' +
       gridLevels.map((x, i) => "<span>" + swatch(i) + x.label + "</span>").join("") +
       "</div></div><p>" +
       num(choices.length) +
-      t(" subestações · ", " substations · ") +
+      (us ? t(" pontos · ", " endpoints · ") : t(" subestações · ", " substations · ")) +
       num(corridors) +
-      t(" ligações", " connections") +
+      (us ? t(" linhas", " lines") : t(" ligações", " connections")) +
       "</p><p>" +
       gridNote() +
       "</p>" +
       gridFireSection(choices) +
       "<h2>" +
-      t("Subestações", "Substations") +
+      (us ? t("Pontos da rede", "Grid endpoints") : t("Subestações", "Substations")) +
       "</h2>" +
       choices
         .slice(0, gridLimit)
@@ -2757,7 +2851,8 @@
                 y < v.y + spec * 0.42 + 10,
             ) ||
             placed.some(
-              (v) => Math.abs(v.x - p.x) < w + v.w && Math.abs(v.y - y) < 22,
+              (v) => Math.abs(v.x - p.x) < w + v.w + (gridMode && us ? 34 : 0) &&
+                Math.abs(v.y - y) < (gridMode && us ? 52 : 22),
             )
           )
             continue;
@@ -2961,6 +3056,89 @@
         : a.k === "fire"
           ? "https://data-nifc.opendata.arcgis.com/"
           : "https://api.weather.gov/alerts/" + encodeURIComponent(a.id);
+  // Fetch only the selected U.S. gauge. A forecast is never a stage observation.
+  function stageSeries(product, now) {
+    if (product?.primaryUnits !== "ft" || !/^(stage|pool|tide height|water level|elevation|lake level|reservoir elevation)$/i.test(product.primaryName) ||
+        !Array.isArray(product.data)) return [];
+    const readings = new Map();
+    for (const p of product.data) {
+      const t = Date.parse(p?.validTime);
+      if (Number.isFinite(t) && t <= now && t >= now - 2 * 86400000 &&
+          Number.isFinite(p.primary) && p.primary > -999)
+        readings.set(t, p.primary);
+    }
+    const points = [...readings].sort((a, b) => a[0] - b[0]);
+    const end = points.at(-1)?.[0];
+    if (!end || end < now - 86400000) return [];
+    return points.filter(([t]) => t >= end - 86400000);
+  }
+  const stageCache = new Map();
+  let activeStage = null;
+  async function loadStage(a) {
+    if (!us || a.k !== "river" || !/^[a-z0-9]{3,8}$/i.test(a.id)) return;
+    const cached = stageCache.get(a.id);
+    if (activeStage?.id === a.id || cached?.until > Date.now()) return;
+    activeStage?.controller.abort();
+    const controller = new AbortController();
+    const request = activeStage = { id: a.id, controller };
+    const timeout = setTimeout(() => controller.abort(), 14000);
+    let points = [];
+    try {
+      const response = await fetch(
+        "https://api.water.noaa.gov/nwps/v1/gauges/" + a.id.toLowerCase() + "/stageflow/observed",
+        { signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer" },
+      );
+      if (response.ok && a.t >= Date.now() - 86400000)
+        points = stageSeries(await response.json(), Math.min(Date.now(), a.t));
+    } catch {
+      // Leave the national snapshot and official thresholds in place.
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (activeStage !== request) return;
+    activeStage = null;
+    stageCache.delete(a.id);
+    if (stageCache.size >= 32) stageCache.delete(stageCache.keys().next().value);
+    stageCache.set(a.id, { points, until: Date.now() + (points.length > 2 ? 300000 : 60000) });
+    if (selected?.k === "river" && selected.id === a.id) detail();
+  }
+  function stageChart(a) {
+    const cached = stageCache.get(a.id);
+    if (!cached || (cached.until <= Date.now() && activeStage?.id === a.id)) {
+      if (/^[a-z0-9]{3,8}$/i.test(a.id))
+        return "<p><small>" + t("Consultando histórico…", "Loading gauge history…") + "</small></p>";
+    }
+    const points = cached?.points || [];
+    const unavailable = "<p><small>" +
+      t("Histórico de 24 h indisponível nesta estação.", "24-hour history unavailable for this gauge.") +
+      "</small></p>";
+    if (points.length < 3) return unavailable;
+    const end = points.at(-1)[0], start = end - 86400000,
+      vals = points.map((p) => p[1]), lo = Math.min(...vals), hi = Math.max(...vals),
+      parts = [];
+    let last = 0;
+    for (const [time, feet] of points) {
+      if (time - last > 5400000) parts.push([]);
+      const x = 4 + 272 * (time - start) / 86400000;
+      const y = hi === lo ? 32 : 56 - 48 * (feet - lo) / (hi - lo);
+      parts.at(-1).push([+x.toFixed(2), +y.toFixed(2)]);
+      last = time;
+    }
+    if (parts.every((p) => p.length < 2)) return unavailable;
+    const range = t("Faixa em 24 h", "24h range") + " · " + num(lo) + " – " + num(hi) + " ft";
+    const clock = (at) => new Date(at).toISOString().slice(11, 16);
+    return '<div class="stage-history"><svg class="graph" role="img" aria-label="' + esc(range) +
+      '" viewBox="0 0 280 66">' +
+      parts.map((p) => p.length === 1
+        ? '<circle cx="' + p[0][0] + '" cy="' + p[0][1] + '" r="1.6" fill="#087dcc"/>'
+        : '<polygon fill="#e6f3ff" points="' + p[0][0] + ',65 ' + p.join(" ") + ' ' + p.at(-1)[0] +
+          ',65"/><polyline fill="none" stroke="#1683ef" stroke-width="2" points="' + p.join(" ") + '"/>'
+      ).join("") + '</svg><small class="line"><span>' + clock(start) +
+      '</span><span>' + clock(start + 43200000) + '</span><span>' + clock(end) +
+      ' UTC</span></small><small>' + range + '</small>' +
+      (end === a.t ? "" : '<small>' + t("Até ", "Through ") + stamp(end) + '</small>') +
+      '</div>';
+  }
   function usRiverInfo(a) {
     return (
       "<h3>" +
@@ -2970,6 +3148,7 @@
       " · NOAA · " +
       esc(a.id) +
       "</small>" +
+      stageChart(a) +
       (a.action != null
         ? '<p class="line">' +
           t("Cota de atenção", "Action stage") +
@@ -3110,8 +3289,8 @@
         ) +
         "<p>" +
         t(
-          "Estações com leitura nas últimas 6 horas. Níveis em pés.",
-          "Stations with a reading within 6 hours. Flood thresholds are shown when available. Stages are in feet.",
+          "Estações com leitura nas últimas 6 horas. Níveis em pés. Ao abrir uma estação, consultamos as últimas 24 horas de observações da NOAA.",
+          "Stations with a reading within 6 hours. Flood thresholds are shown when available. Stages are in feet. Opening a gauge requests 24 hours of observed levels from NOAA.",
         ) +
         "</p>" +
         line("NIFC · WFIGS", "fire", "https://data-nifc.opendata.arcgis.com/") +
@@ -3226,13 +3405,13 @@
           Object.assign(document.createElement("button"), { id: "generation" }),
       );
     }
-    // Cached pages may predate the grid button. ONS covers Brazil only.
-    if (!us && !$("#transmission"))
+    // Cached pages may predate the grid button. Each country loads its own grid on demand.
+    if (!$("#transmission"))
       $("#viewSwitch").append(
         Object.assign(document.createElement("button"), { id: "transmission" }),
       );
-    if ($("#transmission")) $("#transmission").hidden = us;
-    $("#viewSwitch").classList.toggle("three", !us);
+    $("#transmission").hidden = false;
+    $("#viewSwitch").classList.add("three");
     $("#viewSwitch").setAttribute(
       "aria-label",
       t("Visualização do mapa", "Map view"),
@@ -3253,7 +3432,7 @@
       if (!plantMode) setView("plants");
       else if (plant) clear();
     };
-    if (!us) {
+    {
       $("#transmission").innerHTML = icon("grid", 17) + t("Malha", "Grid");
       $("#transmission").title = gridTitle();
       $("#transmission").setAttribute("aria-pressed", String(gridMode));
@@ -3265,7 +3444,7 @@
     $("#query").placeholder = plantMode
       ? t("Buscar usina ou cidade", "Search plants or cities")
       : gridMode
-        ? t("Buscar subestação", "Search substations")
+        ? (us ? t("Buscar ponto, condado ou empresa", "Search grid, county or utility") : t("Buscar subestação", "Search substations"))
         : us
         ? t("Buscar cidade", "Search cities")
         : t("Buscar município", "Search municipalities");
@@ -3508,7 +3687,8 @@
     else if (mobile()) map.panTo([a.lat, a.lng], { animate: false });
     draw();
     main();
-    if (!us && a.k === "river" && !reportData[a.q]) loadReport(a);
+    if (us && a.k === "river") loadStage(a);
+    else if (!us && a.k === "river" && !reportData[a.q]) loadReport(a);
   }
   async function loadReport(a) {
     if (reportPending.has(a.q) || reportData[a.q]) return;
@@ -4024,6 +4204,11 @@
           t("Nuvens (satélite)", "Clouds (satellite)"),
         ) +
         ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
+    if (us && gridMode && grid)
+      return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
+        "Linhas de 230 kV ou mais em serviço no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
+        "Lines of 230 kV or higher marked in service in the archive. Coverage is incomplete. Endpoint names are inferred from connected lines. Numbers identify unnamed junctions locally. Owners refer to lines.",
+      ) + "</p><p>" + gridNote() + "</p><p>" + fireNote() + "</p>");
     if (gridMode && grid)
       return dialog(
         gridTitle(),
@@ -5392,7 +5577,10 @@
     checked = Date.now();
     loading = false;
     updateFooter();
-    if (!us && selected?.k === "river") loadReport(selected);
+    if (selected?.k === "river") {
+      if (us) loadStage(selected);
+      else loadReport(selected);
+    }
   }
   $("#refresh").onclick = () => (plantMode ? loadPlants(true) : gridMode ? (loadGrid(), refresh()) : refresh());
   new ResizeObserver(() => {
