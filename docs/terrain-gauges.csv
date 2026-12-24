@@ -1,0 +1,690 @@
+group,name,lat,lng,outcome,tile_sources,tiles_m,tiles_unfiltered_m,second_m
+SGB,ABR - 13450000 - ASSIS BRASIL,-10.94361,-69.56556,stated,srtm,231.0,230.0,226.0
+SGB,BRA - 13470000 - BRASILÉIA,-11.01611,-68.75083,stated,srtm,187.0,185.0,177.5
+SGB,CDO - 13540000 - COLÔNIA DOLORES,-10.56055,-68.70444,lower ground within 300 m,srtm,191.0,190.0,174.5
+SGB,XPU - 13550000 - XAPURI,-10.64972,-68.50638,stated,srtm,164.0,163.0,158.0
+SGB,CAP - 13568000 - CAPIXABA,-10.38861,-67.93527,stated,srtm,146.0,145.0,138.5
+SGB,ESP - 13572000 - ESPALHA,-10.005,-68.52944,stated,srtm,166.0,166.0,159.5
+SGB,RRO - 13578000 - RIO ROLA,-10.05666,-67.96388,stated,gmted+srtm,139.0,138.0,139.9
+SGB,RBR - 13600002 - RIO BRANCO,-9.975,-67.80083,stated,srtm,131.0,130.0,123.0
+SGB,AL - Almeirim,-1.53277,-52.57694,stated,gmted+srtm,0.77,0.77,0.0
+SGB,BAN - Bandeirantes,-13.6897,-50.8,lower ground within 300 m,gmted+srtm,238.0,237.0,240.6
+SGB,BAR - Barcelos,-0.96583,-62.93111,stated,etopo1+srtm,25.0,19.0,20.5
+SGB,BER - Beruri,-3.8989,-61.3742,lower ground within 300 m,gmted+srtm,23.0,22.0,29.2
+SGB,BOV - Boa Vista,2.82611,-60.65805,stated,gmted+srtm,63.29,64.0,60.5
+SGB,CRC - Caracarai,1.82138,-61.12361,stated,gmted+srtm,45.0,43.0,42.0
+SGB,CCI - Cucuí,1.21527,-66.8525,stated,gmted+srtm,79.52,79.0,75.0
+SGB,CUR - Curicuriari,-0.20055,-66.80222,stated,gmted+srtm,51.86,49.0,42.0
+SGB,FBO - Fonte Boa,-2.49138,-66.06166,stated,etopo1+srtm,50.78,50.78,36.0
+SGB,ITC - Itacoatiara,-3.1347,-58.483,site spans over 20 m,gmted+srtm,6.0,5.0,11.0
+SGB,ITA - Itaituba,-4.2756,-55.9822,stated,gmted+srtm,6.92,6.92,5.0
+SGB,JPR - Ji-Paraná,-10.87,-61.93,coarse coordinates,gmted+srtm,136.0,136.0,
+SGB,MCP - Macapá,0.02081,-51.04961,stated,etopo1+srtm,-2.38,-2.38,0.0
+SGB,MRU - Manacapuru,-3.31056,-60.60944,stated,gmted+srtm,6.85,6.84,11.0
+SGB,MAO - Manaus,-3.13667,-60.02694,lower ground within 300 m,etopo1+gmted+srtm,16.0,15.0,12.0
+SGB,OB - Óbidos,-1.91917,-55.51306,stated,gmted+srtm,4.0,3.0,5.3
+SGB,PO - Pedra do Ó,-4.5278,-54.0125,stated,etopo1+srtm,160.0,159.0,154.2
+SGB,PM - Porto de Moz,-1.75306,-52.24066,stated,gmted+srtm,3.0,2.0,0.0
+SGB,PVL - Porto Velho,-8.74833,-63.91694,stated,gmted+srtm,54.0,53.0,51.5
+SGB,RBR - Rio Branco,-9.975,-67.80083,stated,srtm,131.0,130.0,123.0
+SGB,STR - Santarém,-2.41361,-54.73778,stated,gmted+srtm,3.27,3.27,3.5
+SGB,SFA - São Félix do Araguaia,-11.6181,-50.6625,stated,gmted+srtm,189.54,189.54,187.0
+SGB,TAB - Tabatinga,-4.23472,-69.9447,stated,gmted+srtm,63.0,62.0,64.5
+SGB,AC - Araguacema (27320000),-8.8028,-49.5555,stated,gmted+srtm,158.17,158.17,151.5
+SGB,AR - Araguaiana (24850000),-15.7381,-51.8281,stated,gmted+srtm,274.12,274.12,276.0
+SGB,AT - Araguatins (28850000),-5.6344,-48.1297,stated,gmted+srtm,100.54,100.45,91.5
+SGB,AU - Aruanã (25200000),-14.9122,-51.0822,stated,gmted+srtm,250.16,250.16,245.0
+SGB,BD - Bandeirantes (25700000),-13.69,-50.8013,lower ground within 300 m,gmted+srtm,225.0,189.0,222.0
+SGB,BG - Barra do Garças (24700000),-15.8916,-52.228,stated,gmted+srtm,290.87,290.75,281.0
+SGB,CA - Conceição do Araguaia (27500000),-8.2694,-49.2594,stated,gmted+srtm,149.16,149.16,146.0
+SGB,DT - Descarreto (23700000),-5.7894,-47.4689,stated,gmted+srtm,115.55,115.35,108.5
+SGB,IT - Itupiranga (29200000),-5.128,-49.324,pit removed,etopo1+srtm,82.71,68.0,73.0
+SGB,MB - Marabá (29050000),-5.338,-49.124,stated,gmted+srtm,79.89,79.84,76.5
+SGB,SF - São Félix do Araguaia (26350000),-11.6181,-50.6625,stated,gmted+srtm,189.54,189.54,187.0
+SGB,XA - Xambioá (28300000),-6.413,-48.536,stated,etopo1+srtm,133.0,132.0,129.9
+SGB,BVB - BOA VISTA,2.82611,-60.65806,stated,gmted+srtm,63.29,64.0,60.5
+SGB,CCI - Caracaraí,1.82139,-61.12361,stated,gmted+srtm,45.0,43.0,42.0
+SGB,FazBand - Fazenda Bandeira Branca,4.63055,-60.43722,lower ground within 300 m,srtm,676.0,675.0,678.1
+SGB,FazCaju - Fazenda Cajupiranga,3.43805,-61.03666,stated,gmted+srtm,77.26,77.26,75.0
+SGB,FPAR - Fazenda Paraíso,3.31778,-60.34472,stated,gmted+srtm,69.0,69.0,65.0
+SGB,FPAS - Fazenda Passarão,3.20777,-60.57111,lower ground within 300 m,gmted+srtm,72.0,72.0,75.1
+SGB,FéeEsp - Fé e Esperança,2.87083,-61.44055,stated,etopo1+srtm,82.0,80.0,74.0
+SGB,MA - Maracá,3.3528,-61.4222,stated,gmted+srtm,85.0,85.0,84.0
+SGB,MCJ - Mucajaí,2.47139,-60.91778,lower ground within 300 m,gmted+srtm,71.0,71.0,70.3
+SGB,PTAC - Ponte do Tacutu,3.57103,-59.88831,stated,gmted+srtm,73.75,71.0,72.0
+SGB,VSU - Vila Surumu,4.1961,-60.7939,stated,srtm,119.0,118.0,118.0
+SGB,871700 - Barca do Caí - WEB,-29.59013,-51.38353,stated,srtm,9.0,9.0,6.0
+SGB,8716859 - Bom Princípio - WEB,-29.5072,-51.3556,stated,srtm,19.0,17.0,10.5
+SGB,872300 - Costa do Rio Cadeia - WEB,-29.58993,-51.3137,site spans over 20 m,srtm,15.0,13.0,10.4
+SGB,871650 - Feliz - WEB,-29.45547,-51.30632,lower ground within 300 m,srtm,31.0,31.0,20.0
+SGB,871500 - Linha Gonzaga - WEB,-29.30556,-50.99667,site spans over 20 m,srtm,131.0,129.0,130.5
+SGB,871600 - Nova Palmira - WEB,-29.33534,-51.18888,stated,srtm,59.0,58.0,52.0
+SGB,8730000 - Passo do Caí - WEB,-29.86464,-51.36369,stated,gmted+srtm,3.0,2.0,0.5
+SGB,872700 - Passo Montenegro - WEB,-29.70109,-51.4402,stated,srtm,6.0,6.0,4.0
+SGB,ANA-PC - Picada Café,-29.4619,-51.14,site spans over 20 m,srtm,79.0,78.0,71.0
+SGB,871680 - São Vendelino - WEB,-29.38278,-51.36889,stated,srtm,73.0,71.0,71.1
+SGB,871630 - Vale Real - WEB,-29.39994,-51.25363,stated,srtm,43.0,42.0,34.0
+SGB,BO - Belo Oriente,-19.32972,-42.37083,lower ground within 300 m,gmted+srtm,203.0,205.0,196.0
+SGB,BRS - Brecha (SAH),-20.54923,-42.9662,lower ground within 300 m,srtm,573.0,573.0,574.0
+SGB,CO - Cachoeira dos Óculos,-19.7875,-42.4825,site spans over 20 m,gmted+srtm,249.27,252.0,250.4
+SGB,CL - Colatina,-19.50917,-40.60556,lower ground within 300 m,gmted+srtm,44.0,44.0,32.0
+SGB,GV - Governador Valadares,-18.88333,-41.95083,stated,gmted+srtm,154.44,154.42,150.0
+SGB,LI - Linhares,-19.41528,-40.07556,lower ground within 300 m,gmted+srtm,13.43,13.43,14.5
+SGB,MC - Mário de Carvalho,-19.525,-42.64417,stated,srtm,234.0,231.0,223.0
+SGB,NV - Naque Velho,-19.18861,-42.42306,stated,etopo1+srtm,197.0,197.0,195.5
+SGB,NE - Nova Era Telemétrica,-19.76667,-43.02611,stated,srtm,520.0,519.0,508.5
+SGB,PN - Ponte Nova,-20.38361,-42.9,lower ground within 300 m,srtm,425.0,427.0,440.9
+SGB,RP - Rio Piracicaba,-19.93056,-43.17278,stated,gmted+srtm,618.0,618.0,609.0
+SGB,TU - Tumiritinga,-18.98056,-41.63333,stated,gmted+srtm,133.0,132.0,133.6
+SGB,VM - Vila Matias,-18.575,-41.91806,stated,srtm,193.0,192.0,186.0
+SGB,87398750 - 4 Irmãos Canal Gravataí,-29.9803,-50.7439,stated,gmted+srtm,9.0,9.0,6.3
+SGB,87406000 - Albatroz,-29.96583,-51.16555,stated,gmted+srtm,2.0,2.0,0.0
+SGB,87318000 - Arroio Caraá,-29.791,-50.4338,stated,srtm,41.0,40.0,38.7
+SGB,87170000 - Barca do Caí,-29.59,-51.38333,stated,srtm,9.0,9.0,6.0
+SGB,86780000 - Barra do Fão,-29.22388,-52.16222,stated,srtm,72.0,71.0,65.0
+SGB,87168590 - Bom Princípio,-29.5072,-51.3556,stated,srtm,19.0,17.0,10.5
+SGB,86881000 - Bom Retiro do Sul Montante,-29.60805,-51.95111,stated,gmted+srtm,11.07,11.0,9.0
+SGB,87450004 - Cais Mauá C6,-30.0211,-51.2211,stated,etopo1+gmted+srtm,0.59,0.59,0.0
+SGB,85623010 - Camping São Sepé,-30.1942,-53.5633,stated,srtm,70.0,68.0,66.2
+SGB,87380000 - Campo Bom,-29.69166,-51.04611,stated,srtm,9.0,8.0,7.0
+SGB,87401750 - CORSAN Alvorada,-29.9683,-51.0367,stated,srtm,3.0,3.0,1.8
+SGB,87230000 - Costa do Rio Cadeia Montante,-29.59055,-51.31361,stated,srtm,15.0,13.0,10.4
+SGB,85400000 - Dona Francisca,-29.62694,-53.35277,stated,gmted+srtm,39.0,38.0,34.0
+SGB,86720000 - Encantado,-29.24361,-51.86139,stated,gmted+srtm,37.32,37.32,29.5
+SGB,86879300 - Estrela,-29.47167,-51.965,stated,gmted+srtm,17.7,16.63,14.0
+SGB,87165001 - Feliz,-29.455,-51.30611,stated,srtm,31.0,31.0,20.0
+SGB,87376000 - Foz do Paranhana,-29.6858,-50.8122,stated,srtm,19.0,18.0,9.0
+SGB,87450005 - Ilha da Pintada,-30.03,-51.25055,stated,etopo1+gmted+srtm,1.0,-1.0,0.0
+SGB,87460120 - Ipanema,-30.13527,-51.23277,stated,gmted+srtm,4.1,7.0,0.0
+SGB,86560000 - Linha Colombo,-28.91222,-51.95305,site spans over 20 m,srtm,208.0,207.0,197.0
+SGB,87150000 - Linha Gonzaga,-29.3075,-50.99583,lower ground within 300 m,srtm,138.0,134.0,131.5
+SGB,86472000 - Linha José Júlio,-29.09777,-51.69972,site spans over 20 m,srtm,75.0,75.0,66.5
+SGB,86510000 - Muçum,-29.16722,-51.86861,lower ground within 300 m,srtm,54.0,51.0,38.0
+SGB,87160000 - Nova Palmira,-29.33555,-51.18888,stated,srtm,59.0,58.0,52.0
+SGB,86500000 - Passo Carreiro,-28.84888,-51.8325,site spans over 20 m,srtm,247.0,245.0,239.5
+SGB,87399000 - Passo das Canoas Auxiliar,-29.96444,-50.97777,stated,gmted+srtm,5.0,4.0,0.0
+SGB,87300000 - Passo do Caí,-29.86464,-51.36369,stated,gmted+srtm,3.0,2.0,0.5
+SGB,87270000 - Passo Montenegro,-29.70111,-51.44111,stated,srtm,6.0,6.0,4.0
+SGB,85642000 - Passo São Lourenço,-30.00777,-53.01555,lower ground within 300 m,gmted+srtm,25.0,25.0,23.8
+SGB,86160000 - Passo Tainhas,-28.86805,-50.45611,stated,srtm,628.0,626.0,623.5
+SGB,87189000 - Picada Café,-29.4614,-51.14,stated,srtm,79.0,79.0,71.0
+SGB,86895000 - Porto Mariante,-29.69222,-51.97,stated,gmted+srtm,8.74,6.0,7.0
+SGB,85900000 - Rio Pardo,-29.995,-52.37555,stated,gmted+srtm,11.0,11.0,12.3
+SGB,86472600 - Santa Tereza,-29.17805,-51.73222,lower ground within 300 m,srtm,66.0,64.0,54.0
+SGB,87382000 - São Leopoldo,-29.75888,-51.14833,stated,srtm,2.0,1.0,2.0
+SGB,87168000 - São Vendelino,-29.38277,-51.36888,stated,srtm,73.0,71.0,71.1
+SGB,86950000 - Taquari,-29.80694,-51.87583,stated,gmted+srtm,4.01,0.0,3.0
+SGB,87242000 - Terminal CATSUL Guaíba,-30.1075,-51.3111,stated,gmted+srtm,0.62,0.73,0.0
+SGB,87010000 - Triunfo,-29.9419,-51.6942,stated,gmted+srtm,2.0,2.0,0.5
+SGB,87450020 - Usina do Gasômetro,-30.03472,-51.24194,stated,etopo1+gmted+srtm,1.49,1.49,0.0
+SGB,87163000 - Vale Real,-29.39972,-51.25361,stated,srtm,43.0,42.0,34.0
+SGB,CAN - Cantanhede,-3.63297,-44.37489,stated,srtm,18.0,17.0,12.0
+SGB,CAX - Caxias,-4.865,-43.36805,stated,srtm,57.0,56.0,51.0
+SGB,COD - Codó,-4.45583,-43.88,stated,srtm,34.0,32.0,30.5
+SGB,COL - Colinas,-6.02722,-44.25222,stated,srtm,129.0,129.0,125.5
+SGB,COR - Coroatá,-4.12609,-44.13056,stated,srtm,22.0,21.0,21.0
+SGB,ITA - Itapecuru-Mirim,-3.39218,-44.36193,stated,srtm,12.0,10.0,8.0
+SGB,MON - Montevideu,-5.33889,-43.88388,stated,srtm,85.0,84.0,76.5
+SGB,PEL - 15050001 - PONTES E LACERDA,-15.2153,-59.3539,stated,srtm,226.0,225.0,222.5
+SGB,PIM - 15130000 - PIMENTEIRAS,-13.48624,-61.05052,stated,gmted+srtm,167.7,167.53,164.0
+SGB,PDN - 15150000 - PEDRAS NEGRAS,-12.85296,-62.8993,stated,gmted+srtm,142.96,142.9,138.0
+SGB,PRB - 15200000 - PRINCIPE DA BEIRA,-12.42666,-64.42527,stated,gmted+srtm,129.23,129.23,122.0
+SGB,GRM - 15250000 - GUAJARÁ-MIRIM,-10.7925,-65.34778,stated,gmted+srtm,118.42,118.42,110.5
+SGB,JRB - 15318000 - UHE JIRAU JUSANTE RIO BENI,-10.36706,-65.38253,stated,gmted+srtm,103.0,102.97,103.5
+SGB,MNJ - 15326000 - MORADA NOVA JUSANTE,-9.7847,-65.5275,stated,gmted+srtm,98.0,97.0,88.0
+SGB,PVL - 15400000 - PORTO VELHO,-8.74833,-63.91694,stated,gmted+srtm,54.0,53.0,51.5
+SGB,JPR - 15560000 - JI-PARANÁ,-10.87,-61.93,coarse coordinates,gmted+srtm,136.0,136.0,
+SGB,can - CANHOTINHO - 39575000,-8.8825,-36.2186,stated,srtm,510.0,510.0,506.2
+SGB,CORR - CORRENTES - 39690000,-9.1315,-36.3227,stated,srtm,373.0,373.0,369.9
+SGB,fbf - FAZENDA BOA FORTUNA - 39770000,-9.4672,-35.8597,stated,srtm,46.0,45.0,40.0
+SGB,mur - MURICI PONTE - 39760000,-9.3136,-35.9497,stated,srtm,80.0,80.0,80.8
+SGB,pal - PALMEIRINA - 39715000,-9.00194,-36.3264,stated,gmted+srtm,528.0,526.0,524.5
+SGB,smu - SANTANA DO MUNDAÚ,-9.1678,-36.2175,lower ground within 300 m,srtm,220.0,219.0,216.1
+SGB,sjl - SÃO JOSÉ DA LAJE - 39720000,-9.0042,-36.0511,stated,srtm,264.0,262.0,258.4
+SGB,upa - UNIÃO DOS PALMARES - 39740000,-9.1544,-36.0358,stated,srtm,138.0,137.0,132.0
+SGB,SFI - 58880001 - SÃO FIDÉLIS,-21.6451,-41.7523,stated,gmted+srtm,21.0,21.0,14.5
+SGB,PMU - 58920000 - PATROCÍNIO DO MURIAÉ,-21.15056,-42.21444,stated,srtm,176.0,174.0,170.5
+SGB,CLA - 58930000 - CARANGOLA,-20.73833,-42.02389,stated,srtm,402.0,400.0,396.5
+SGB,PLA - 58934000 - PORCIÚNCULA,-20.96139,-42.03778,stated,srtm,188.0,187.0,183.5
+SGB,INA - 58940000 - ITAPERUNA,-21.20722,-41.89194,stated,srtm,106.0,104.0,105.0
+SGB,CMO - 58960000 - CARDOSO MOREIRA,-21.49139,-41.61333,site spans over 20 m,srtm,21.0,21.0,16.5
+SGB,CPS - 58974000 - CAMPOS,-21.75094,-41.32434,stated,gmted+srtm,7.57,7.66,4.0
+SGB,ACG - ACIMA DO CORREGO GRANDE,-16.6081,-55.2064,stated,etopo1+srtm,175.0,172.0,163.0
+SGB,AQD - AQUIDAUANA,-20.47,-55.8,coarse coordinates,srtm,144.0,144.0,
+SGB,BDBG - BARRA DO BUGRES,-15.07,-57.18,coarse coordinates,gmted+srtm,183.0,183.0,
+SGB,BVN - BELA VISTA DO NORTE,-17.64,-57.69,coarse coordinates,gmted+srtm,93.0,92.0,
+SGB,CAC - CÁCERES (DNPVN),-16.07,-57.7,coarse coordinates,gmted+srtm,117.0,116.0,
+SGB,CXM - COXIM,-18.5,-54.76,coarse coordinates,gmted+srtm,196.73,196.66,
+SGB,CGB - CUIABÁ-BEIRA RIO,-15.6189,-56.0997,pit removed,gmted+srtm,150.92,132.0,143.0
+SGB,MT7338 - ESTRADA MT-738,-20.76,-56.09,coarse coordinates,srtm,141.0,140.0,
+SGB,FTCbr - FORTE COIMBRA,-19.91,-57.78,coarse coordinates,gmted+srtm,83.0,82.0,
+SGB,LAD - LADÁRIO (BASE NAVAL),-19.0,-57.59,coarse coordinates,gmted+srtm,84.7,84.7,
+SGB,PLM - PALMEIRAS,-20.44,-55.42,coarse coordinates,srtm,185.0,185.0,
+SGB,PCçao - PORTO CONCEIÇÃO,-17.14,-57.35,coarse coordinates,gmted+srtm,98.0,97.0,
+SGB,PEsp - PORTO ESPERANÇA,-19.6,-57.43,coarse coordinates,gmted+srtm,83.0,83.0,
+SGB,TAIAM - POUSADA TAIAMÃ (Ex-Porto Jofre),-17.36,-56.77,coarse coordinates,gmted+srtm,112.0,111.0,
+SGB,SJer - SÃO JERÔNIMO,-17.2,-56.0,coarse coordinates,gmted+srtm,122.0,121.0,
+SGB,SJPq - SÃO JOSÉ DO PIQUIRI,-17.29,-56.38,coarse coordinates,gmted+srtm,120.0,119.0,
+SGB,MRND - MIRANDA,-20.24,-56.39,coarse coordinates,gmted+srtm,117.0,117.0,
+SGB,PMurt - PORTO MURTINHO,-21.7,-57.89,coarse coordinates,gmted+srtm,77.51,76.0,
+SGB,AP - Alto do Parnaíba,-9.11314,-45.92611,stated,srtm,273.0,272.0,269.0
+SGB,BAL - Balsas,-7.53483,-46.03611,stated,srtm,235.0,235.0,230.0
+SGB,BG - Barão de Grajaú,-6.7619,-43.0264,stated,gmted+srtm,105.06,105.0,100.5
+SGB,BLC - Barra do Lance,-7.24714,-43.64897,stated,srtm,142.0,140.0,137.0
+SGB,CN - Coelho Neto,-4.28886,-42.98558,stated,etopo1+srtm,40.0,39.0,34.0
+SGB,CCII - Cristino Castro II,-8.7925,-44.20706,lower ground within 300 m,srtm,230.0,230.0,229.0
+SGB,ESP - Esperantina,-3.9,-42.23,coarse coordinates,etopo1+srtm,56.0,56.0,
+SGB,FAL - Fazenda Alegria,-4.40964,-42.18128,stated,srtm,96.0,94.0,92.0
+SGB,FB - Fazenda Bandeira,-7.39044,-44.61381,stated,srtm,175.0,175.0,170.2
+SGB,FBE - Fazenda Boa Esperança,-5.22305,-41.7375,site spans over 20 m,srtm,118.0,116.0,112.5
+SGB,FC - Fazenda Cantinho II,-5.2025,-42.69667,stated,etopo1+srtm,63.0,59.0,55.5
+SGB,FPII - Fazenda Paracati II,-8.27167,-45.66472,stated,srtm,236.0,235.0,229.0
+SGB,FTII - Fazenda Talhada II,-6.98611,-42.08833,stated,srtm,141.0,139.0,138.6
+SGB,FV - Fazenda Veneza,-5.57206,-43.02436,stated,gmted+srtm,73.91,73.82,65.0
+SGB,FUP - Formosa do Uruçuí Preto,-8.67222,-44.88528,stated,srtm,287.0,286.0,285.5
+SGB,FA - Francisco Ayres,-6.62255,-42.69765,stated,srtm,109.0,107.0,105.7
+SGB,GUA - Guadalupe,-6.77234,-43.5471,stated,gmted+srtm,122.0,121.0,114.0
+SGB,LZ - Luzilândia,-3.45436,-42.36992,stated,etopo1+srtm,17.76,17.0,14.0
+SGB,PB - Pedra Branca,-4.39306,-42.40722,stated,srtm,88.0,88.0,85.5
+SGB,PDNH - Pedrinhas,-4.23775,-42.30539,stated,srtm,82.0,77.0,81.0
+SGB,PRC - Piracuruca,-3.93739,-41.71769,stated,srtm,54.0,52.0,50.0
+SGB,PIT - Ponte da Itaueira,-6.80956,-42.95778,stated,srtm,119.0,118.0,117.6
+SGB,PP - Prata do Piaui,-5.66244,-42.20528,stated,srtm,79.0,76.0,76.0
+SGB,RG - Redenção do Gurguéia,-9.53972,-44.60139,stated,etopo1+srtm,291.0,290.0,287.2
+SGB,SCPII - Santa Cruz do Piauí II,-7.18597,-41.7705,stated,srtm,165.0,164.0,160.9
+SGB,SFB - São Felix de Balsas,-7.08208,-44.81244,lower ground within 300 m,srtm,178.0,178.0,169.5
+SGB,SJP - São João do Piauí,-8.35608,-42.24539,stated,gmted+srtm,209.0,208.0,206.2
+SGB,SV - Sítio Velho,-7.38092,-44.82667,stated,srtm,179.0,178.0,170.5
+SGB,TE - Teresina Chesf,-5.13522,-42.81108,stated,etopo1+srtm,59.0,55.0,53.0
+SGB,TGS - Tinguis,-3.72422,-41.97442,stated,etopo1+srtm,16.0,15.0,15.3
+SGB,GUA - 58730001 - GUARANI,-21.35621,-43.05009,site spans over 20 m,srtm,404.0,403.0,391.5
+SGB,ADT - 58735000 - ASTOLFO DUTRA,-21.3094,-42.86185,stated,gmted+srtm,243.0,242.0,236.0
+SGB,XOP - 58736000 - BARRA DO XOPOTÓ,-21.29295,-42.81975,stated,gmted+srtm,231.0,230.0,225.5
+SGB,MAU - 58765010 - USINA MAURÍCIO JUSANTE,-21.4502,-42.7994,stated,srtm,187.0,187.0,179.5
+SGB,CTG - 58770000 - CATAGUASES,-21.39,-42.70164,stated,srtm,170.0,169.0,163.5
+SGB,PAD - 58790002 - SANTO ANTÔNIO DE PÁDUA,-21.53786,-42.15778,stated,srtm,84.0,84.0,79.0
+SGB,APE - 58792100 - APERIBÉ,-21.62083,-42.10068,stated,gmted+srtm,65.0,65.0,58.5
+SGB,BA - Barra-46998000,-11.0928,-43.1403,stated,etopo1+srtm,404.76,404.76,399.0
+SGB,BJL - Bom Jesus da Lapa - 45480000,-13.2572,-43.435,stated,etopo1+srtm,427.06,427.06,420.0
+SGB,BO - Boqueirão-46902000,-11.3553,-43.8456,stated,gmted+srtm,413.0,413.0,411.5
+SGB,CM - Cachoeira da Manteiga-42210000,-16.65745,-45.08106,stated,etopo1+srtm,476.0,472.0,464.5
+SGB,CA - Carinhanha-45298000,-14.3044,-43.7633,stated,etopo1+srtm,442.9,442.9,430.5
+SGB,GA - Gameleira-46035000,-12.8686,-43.3797,stated,gmted+srtm,420.96,420.96,415.0
+SGB,IB - Ibotirama-46150000,-12.1825,-43.2231,stated,gmted+srtm,413.9,413.0,408.5
+SGB,JU - Juazeiro-48020000,-9.4064,-40.5036,stated,gmted+srtm,357.82,357.7,357.0
+SGB,MG - Manga-44500000,-14.7572,-43.9322,stated,etopo1+srtm,448.52,448.52,435.0
+SGB,MP - Morpara-46360000,-11.5583,-43.2825,stated,gmted+srtm,404.59,404.59,403.0
+SGB,PM - Pedras de Maria da Cruz-44290002,-15.7022,-44.5469,stated,gmted+srtm,453.0,452.97,448.0
+SGB,PI - Pirapora-41135000,-17.36916,-44.94333,stated,etopo1+srtm,485.38,484.0,480.5
+SGB,PN - Porto Novo-45960001,-13.2914,-43.9089,stated,srtm,433.0,431.0,425.0
+SGB,PO - Propriá-49705000,-10.2139,-36.8239,stated,gmted+srtm,2.76,2.58,1.5
+SGB,SF - São Francisco-44200000,-15.94972,-44.86166,stated,gmted+srtm,470.0,470.0,469.5
+SGB,SGA - São Gonçalo do Abaeté-41090006,-18.1092,-45.4664,stated,srtm,559.0,558.0,554.1
+SGB,SR - São Romão-43200000,-16.37178,-45.0664,stated,gmted+srtm,466.2,465.0,461.0
+SGB,VP - Várzea da Palma-41990000,-17.59388,-44.71475,stated,etopo1+srtm,492.0,488.0,479.5
+SGB,86780000 - Barra do Fão,-29.2239,-52.1622,stated,srtm,72.0,71.0,65.0
+SGB,86881000 - Bom Retiro do Sul,-29.60837,-51.9504,stated,gmted+srtm,9.96,9.96,8.5
+SGB,86720000 - Encantado,-29.24361,-51.86139,stated,gmted+srtm,37.32,37.32,29.5
+SGB,8687930 - Estrela,-29.47166,-51.965,stated,gmted+srtm,17.7,16.63,14.0
+SGB,86560000 - Linha Colombo,-28.9122,-51.9531,site spans over 20 m,srtm,208.0,207.0,197.0
+SGB,86472000 - Linha José Júlio,-29.09807,-51.69956,lower ground within 300 m,srtm,76.0,76.0,70.2
+SGB,8651000 - Muçum,-29.16694,-51.86722,stated,srtm,47.0,47.0,38.0
+SGB,86500000 - Passo Carreiro,-28.84888,-51.8325,site spans over 20 m,srtm,247.0,245.0,239.5
+SGB,86160000 - Passo Tainhas,-28.88269,-50.39594,lower ground within 300 m,srtm,861.0,861.0,862.9
+SGB,86895000 - Porto Mariante,-29.69958,-51.9665,stated,gmted+srtm,7.52,7.17,6.5
+SGB,86472600 - Santa Tereza,-29.1783,-51.7324,site spans over 20 m,srtm,65.0,62.0,54.0
+SGB,86950000 - Taquari,-29.80688,-51.87659,stated,gmted+srtm,3.8,3.68,3.0
+SGB,7675000 - Alegrete,-29.76833,-55.7875,stated,gmted+srtm,74.0,73.0,68.5
+SGB,7450000 - Alto Uruguai,-27.3009,-54.14,lower ground within 300 m,gmted+srtm,128.13,128.13,122.5
+SGB,7396000 - Barra do Chapecó Aux.,-27.0419,-52.9544,site spans over 20 m,gmted+srtm,237.04,237.04,234.0
+SGB,7625100 - Dom Pedrito,-30.9703,-54.6933,stated,gmted+srtm,126.0,124.0,118.5
+SGB,7135000 - Encruzilhada II,-27.50777,-50.11277,stated,srtm,833.0,832.0,828.0
+SGB,7555000 - Garruchos,-28.1825,-55.64333,pit removed,gmted+srtm,66.06,52.0,61.0
+SGB,7430000 - Guatapara de Baixo,-26.5881,-53.4536,site spans over 20 m,srtm,330.0,329.0,322.0
+SGB,7410000 - Iraí,-27.19027,-53.26527,lower ground within 300 m,gmted+srtm,217.0,216.0,211.7
+SGB,7432900 - Itapiranga,-27.17198,-53.70977,stated,gmted+srtm,169.04,168.94,164.5
+SGB,7284900 - Joaçaba I,-27.1594,-51.4811,site spans over 20 m,srtm,518.0,517.0,507.5
+SGB,7429500 - Linha Jataí,-27.0133,-53.2953,stated,srtm,250.0,250.0,247.1
+SGB,7656000 - Manoel Viana,-29.59555,-55.48083,stated,gmted+srtm,65.0,63.0,63.5
+SGB,7674200 - Passo do Osório,-29.9511,-55.6003,stated,srtm,90.0,88.0,87.6
+SGB,7670000 - Passo dos Britos,-29.9731,-55.7478,stated,srtm,83.0,81.0,79.5
+SGB,7680000 - Passo Mariano Pinto,-29.30833,-56.05472,stated,gmted+srtm,58.0,58.0,52.5
+SGB,7578000 - Passo São Borja,-28.63,-56.03944,lower ground within 300 m,gmted+srtm,66.0,66.0,63.9
+SGB,7630000 - Ponte Ibicuí da Armada,-30.28083,-54.90361,stated,gmted+srtm,88.0,88.0,84.0
+SGB,7377000 - Porto Fae Novo,-26.81684,-52.73333,stated,srtm,325.0,323.0,320.0
+SGB,7480000 - Porto Lucena,-27.85444,-55.0225,site spans over 20 m,gmted+srtm,98.0,98.0,96.2
+SGB,7472000 - Porto Mauá,-27.578,-54.683,lower ground within 300 m,gmted+srtm,118.0,118.0,115.2
+SGB,7750000 - Quaraí,-30.38444,-56.46583,lower ground within 300 m,srtm,92.0,92.0,88.6
+SGB,RBO - Rio Bonito,-27.7022,-49.84,site spans over 20 m,srtm,838.0,837.0,837.5
+SGB,7271500 - Rio das Antas,-26.8958,-51.0756,stated,srtm,780.0,777.0,775.0
+SGB,7631000 - Rosário do Sul,-30.24277,-54.91611,stated,gmted+srtm,90.71,90.56,83.5
+SGB,7523000 - Santo Ângelo,-28.35461,-54.26741,stated,srtm,189.0,187.0,191.5
+SGB,7390000 - Saudades,-26.9244,-53.0089,stated,srtm,271.0,270.0,268.0
+SGB,7281000 - Tangará,-27.0881,-51.2581,stated,srtm,640.0,637.0,629.5
+SGB,7120000 - Vila Canoas,-27.8028,-49.7786,stated,srtm,842.0,842.0,840.5
+SGB,7590000 - Itaqui,-29.11805,-56.55777,stated,gmted+srtm,49.0,48.0,46.0
+SGB,7715000 - Uruguaiana,-29.74805,-57.08944,stated,gmted+srtm,43.77,43.0,42.0
+SGB,JQBA - Jequitibá,-19.23555,-44.02073,stated,srtm,610.0,609.0,606.0
+SGB,PTLI - Ponte do Licínio,-18.67196,-44.19282,stated,srtm,548.0,547.0,544.0
+SGB,PRS - Ponte Raul Soares,-19.55972,-43.91111,stated,gmted+srtm,646.0,644.0,643.0
+SGB,PRJU - Presidente Juscelino,-18.64586,-44.05034,stated,srtm,555.0,555.0,548.0
+SGB,RAP - Raposos,-19.96327,-43.80686,stated,gmted+srtm,711.0,710.0,706.5
+SGB,RIA - Rio Acima,-20.09194,-43.79194,site spans over 20 m,gmted+srtm,740.0,738.0,732.5
+SGB,SHP - Santo Hipólito,-18.30611,-44.22583,lower ground within 300 m,srtm,527.0,525.0,516.0
+SGB,VZPA - Varzea da Palma,-17.59,-44.7148,stated,etopo1+srtm,492.0,487.0,479.5
+SGB,BSR - 18460000 - Boa Sorte,-6.73505,-51.99488,stated,gmted+srtm,184.0,182.0,178.0
+SGB,BES - 18500000 - Boa Esperança,-6.74126,-51.76983,stated,gmted+srtm,191.0,191.0,184.0
+SGB,PDO - 18700000 - PEDRA DO Ó,-4.5329,-54.0131,lower ground within 300 m,etopo1+srtm,164.36,164.36,148.0
+SGB,ALT - 18850000 - Altamira,-3.21461,-52.21227,stated,etopo1+srtm,87.47,87.47,91.5
+SGB,BMJ - 18935000 - UHE Belo Monte Jusante,-2.91653,-51.92058,site spans over 20 m,gmted+srtm,1.96,1.96,1.0
+SGB,VXG - 18936000 - Vitória do Xingu,-2.8812,-52.0117,stated,gmted+srtm,2.0,1.0,1.0
+SGB,SZL - 18938001 - Souzel,-2.6219,-51.9545,stated,etopo1+srtm,6.97,0.0,0.0
+SGB,PMZ - 18950003 - Porto de Moz,-1.7521,-52.24003,stated,gmted+srtm,4.0,3.0,0.0
+NOAA,FLMA1 Big Escambia Creek at Flomaton,31.0105,-87.26265,stated,ned+ned13,18.21,18.13,16.9
+NOAA,CATA1 Catoma Creek at Montgomery,32.30722,-86.29944,stated,ned13,48.25,47.72,48.4
+NOAA,GWDA1 Shades Creek at Greenwood,33.32565,-86.9487,stated,ned13,148.77,147.72,146.9
+NOAA,TODA1 Black Warrior River at Oliver Lock and Dam,33.20917,-87.59639,lower ground within 300 m,ned13,39.45,39.45,34.8
+NOAA,BCKA1 Mobile River at Barry Steam Plant,31.00722,-88.01194,stated,gmted+ned+ned13+srtm,2.15,1.59,1.5
+NOAA,BGWA1 Big Wills Creek (AL) at Fort Payne,34.43806,-85.76722,stated,ned13,242.03,241.08,241.0
+NOAA,SJOA4 Buffalo River at St Joe,35.98306,-92.74722,site spans over 20 m,ned+ned13,172.63,170.09,172.4
+NOAA,LITA4 Arkansas River at Little Rock,34.74972,-92.26917,stated,ned+ned13,68.36,67.54,70.2
+NOAA,BKRA4 Black River at Black Rock,36.1025,-91.09778,site spans over 20 m,ned13,73.23,72.99,72.0
+NOAA,GEOA4 White River at Georgetown,35.12889,-91.44972,stated,ned13,53.02,52.8,51.4
+NOAA,MORA4 Arkansas River at Morrilton,35.12694,-92.73167,stated,ned13,80.65,79.8,80.4
+NOAA,BAGA4 White River at Batesville,35.76028,-91.64111,stated,ned13,74.38,74.18,74.2
+NOAA,WDRA3 Little Colorado River at Woodruff,34.78281,-110.04428,stated,ned13,1567.34,1566.05,1566.1
+NOAA,OACA3 Oak Creek (AZ) at Page Springs near Cornville,34.76444,-111.89028,stated,ned13,1060.68,1060.52,1056.2
+NOAA,DUUA3 Gila River at Duncan,32.72444,-109.09917,stated,ned13,1110.0,1109.85,1109.9
+NOAA,ARVA3 Aravaipa Creek at Mammoth,32.84423,-110.6301,site spans over 20 m,ned13,704.5,702.2,705.4
+NOAA,CAVA3 Cave Creek at Cave Creek,33.88726,-111.95404,stated,ned13,694.13,693.65,690.0
+NOAA,LCSA3 Little Colorado River at St Johns,34.45059,-109.36232,stated,ned13,1765.16,1765.11,1763.0
+NOAA,SUSC1 Susan River at Susanville,40.41361,-120.66417,stated,ned13,1281.27,1281.08,1281.9
+NOAA,CGUC1 Calleguas Creek at,34.22111,-119.01444,stated,ned13,47.54,47.54,49.4
+NOAA,MDSC1 Tuolumne River at Modesto,37.6271,-120.9843,stated,ned13,13.0,12.59,12.7
+NOAA,CMIC1 Coyote Creek at Hwy 237 at Milpitas,37.42216,-121.92746,stated,ned_topobathy,6.61,6.29,3.8
+NOAA,SVZC1 Stevens Creek at Stevens Creek Reservoir,37.3059,-122.0732,stated,ned+ned_topobathy,122.63,120.5,121.0
+NOAA,CALC1 Calero Creek at Calero Dam,37.1861,-121.7931,stated,ned,118.72,118.45,118.5
+NOAA,SACC2 Sand Creek (CO) at Commerce City,39.811,-104.9516,stated,ned,1556.89,1556.32,1555.0
+NOAA,CGGC2 Yampa River at Craig,40.4808,-107.61423,stated,ned13,1871.22,1870.94,1870.7
+NOAA,ENWC2 South Platte River at Englewood,39.6325,-105.0144,stated,ned,1614.5,1613.01,1612.7
+NOAA,SVCC2 Saint Vrain Creek at Hygiene,40.1775,-105.1781,stated,ned13,1543.89,1543.73,1542.4
+NOAA,STMC2 Yampa River at Steamboat Springs,40.48299,-106.83243,stated,ned13,2042.21,2041.92,2042.9
+NOAA,SCVC2 St Charles River at Vineland,38.24556,-104.48636,stated,ned13,1403.2,1403.2,1401.5
+NOAA,BKFC3 Still River at Brookfield,41.46611,-73.40361,stated,ned13,81.38,81.12,80.0
+NOAA,SBYC3 Pomperaug River at Southbury,41.48056,-73.225,stated,ned13,52.77,50.8,49.6
+NOAA,WRNC3 Mount Hope River at Warrenville,41.84371,-72.16897,stated,ned13,102.41,102.18,102.7
+NOAA,NBPC3 North Branch Park River at Hartford,41.78417,-72.70861,stated,ned13,13.55,13.5,10.9
+NOAA,YTCC3 Yantic River at Yantic,41.55861,-72.12194,stated,ned13,29.96,29.3,29.1
+NOAA,FLVC3 Housatonic River at Falls Village,41.95722,-73.36972,stated,ned13,163.47,163.02,161.7
+NOAA,GTND2 Potomac River at Georgetown / Wisconsin Ave,38.90336,-77.06767,stated,gmted+ned+ned13+srtm,-0.07,-0.18,-0.1
+NOAA,WASD2 Washington Channel at SW Waterfront (IN MLLW),38.87333,-77.02111,stated,gmted+ned+ned13+srtm,0.19,-0.02,-0.3
+NOAA,WATD2 Watts Branch at Washington,38.90111,-76.94306,stated,gmted+ned+ned13+srtm,5.87,5.14,5.7
+NOAA,RCJD2 Rock Creek at Joyce Road in Washington,38.96028,-77.04194,stated,gmted+ned+ned13+srtm,43.64,42.66,42.9
+NOAA,SBED1 Jefferson Creek at South Bethany Beach (IN MLLW),38.5136,-75.0623,stated,gmted+ned+ned13+srtm,0.0,-1.0,-0.0
+NOAA,DEWD1 Rehoboth Bay at Dewey Beach (IN MLLW),38.6902,-75.0785,stated,gmted+ned+ned13+srtm,0.0,-1.0,-0.6
+NOAA,INRD1 Indian River at Indian River Inlet (IN MLLW),38.6098,-75.068,stated,gmted+ned+ned13+srtm,0.0,0.0,-0.6
+NOAA,BOWD1 Murderkill River at Bowers Beach (IN MLLW),39.0583,-75.3976,stated,gmted+ned+ned13+srtm,0.95,0.75,-0.8
+NOAA,IRRD1 Indian River at Rosedale Beach (IN MLLW),38.5915,-75.2116,stated,gmted+ned+ned13+srtm,0.2,-0.14,-0.4
+NOAA,WIMD1 Christina River at Wilmington (IN MLLW),39.7361,-75.5406,stated,ned+ned13+srtm,-0.07,-0.37,-0.8
+NOAA,OSHF1 Oldsmar Safety Harbor (In MHHW) at,28.03487,-82.67903,stated,gmted+ned+ned13+srtm,1.0,0.12,-0.4
+NOAA,WBLF1 Black Creek at,30.45104,-86.06803,stated,ned+ned13,0.43,0.28,-0.2
+NOAA,SGCF1 Tide Gauge Saragassa Canal at Crystal River (in MHHW),28.89028,-82.59583,stated,ned+ned13,0.2,-0.2,-0.3
+NOAA,CZKF1 Chassahowitzka River at Chassahowitzka (in MHHW),28.715,-82.60639,stated,ned+ned13,-0.02,-0.07,-0.4
+NOAA,BZPF1 Bay Pines (In MHHW) at,27.81365,-82.76525,stated,gmted+ned+ned13+srtm,-0.89,-0.93,-1.1
+NOAA,PDBF1 Port Laudania Canal at,26.06033,-80.12763,stated,gmted+ned+ned13+srtm,0.12,-0.03,-0.9
+NOAA,WLRG1 Wheeler Creek at Bill Cheek Road near Auburn,34.08222,-83.85472,stated,ned13,269.58,269.15,269.1
+NOAA,ELMG1 Chickasawhatchee Creek at ElModel,31.35056,-84.4825,stated,ned13,43.53,43.47,43.9
+NOAA,NOBG1 No Business Creek at Lee Road near Snellville,33.77778,-84.03778,stated,ned+ned13,225.22,224.36,226.1
+NOAA,CHAG1 Chattahoochee River at GA 280 near Atlanta,33.81694,-84.48,stated,ned+ned13,227.33,226.16,227.8
+NOAA,VDSG1 Withlacoochee River at Valdosta (Skipper Bridge Rd),30.94722,-83.27278,stated,ned13,39.29,39.27,37.9
+NOAA,BRTG1 Etowah River at Kelly Bridge Road near Matt,34.35222,-84.20639,site spans over 20 m,ned+ned13,300.51,299.12,299.0
+NOAA,OLBH1 Opaekaa Stream at Kapaa,22.07561,-159.39589,lower ground within 300 m,ned13+srtm,138.29,133.98,133.8
+NOAA,HLEH1 Hanalei River at Hanalei,22.17958,-159.46639,stated,ned13,20.97,20.68,20.9
+NOAA,PKSH1 Pukele Stream at Honolulu,21.30667,-157.78833,lower ground within 300 m,ned13+srtm,102.89,102.58,103.9
+NOAA,KKLH1 Kahakuloa Stream at Kahakuloa,20.97861,-156.55444,lower ground within 300 m,etopo1+ned13+srtm,101.93,97.94,96.1
+NOAA,MOSH1 Moanalua Stream at Honolulu,21.38806,-157.84861,lower ground within 300 m,etopo1+ned13+srtm,201.32,197.2,204.6
+NOAA,WESH1 Waihee Stream at Kahaluu,21.44806,-157.85667,lower ground within 300 m,etopo1+ned13+srtm,48.6,47.5,48.6
+NOAA,MIFI4 Little Sioux River at Milford,43.32778,-95.20167,stated,ned,416.96,416.05,416.3
+NOAA,IWNI4 West Nishnabotna River at Irwin,41.79169,-95.199,stated,ned,380.66,379.5,377.0
+NOAA,STBI4 Iowa River at Steamboat Rock,42.40811,-93.07297,stated,ned,291.8,290.99,291.2
+NOAA,ERCI4 Roberts Creek at Elkader,42.8741,-91.3827,stated,ned,229.28,228.53,228.5
+NOAA,LFSI4 Little Floyd River at Sanborn,43.1861,-95.725,stated,ned,436.27,436.11,435.6
+NOAA,MUDI4 Mud Creek at Henderson,41.0986,-95.517,stated,ned,315.57,314.9,312.8
+NOAA,SHLI1 Blackfoot River at Shelley (Wolverine Canyon),43.2627,-112.04781,site spans over 20 m,ned13,1421.6,1420.07,1417.7
+NOAA,PACI1 Paradise Creek at University of Idaho at Moscow ID,46.73194,-117.02417,stated,ned13,773.99,773.97,776.3
+NOAA,MAKI1 Big Lost River at Mackay Reservoir,43.93906,-113.64848,stated,ned13,1814.8,1814.7,1814.2
+NOAA,HOTI1 Bruneau River at Hot Springs,42.77111,-115.71944,stated,ned13,795.72,795.41,794.1
+NOAA,EASI1 Moyie River at Eastport,48.99917,-116.17972,site spans over 20 m,ned13+nrcan_cdem,798.5,798.0,801.0
+NOAA,WHBI1 Salmon River at White Bird,45.75028,-116.32306,site spans over 20 m,ned13,434.88,432.9,435.7
+NOAA,CLAI2 Little Wabash River at Clay City,38.63472,-88.29722,stated,ned13,123.11,122.27,122.1
+NOAA,SELI2 Fox River at South Elgin Dam,41.99611,-88.295,stated,ned+ned13,211.46,211.04,211.2
+NOAA,LDLI2 Lansing Ditch at Lansing,41.52836,-87.52944,stated,ned13,187.34,187.32,186.6
+NOAA,QLDI2 Mississippi River at Quincy Lock and Dam 21,39.90224,-91.4303,stated,ned13,143.31,142.73,140.0
+NOAA,PETI2 Sangamon River at Petersburg,40.01333,-89.83833,stated,ned13,149.16,148.93,145.8
+NOAA,MBNI2 Boone Creek at Mchenry,42.32056,-88.31278,stated,ned,235.8,235.57,234.9
+NOAA,NHRI3 Wabash River at New Harmony,38.13083,-87.94139,stated,ned,108.08,107.98,108.5
+NOAA,HDDI3 Hart Ditch at Dyer,41.50778,-87.51,stated,ned+ned13,188.84,187.5,185.7
+NOAA,SCOI3 Pigeon River at Scott,41.7489,-85.5764,stated,ned13,250.0,249.72,249.3
+NOAA,BRDI3 White River (IN) at Broad Ripple,39.87167,-86.14111,stated,ned13,216.77,216.22,216.8
+NOAA,CHLI3 Big Raccoon Creek at Cecil M. Harden Lake,39.71722,-87.07222,lower ground within 300 m,ned13,201.12,200.3,205.4
+NOAA,PNTI3 Patoka River at Princeton,38.39028,-87.54889,stated,ned+ned13,122.94,121.82,122.6
+NOAA,PECK1 Ninnescah River at Peck,37.4569,-97.4236,stated,ned+ned13,373.97,373.12,373.6
+NOAA,ENWK1 Crooked Creek (KS) at Englewood,37.0325,-100.21111,stated,ned,661.6,661.46,661.0
+NOAA,MPSK1 Solomon River at Minneapolis,39.11944,-97.71139,stated,ned,374.67,374.23,373.2
+NOAA,ELFK1 Elk River (KS) at Elk Falls,37.37556,-96.18528,stated,ned13,276.78,275.48,274.2
+NOAA,SKTK1 Bow Creek at Stockton,39.55944,-99.28556,stated,ned13,550.42,550.29,550.9
+NOAA,ATOK1 Verdigris River at Altoona,37.52977,-95.6744,stated,ned13,244.55,243.29,243.5
+NOAA,BUCK2 Middle Fork Kentucky River at Buckhorn Lake,37.34,-83.47028,lower ground within 300 m,ned13,231.91,229.09,241.3
+NOAA,WHTK2 North Fork Kentucky River at Whitesburg,37.1175,-82.82472,stated,ned13,348.48,347.42,344.4
+NOAA,LPTK2 Kentucky River at Lockport,38.43896,-84.96328,site spans over 20 m,ned13,133.15,132.74,133.5
+NOAA,MKLK2 Ohio River at Markland Lower,38.77525,-84.97239,stated,ned13,131.02,130.8,131.4
+NOAA,MLPK2 Ohio River at McAlpine Lower,38.28035,-85.79913,stated,ned+ned13,120.76,120.57,119.1
+NOAA,RCHK2 Green River (KY) at Rochester,37.21567,-86.89356,stated,ned13,116.34,116.16,117.4
+NOAA,MCGL1 Atchafalaya River at Morgan City,29.69639,-91.21083,stated,ned,0.89,0.84,0.2
+NOAA,SLGL1 Red Chute Bayou at,32.44738,-93.59462,stated,ned,45.91,45.17,42.3
+NOAA,KENL1 Tangipahoa River at Kentwood,30.9375,-90.49028,stated,ned,56.84,56.45,55.5
+NOAA,BCDL1 Bayou Courtableau at,30.5488,-91.8744,stated,ned,4.78,4.58,4.1
+NOAA,SVPL1 Red River at Shreveport,32.51528,-93.74028,stated,ned,44.71,43.89,45.4
+NOAA,BKDL1 Bundick Creek at Bundick Lake,30.72667,-93.095,stated,ned,24.13,21.38,24.3
+NOAA,FBGM3 North Nashua River at Fitchburg,42.5762,-71.78813,stated,ned13,124.3,121.61,119.9
+NOAA,MAYM3 Assabet River at Maynard,42.43204,-71.44978,stated,ned13,44.51,43.95,43.5
+NOAA,QUAM3 Quashnet River at,41.59222,-70.50833,stated,gmted+ned+ned13+srtm,2.15,0.26,0.5
+NOAA,NTKM3 Nantucket Harbor at Nantucket (IN MLLW),41.2853,-70.0964,stated,gmted+ned13+srtm,-1.0,-1.0,-2.1
+NOAA,BHBM3 Boston Harbor at Boston (IN MLLW),42.3539,-71.0503,pit removed,gmted+ned13+srtm,0.5,-11.0,-1.6
+NOAA,BDGM3 Taunton River at Bridgewater,41.93399,-70.95643,stated,ned+ned13+srtm,4.38,4.11,3.8
+NOAA,RSPM2 Deer Creek (MD) at Rocks State Park,39.63,-76.40333,site spans over 20 m,ned,77.57,77.16,76.8
+NOAA,PRUM2 Patuxent River at Unity,39.23833,-77.05583,stated,ned,113.27,112.7,111.6
+NOAA,DRLM2 Deer Creek (MD) at Darlington,39.6175,-76.19194,stated,ned+ned13+srtm,15.77,14.5,14.5
+NOAA,PAWW2 Potomac River at Paw Paw,39.53889,-78.45639,stated,ned,152.29,151.51,149.5
+NOAA,LUKM2 North Branch Potomac River at Luke,39.47889,-79.06389,site spans over 20 m,ned+ned13,289.25,286.57,288.6
+NOAA,PORM2 Potomac River at Point of Rocks,39.27361,-77.54306,stated,ned,61.73,61.62,61.1
+NOAA,VBOM1 St. Croix River at Vanceboro,45.56833,-67.42833,stated,ned13,113.08,112.05,113.3
+NOAA,LMRM1 Little Madawaska River at Caribou,46.88861,-67.945,stated,ned,124.16,122.6,122.8
+NOAA,EDDM1 Penobscot River at Eddington,44.82667,-68.69667,stated,ned,2.89,2.13,3.2
+NOAA,SADM1 Ellis River at,44.59361,-70.73361,stated,ned13,191.8,190.8,190.3
+NOAA,GLSM1 Grand Lake Stream at Grand Lake Stream,45.1725,-67.76889,stated,ned13,81.78,80.75,81.4
+NOAA,PSBM1 Passamamaquoddy Bay at Eastport (IN MLLW),44.91889,-67.01194,lower ground within 300 m,gmted+ned+ned13+nrcan_cdem+srtm,12.56,12.87,14.2
+NOAA,JACM4 Grand River at Jackson,42.28365,-84.40885,stated,ned,277.99,277.85,277.4
+NOAA,AGCM4 St Clair River at Algonac,42.61583,-82.54361,stated,ned+ned13,176.58,176.48,176.3
+NOAA,OWOM4 Shiawassee River at Owosso,43.015,-84.18111,stated,ned13,216.22,215.81,216.0
+NOAA,KOSM4 Menominee River at Koss,45.38722,-87.70194,stated,ned13,202.61,202.38,203.2
+NOAA,CSSM4 Cass River at Cass City,43.58417,-83.17611,stated,ned,214.68,214.48,213.2
+NOAA,SNWM4 Sturgeon River at Sidnaw,46.58417,-88.57583,stated,ned13,371.9,370.43,371.2
+NOAA,CLXM5 Sandhill River at Climax,47.61194,-96.81444,stated,ned,253.79,252.66,251.9
+NOAA,MSHM5 Redwood River at Marshall,44.43016,-95.82945,stated,ned13,362.17,361.54,361.2
+NOAA,BIFM5 Big Fork River at Big Falls,48.19578,-93.80712,stated,ned,350.57,350.37,350.7
+NOAA,ERBM5 Embarrass River at,47.62609,-92.24344,stated,ned13,429.57,429.39,429.9
+NOAA,SCOM5 Mississippi River at St. Cloud,45.5472,-94.1456,site spans over 20 m,ned13,292.01,291.18,294.1
+NOAA,HNDM5 Wild Rice River (MN) at Hendrum,47.26806,-96.79722,stated,ned,259.84,258.6,257.0
+NOAA,EMCM7 Jacks Fork at Eminence,37.15408,-91.35817,stated,ned13,189.21,188.86,188.4
+NOAA,JKFM7 Jacks Fork at Mountain View,37.05653,-91.66803,stated,ned13,259.33,258.81,254.9
+NOAA,PKVM7 Missouri River at Parkville,39.19165,-94.76984,stated,ned,222.62,222.37,225.3
+NOAA,PINM7 Big Piney at Edgar Springs,37.6656,-92.0499,site spans over 20 m,ned13,246.95,246.31,244.6
+NOAA,SGFM7 James River (MO) at Springfield,37.14997,-93.20339,stated,ned,351.36,350.63,349.8
+NOAA,CHTM7 Spring River  at Carthage,37.18861,-94.32583,stated,ned,282.45,282.02,280.9
+NOAA,DLAM6 Strong River at D&#039;lo,31.97777,-89.8975,stated,ned13,83.23,82.2,79.9
+NOAA,PLAM6 Pearl River at Philadelphia/at Burnside,32.8414,-89.0978,stated,ned13,118.39,117.92,118.1
+NOAA,OFAM6 Yockanookany River at Ofahoma,32.70611,-89.67194,stated,ned13,97.09,95.83,95.6
+NOAA,WTGM6 Tuscolameta Creek at Walnut Grove,32.5883,-89.465,stated,ned13,104.33,103.77,102.3
+NOAA,LEKM6 Chickasawhay River at Leakesville,31.14861,-88.54806,stated,ned13,18.97,18.05,22.3
+NOAA,CLSM6 Leaf River at Collins,31.7069,-89.4069,stated,ned13,64.98,62.99,61.5
+NOAA,MLRM8 Big Hole River at Melrose,45.52667,-112.70083,stated,ned13,1536.2,1535.64,1535.2
+NOAA,SHLM8 Marias River at Shelby,48.4272,-111.88984,stated,ned13,943.17,942.7,942.8
+NOAA,FRYM8 Yellowstone River at Forsyth,46.26611,-106.69,stated,ned13,765.62,765.6,765.6
+NOAA,VAUM8 Sun River at Vaughn,47.52578,-111.51104,stated,ned13,1016.61,1016.32,1016.1
+NOAA,MICM8 Tongue River at Miles City,46.38459,-105.84552,stated,ned13,716.8,716.69,716.8
+NOAA,LGEM8 Lodge Creek at McRae Creek at International Boundary,49.00528,-109.71722,stated,ned13+nrcan_cdem,837.0,837.0,
+NOAA,SLCN7 Rocky River  at Siler City,35.73514,-79.42307,stated,ned,150.11,149.23,148.6
+NOAA,LCRN7 Little Lick Creek at Oak Grove,35.98222,-78.82444,stated,ned,86.77,86.65,86.0
+NOAA,EMWN7 Pasquotank River at Mariners Wharf Park at Elizabeth City,36.29861,-76.21861,stated,gmted+ned+ned13+srtm,0.05,-0.39,-0.2
+NOAA,CLFN7 North Fork New River at,36.45778,-81.56056,site spans over 20 m,ned+ned13,831.64,830.48,830.4
+NOAA,BRBN7 N Second Creek at Statesville Blvd (US 70) 4 S Woodleaf,35.71778,-80.59583,stated,ned,198.61,197.92,197.2
+NOAA,CRMN7 Catawba River at N Main St (US 221 Business) 2 NW Marion,35.70751,-82.03293,stated,ned,371.07,370.39,368.4
+NOAA,ESLN8 Eastern Stump Lake at Lakota,47.86861,-98.3575,stated,ned,440.7,440.64,441.7
+NOAA,HGRN8 Goose River at Hillsboro,47.40944,-97.06083,stated,ned,270.0,269.52,269.6
+NOAA,WLCN8 Willow Creek (ND) at Willow City,48.58889,-100.44167,stated,ned13,438.83,438.41,438.3
+NOAA,WTFN8 Little Missouri River at Watford City,47.59028,-103.25139,stated,ned13,590.59,590.24,588.3
+NOAA,ABRN8 Wild Rice River (ND) at Abercrombie,46.471,-96.78153,stated,ned,279.12,278.52,277.5
+NOAA,MPLN8 Maple River (ND) at Mapleton (South of I-94),46.86611,-97.10611,stated,ned,274.71,274.32,274.7
+NOAA,SRBN1 Pebble Creek at Scribner,41.6588,-96.68409,stated,ned13,380.16,379.95,378.3
+NOAA,NRBN1 Niobrara River at Niobrara,42.74851,-98.05823,stated,ned13,372.18,372.17,375.5
+NOAA,DBYN1 Snake River at Doughboy,42.61417,-101.27722,stated,ned13,947.59,947.58,944.3
+NOAA,EWSN1 South Fork Elkhorn River at Ewing,42.24139,-98.39806,stated,ned13,576.29,576.27,574.4
+NOAA,FRBN1 Little Blue River at Fairbury,40.14648,-97.19953,stated,ned,398.33,397.92,397.8
+NOAA,ADMN1 Middle Branch Big Nemaha River at,40.4728,-96.5205,stated,ned13,377.68,376.17,376.7
+NOAA,GFFN3 Piscataquog River at Goffstown,43.01675,-71.5511,site spans over 20 m,ned13,54.51,53.64,54.1
+NOAA,PTRN3 Contoocook River at Peterborough,42.8626,-71.9592,stated,ned13,218.67,218.0,222.9
+NOAA,WLBN3 Connecticut River at West Lebanon,43.6462,-72.3123,stated,ned13,100.97,100.47,99.0
+NOAA,NSHN3 Merrimack River at Nashua,42.7634,-71.4428,stated,ned+ned13,29.47,29.37,28.3
+NOAA,LAMN3 Lamprey River at Newmarket,43.1026,-70.9526,stated,ned,12.59,11.66,7.5
+NOAA,FRJN3 Merrimack River at Franklin Jct.,43.4229,-71.6529,site spans over 20 m,ned13,78.66,78.54,77.6
+NOAA,WSDN4 Pascack River at Westwood,40.99278,-74.02139,stated,ned,9.68,9.38,7.1
+NOAA,BGLN4 Barnegat Bay at Barnegat Light (IN MLLW),39.7608,-74.1106,stated,gmted+ned+ned13+srtm,0.0,0.0,-0.4
+NOAA,TACN4 Assunpink Creek at Trenton,40.22417,-74.74917,stated,ned,10.47,10.0,7.9
+NOAA,SBTN4 Manahawkin Bay at Ship Bottom (IN MLLW),39.6542,-74.1858,stated,ned,-0.09,-0.39,-0.7
+NOAA,SDHN4 New Jersey Atlantic Coast at Sandy Hook (IN MLLW),40.4667,-74.01,stated,gmted+ned+ned13+srtm,0.04,-0.03,-0.9
+NOAA,SDNN4 Sluice Creek at S. Dennis (IN MLLW),39.1617,-74.8322,stated,ned+ned13+srtm,0.26,0.14,-0.2
+NOAA,GOLN5 Mora River at Golondrinas,35.89083,-105.16361,stated,ned13,2063.06,2060.68,2057.8
+NOAA,ATSN5 Pecos River 6 miles E of Artesia at Artesia,32.84086,-104.32383,stated,ned13,1006.26,1006.26,1004.9
+NOAA,LATN5 Pecos River at Lake Arthur,32.98917,-104.32083,stated,ned13,1018.52,1018.44,1016.0
+NOAA,PKCN5 Pecos River 6 miles NE of Lakewood at Lakewood,32.68937,-104.29922,stated,ned13,999.48,998.84,996.5
+NOAA,ZUIN5 Zuni River at Black Rock Reservoir,35.10028,-108.75167,stated,ned13,1976.79,1975.2,1975.6
+NOAA,ARCN5 San Juan River at Archuleta,36.80194,-107.69861,stated,ned13,1727.63,1727.46,1725.1
+NOAA,HOYN2 West Walker River at Hoye Bridge nr Wellington,38.72806,-119.42786,stated,ned13,1511.94,1511.54,1507.5
+NOAA,DIXN2 South Fork Humboldt River at Dixie Creek,40.68492,-115.8134,stated,ned13,1572.12,1569.57,1570.0
+NOAA,HRCN2 Humboldt River at Carlin,40.72778,-116.00833,lower ground within 300 m,ned13,1516.18,1516.18,1513.9
+NOAA,MVEN2 Meadow Valley Wash at Ursine,38.00417,-114.20611,site spans over 20 m,ned13,1728.07,1727.56,1728.5
+NOAA,GRDN2 East Fork Carson River at Gardnerville,38.84519,-119.70608,site spans over 20 m,ned13,1524.68,1523.29,1523.0
+NOAA,EVYN2 Eagle Valley Creek at At Carson City,39.1653,-119.7222,stated,ned13,1407.98,1407.98,1405.1
+NOAA,ISKN6 Tioughnioga River at Itaska,42.29806,-75.90917,stated,ned13,279.8,279.66,280.9
+NOAA,SLMN6 Allegheny River at Salamanca,42.15639,-78.71556,stated,ned13,414.2,413.66,414.9
+NOAA,BEPN6 Chautauqua Lake at Bemus Point,42.1564,-79.3938,stated,ned13,398.55,398.49,398.1
+NOAA,CAYN6 Cayuga Lake at Mud Lock,42.95,-76.73333,coarse coordinates,ned13,114.14,113.96,
+NOAA,ADNN6 Tuscarora Creek at South Addison,42.07222,-77.29889,stated,ned+ned13,332.14,331.93,328.0
+NOAA,SACN6 Sacandaga River at Conklingville - Gt Sac Lk,43.31583,-73.9275,site spans over 20 m,ned+ned13,231.05,230.78,230.2
+NOAA,DVLO1 Tuscarawas River at Dover Dam Tailwater,40.52972,-81.43,stated,ned,261.85,261.73,263.1
+NOAA,WRNO1 Mahoning River at Warren,41.23389,-80.82333,stated,ned,261.98,260.27,261.3
+NOAA,CRCO1 Scioto River at Circleville,39.60145,-82.95518,stated,ned,197.59,197.29,195.9
+NOAA,MTAO1 Ohio River at Marietta Pumphouse,39.40944,-81.45778,stated,ned,177.47,176.99,177.4
+NOAA,BEVO1 Muskingum River at Beverly,39.54444,-81.64083,stated,ned,186.5,185.67,185.8
+NOAA,CCRO1 Crab Creek at Youngstown,41.1116,-80.6355,stated,ned,258.34,258.17,256.8
+NOAA,DURO2 Washita River at Dickson,34.23343,-96.97584,stated,ned,201.51,200.93,200.6
+NOAA,WATO2 North Canadian River at Watonga,35.81199,-98.42091,stated,ned13,447.37,447.15,445.3
+NOAA,NKHO2 Little Washita River at Ninnekah,34.9634,-97.89949,stated,ned,322.73,322.29,320.4
+NOAA,CLRO2 Verdigris River at Claremore,36.3075,-95.69972,stated,ned13,166.59,166.02,165.2
+NOAA,GLOO2 Glover River at Glover,34.0975,-94.90194,stated,ned13,116.86,116.74,116.2
+NOAA,LEPO2 Verdigris River at Lenapah,36.85111,-95.58583,stated,ned13,197.25,195.73,198.0
+NOAA,SHNO3 Columbia River at St. Helens,45.86361,-122.79624,stated,ned+ned13,3.55,3.21,2.4
+NOAA,MCZO3 McKenzie River at Walterville,44.06985,-122.77119,stated,ned+ned13,181.72,181.16,181.0
+NOAA,MYNO3 North Fk Coquille River at Myrtle Point,43.06818,-124.10784,site spans over 20 m,ned,8.14,5.97,9.2
+NOAA,CORO3 Willamette River at Corvallis,44.56639,-123.25694,stated,ned,59.33,58.96,59.5
+NOAA,COQO3 Coquille River at Coquille,43.15794,-124.18179,stated,ned,1.31,0.31,0.9
+NOAA,OCUO3 Willamette River at Falls at Oregon City,45.34806,-122.62056,site spans over 20 m,ned+ned13,17.65,17.51,17.7
+NOAA,NPTP1 Juniata River at Newport,40.47833,-77.12944,stated,ned,111.72,111.05,112.0
+NOAA,OPLP1 Youghiogheny River at Ohiopyle,39.87083,-79.49306,stated,ned,361.0,360.0,365.0
+NOAA,PADP1 Schuylkill River at Philadelphia,39.96778,-75.18889,stated,ned,2.47,2.26,1.8
+NOAA,KTTP1 Allegheny River at Kittanning Lock and Dam,40.82028,-79.53167,site spans over 20 m,ned,235.96,235.35,239.1
+NOAA,CHOP1 Choconut Creek at Choconut,41.9628,-76.0014,stated,ned,337.71,337.16,336.7
+NOAA,DMLP1 Clearfield Creek at Dimeling,40.97167,-78.40611,stated,ned,350.8,350.02,350.2
+NOAA,CIAP4 Rio Grande De Manati at Ciales,18.32244,-66.45956,site spans over 20 m,ned13,44.25,42.95,42.3
+NOAA,NASP4 Rio De La Plata at La Plata Dam,18.34401,-66.23843,site spans over 20 m,ned13,17.6,15.29,13.9
+NOAA,LOCP4 Lago Loco at,18.04252,-66.88794,lower ground within 300 m,ned13+srtm,58.77,55.47,50.9
+NOAA,SLKP4 Rio Cayaguas at at Cerro Gordo,18.15188,-65.95631,stated,ned13,157.49,156.33,154.5
+NOAA,FAEP4 Rio Fajardo at Paraiso,18.28082,-65.70067,stated,ned13,65.31,65.31,59.9
+NOAA,TOVP4 Rio Toa Vaca at Lago Toa Vaca,18.12452,-66.4574,site spans over 20 m,ned13,166.29,162.4,168.3
+NOAA,CENR1 Woonasquatucket at Centerdale,41.85899,-71.48728,stated,ned,30.68,30.43,29.3
+NOAA,EPPR1 Ten Mile River at,41.83083,-71.35167,stated,ned+ned13+srtm,3.65,3.41,3.6
+NOAA,WASR1 South Branch Pawtuxet River at Washington,41.6901,-71.5659,stated,ned,67.18,66.98,66.3
+NOAA,FOXR1 Narragansett Bay at Providence Fox Point (IN MLLW),41.8067,-71.4006,stated,ned+ned13+srtm,0.96,0.82,-0.5
+NOAA,CRAR1 Pawtuxet River at Cranston,41.75093,-71.44506,stated,ned+ned13+srtm,4.94,3.32,3.5
+NOAA,WODR1 Pawcatuck at Wood River Junction,41.4451,-71.6809,stated,ned,14.15,13.93,13.7
+NOAA,BCRS1 Black Creek (SC) at Quinby,34.24361,-79.745,stated,ned,19.74,19.5,19.5
+NOAA,SUGS1 Sugar Creek NC at Fort Mill,35.00583,-80.9025,stated,ned+ned13,150.02,148.99,147.4
+NOAA,MROS1 Atlantic Coast at Myrtle Beach Springmaid Pier (IN MLLW),33.655,-78.91833,stated,gmted+ned13+srtm,-0.41,-0.45,-0.5
+NOAA,GILS1 Gills Creek at Columbia,33.98944,-80.97444,stated,ned+ned13+srtm,44.54,43.6,41.8
+NOAA,PROS1 Bush River at Prosperity,34.16875,-81.61038,stated,ned,112.17,111.61,110.7
+NOAA,CARS1 Broad River in NC/SC at CARLISLE,34.595,-81.42139,stated,ned,89.46,89.3,89.5
+NOAA,YANS2 Missouri River at Yankton,42.86611,-97.39361,stated,ned+ned13,350.59,350.12,351.2
+NOAA,GAVS2 Elm Creek (SD) at Gann Valley,44.07748,-99.15106,stated,ned13,488.02,487.89,484.9
+NOAA,RUSS2 Battle Creek (SD) at Keystone,43.8717,-103.33611,stated,ned13,1156.62,1156.24,1158.0
+NOAA,LSLS2 Little Spearfish Creek at Lead,44.34944,-103.93556,site spans over 20 m,ned13,1528.58,1526.3,1530.2
+NOAA,CYNS2 Rapid Creek at Canyon Lake near Rapid City,44.05278,-103.31139,site spans over 20 m,ned13,1039.15,1036.88,1038.5
+NOAA,LITS2 Little White River at Martin,43.16692,-101.63273,stated,ned13,930.95,930.68,932.4
+NOAA,TWNT1 Little River (TN) at Townsend,35.66444,-83.71139,site spans over 20 m,ned,337.13,335.28,337.0
+NOAA,DYET1 North Fork Forked Deer River at Dyersburg,36.02972,-89.38694,stated,ned13,78.69,78.36,76.0
+NOAA,NSRT1 Dry Creek at Edenwold,36.28444,-86.70639,stated,ned,132.02,131.15,130.4
+NOAA,NWPT1 French Broad River at Newport,35.98281,-83.16009,stated,ned13,307.82,307.4,308.5
+NOAA,VERT1 Piney River at Vernon,35.87111,-87.50139,stated,ned13,144.28,142.93,141.8
+NOAA,NLVT1 Mill Creek at Nolensville,36.00917,-86.70139,stated,ned,164.24,163.59,161.7
+NOAA,GRIT2 Trinity River at Goodrich,30.57194,-94.94861,lower ground within 300 m,ned13,21.18,21.18,23.0
+NOAA,POET2 West Fork San Jacinto River at Porter,30.1412,-95.3381,stated,ned,18.4,17.64,16.9
+NOAA,DNBT2 Dickinson Bayou at,29.43607,-95.17013,stated,ned+ned13,6.36,6.19,4.5
+NOAA,ORNT2 Sabine River at Orange,30.09722,-93.72111,stated,ned+ned13,0.26,0.34,-0.1
+NOAA,TMBT2 Spring Creek at Tomball,30.11972,-95.64583,stated,ned,43.94,43.43,42.6
+NOAA,SYMT2 Brazos River at Seymour,33.58093,-99.26758,stated,ned13,380.11,379.59,378.5
+NOAA,WCGU1 South Willow Creek at Grantsville,40.49633,-112.5744,lower ground within 300 m,ned13,1938.25,1937.28,1933.2
+NOAA,ECAU1 East Canyon Creek at Jeremy Ranch,40.75967,-111.56409,site spans over 20 m,ned+ned13,1902.91,1902.22,1902.7
+NOAA,WOPU1 Price River at Woodside,39.26444,-110.34278,stated,ned13,1410.75,1410.75,1408.1
+NOAA,ECWU1 Weber River at Echo,40.96772,-111.4377,stated,ned13,1661.95,1661.55,1658.6
+NOAA,JORU1 Jordan River at 5th North,40.4649,-111.5616,lower ground within 300 m,ned13,2034.01,2033.33,2032.5
+NOAA,WATU1 White River at Watson,39.97886,-109.17873,stated,ned13,1507.26,1507.16,1509.6
+NOAA,FUVV2 Moormans River at Free Union,38.14056,-78.55611,stated,ned13,125.16,123.77,123.8
+NOAA,ELGV2 Eastern Branch Elizabeth River at,36.8398,-76.2502,stated,gmted+ned+ned13+srtm,0.86,0.08,-0.7
+NOAA,SCLV2 Stony Creek at,36.8154,-82.61625,site spans over 20 m,ned13,458.2,455.95,455.6
+NOAA,RNDV2 Roanoke River at Randolph,36.915,-78.74111,stated,ned13,99.74,99.68,94.2
+NOAA,LWTV2 Potomac River at Lewisetta (IN MLLW),37.995,-76.465,stated,gmted+ned+ned13+srtm,-0.06,-0.09,-0.6
+NOAA,APSV2 Unnamed Tributary at New Alexandria Storm Water Pumping Station - Downstream,38.77639,-77.05861,stated,gmted+ned+ned13+srtm,0.95,0.89,0.7
+NOAA,ARLV1 Battenkill at Arlington,43.07722,-73.15722,stated,ned,183.97,183.86,183.5
+NOAA,WATV1 Winooski River at Waterbury,44.32833,-72.74611,stated,ned13,127.45,127.11,124.9
+NOAA,EBKV1 Missisquoi River at East Berkshire,44.95903,-72.69743,stated,ned,124.46,123.81,123.6
+NOAA,MONV1 Winooski River at Montpelier,44.25667,-72.59389,site spans over 20 m,ned13,155.38,153.88,153.3
+NOAA,WEHV1 White River at West Hartford,43.71417,-72.41861,stated,ned13,113.09,113.02,115.6
+NOAA,COVV1 Barton River at Coventry,44.87139,-72.20056,stated,ned13,208.94,208.77,208.6
+NOAA,NSSW1 South Fork Nooksack River at Saxon Bridge,48.67761,-122.16655,site spans over 20 m,ned,108.93,108.2,107.4
+NOAA,SNAW1 Snohomish River at Snohomish,47.91273,-122.10646,stated,ned13,2.02,1.98,2.0
+NOAA,WILW1 Willapa River at Willapa,46.65111,-123.65167,stated,ned+ned13+srtm,5.49,4.14,3.7
+NOAA,PARW1 Yakima River at Parker,46.49707,-120.44284,stated,ned13,273.99,273.48,273.8
+NOAA,CLFW1 Naches River at Cliffdell,46.90056,-121.01806,stated,ned13,679.08,677.94,679.7
+NOAA,KELW1 Cowlitz River at Kelso,46.1425,-122.91611,stated,ned+ned13,4.62,4.34,4.2
+NOAA,CFMW3 Little La Crosse River at Melvina - County Road F,43.8057,-90.7711,stated,ned13,261.54,261.34,260.4
+NOAA,JOFW3 Peshtigo River at Johnson Falls,45.28753,-88.16058,site spans over 20 m,ned13,237.52,237.12,234.8
+NOAA,RSPW3 Baraboo River at Rock Springs,43.47722,-89.9162,stated,ned13,262.2,261.82,260.5
+NOAA,GRFW3 Wisconsin River at Grandfather Dam,45.31306,-89.78389,lower ground within 300 m,ned,417.28,416.93,422.5
+NOAA,MUKW3 Mukwonago River at Mukwonago,42.85667,-88.32778,stated,ned13,239.86,239.77,238.1
+NOAA,HABW3 Black River (WI) at Hatfield Dam,44.4128,-90.7261,stated,ned13,257.02,255.88,254.7
+NOAA,HNTW2 Ohio River at Huntington,38.41342,-82.50043,stated,ned,157.33,156.46,157.6
+NOAA,MLLW2 Tygart Valley River at Mill Creek,38.73139,-79.95917,stated,ned,609.13,608.8,608.5
+NOAA,WTNW2 West Fork River at Weston,39.02917,-80.47389,stated,ned,308.65,307.59,306.6
+NOAA,TUSW2 Tuscarora Creek at Martinsburg,39.46944,-77.97167,stated,ned,138.14,137.71,137.9
+NOAA,MINW2 Knapp Creek at Huntersville,38.19786,-80.02781,stated,ned,672.6,671.31,671.5
+NOAA,SCRW2 Rockymarsh Run at Scrabble,39.48306,-77.83194,stated,ned,110.06,109.92,109.3
+NOAA,ALCW4 Reservoirs at Alcova Reservoir,42.5488,-106.7211,lower ground within 300 m,ned13,1659.62,1659.62,1658.3
+NOAA,PACW4 Pacific Creek at Moran,43.85048,-110.51757,site spans over 20 m,ned+ned13,2052.55,2050.45,2053.0
+NOAA,JKSW4 Snake River at Jackson,43.37222,-110.73861,site spans over 20 m,ned13,1813.29,1813.12,1808.2
+NOAA,BORW4 Smiths Fork at Border,42.2931,-110.87272,stated,ned13,2043.94,2043.72,2043.9
+NOAA,BWSW4 Belle Fourche River at Wyoming-South Dakota State Line,44.74887,-104.0516,stated,ned13,945.77,945.5,946.5
+NOAA,LANW4 Middle Fork Popo Agie River at Sinks Canyon,42.75715,-108.79875,lower ground within 300 m,ned13,1869.38,1868.48,1868.0
+NOAA-AK,AAKA2 Antler River at Auke Bay,58.85194,-134.70861,stated,gmted+srtm,48.0,46.0,47.0
+NOAA-AK,ALSQ9 Alsek River at Bates River,60.11917,-137.97417,site spans over 20 m,nrcan_cdem+pgdc_5m,441.0,441.0,447.8
+NOAA-AK,APBA2 Anchor River at Anchor Point,59.77222,-151.83639,site spans over 20 m,etopo1+gmted+ned+pgdc_5m+srtm,10.32,10.02,6.6
+NOAA-AK,APTA2 Anchor River at New Sterling Hwy,59.74722,-151.75306,site spans over 20 m,ned,50.85,50.78,46.8
+NOAA-AK,BETA2 Kuskokwim River at Bethel,60.79333,-161.74556,stated,pgdc_5m,16.02,15.92,1.0
+NOAA-AK,CARA2 Carlanna Lake at Carlanna Lake Dam,55.36833,-131.69139,lower ground within 300 m,etopo1+gmted+srtm,152.0,152.0,154.2
+NOAA-AK,CCSA2 Campbell Creek at Dimond,61.13889,-149.92553,stated,pgdc_5m,16.32,16.29,7.3
+NOAA-AK,CHFA2 Chena River at Fairbanks,64.8447,-147.7042,stated,ned,131.48,131.32,127.5
+NOAA-AK,CHLA2 Little Chena River at Chena Hot Springs Road,64.88611,-147.24722,stated,ned+ned13+pgdc_5m,157.61,157.42,147.8
+NOAA-AK,CHRA2 Chester Creek at Arctic Blvd,61.20473,-149.89748,stated,etopo1+gmted+ned13+pgdc_5m,16.43,16.3,8.6
+NOAA-AK,CJXA2 Kuskokwim River at Crooked Creek,61.86944,-158.11139,site spans over 20 m,pgdc_5m,51.48,51.48,40.1
+NOAA-AK,CMWA2 Chester Lake at Chester Lake Dam,55.1192,-131.5315,lower ground within 300 m,etopo1+gmted+srtm,259.0,257.0,252.2
+NOAA-AK,COCA2 Cooper Creek at mouth near Cooper Landing,60.47998,-149.88271,stated,ned,135.84,135.67,139.2
+NOAA-AK,COOA2 Kenai River at Cooper Landing,60.49219,-149.80992,stated,ned,132.45,132.44,131.5
+NOAA-AK,CRNA2 Chisana River at Northway Road Bridge,63.00639,-141.80694,stated,pgdc_5m,527.55,527.07,512.9
+NOAA-AK,CRUA2 Colville River at Umiat,69.36056,-152.12167,stated,pgdc_5m,76.99,76.97,73.7
+NOAA-AK,ENNA2 Tanana River at Nenana,64.56528,-149.09167,stated,pgdc_5m,114.7,114.7,102.8
+NOAA-AK,ERBA2 Eagle River at Glenn Hwy Bridge,61.31028,-149.57694,stated,pgdc_5m,77.73,77.29,65.1
+NOAA-AK,FCKA2 Fish Creek at Ketchikan,55.39194,-131.19389,lower ground within 300 m,etopo1+gmted+srtm,22.0,21.0,10.0
+NOAA-AK,FLSA2 Falls Creek at Petersburg,56.6817,-132.9235,lower ground within 300 m,etopo1+gmted+srtm,14.0,14.0,1.0
+NOAA-AK,FMKA2 Walker Fork of the Fortymile River at Walker Fork,64.07611,-141.63056,stated,gmted+pgdc_5m,543.12,543.08,529.6
+NOAA-AK,FMMA2 Mosquito Fork of the Fortymile River at Mosquito Fork,64.06611,-141.99722,stated,pgdc_5m,507.32,507.09,495.4
+NOAA-AK,FMRA2 Fortymile River at Fortymile River at Taylor Hwy,64.30917,-141.40222,lower ground within 300 m,pgdc_5m,396.21,396.21,402.4
+NOAA-AK,FMSA2 South Fork of the Fortymile River at South Fork,64.05778,-141.83028,lower ground within 300 m,gmted+pgdc_5m,537.93,537.23,514.5
+NOAA-AK,FMWA2 West Fork Dennison Fork at West Fork,63.88944,-142.23222,stated,pgdc_5m,571.42,571.42,559.5
+NOAA-AK,GAKA2 Gakona River at Tok Cutoff Bridge,62.30139,-145.30722,stated,pgdc_5m,445.19,445.04,429.5
+NOAA-AK,GAMA2 Gambell tide gage at,63.7837,-171.6821,lower ground within 300 m,etopo1+gmted+pgdc_5m,70.74,70.74,134.8
+NOAA-AK,GBDA2 Goodpaster River at Big Delta,64.45056,-144.94222,stated,gmted+ned13+pgdc_5m,417.41,417.39,403.3
+NOAA-AK,GCGA2 Glacier Creek at Alyeska Highway at Girdwood,60.96167,-149.13139,lower ground within 300 m,gmted+pgdc_5m,46.33,45.89,32.5
+NOAA-AK,GLTA2 Bering Sea Tide Gauge at Golovin,64.5399,-163.0341,stated,etopo1+gmted+ned13+pgdc_5m,8.63,8.62,0.0
+NOAA-AK,GROA2 Grouse Creek at Grouse Creek,60.19777,-149.37548,lower ground within 300 m,gmted+ned+pgdc_5m,90.05,90.05,74.7
+NOAA-AK,GRSA2 Gulkana River at Sourdough,62.52083,-145.53083,stated,pgdc_5m,582.0,581.96,563.6
+NOAA-AK,GSCA2 Goldstream Creek at Fairbanks,64.89389,-147.87583,stated,pgdc_5m,189.36,189.29,178.0
+NOAA-AK,GULA2 Gulkana River at Richardson Highway Bridge,62.26889,-145.38056,stated,pgdc_5m,433.34,433.18,417.0
+NOAA-AK,HNRA2 Nenana River at Healy,63.85417,-148.95556,stated,pgdc_5m,397.17,397.14,381.6
+NOAA-AK,ILRA2 Iliamna River at Pedro Bay,59.75795,-153.84689,site spans over 20 m,pgdc_5m+srtm,27.87,27.61,13.5
+NOAA-AK,ITKA2 Sitka Sound Tide Gauge at Sitka,57.05167,-135.34167,stated,etopo1+gmted+ned13+pgdc_5m+srtm,-1.32,-1.55,1.5
+NOAA-AK,JNEA2 Gastineau Channel Tide Gauge at Juneau,58.29833,-134.41167,stated,ned+pgdc_5m+srtm,3.31,3.27,0.0
+NOAA-AK,JRDA2 Jordan Creek at Juneau,58.36389,-134.57972,stated,etopo1+gmted+ned+srtm,8.22,8.21,6.7
+NOAA-AK,KDKA2 Terror River at Kodiak,57.69398,-153.16391,site spans over 20 m,gmted+srtm,13.0,13.0,7.4
+NOAA-AK,KDLA2 Lower Ketchikan Lake at Ketchikan Lake Dam,55.36,-131.62167,stated,etopo1+gmted+srtm,101.0,100.0,101.3
+NOAA-AK,KECA2 Tongass Narrows Tide Gauge at Ketchikan,55.33306,-131.625,site spans over 20 m,etopo1+gmted+srtm,5.0,5.0,4.6
+NOAA-AK,KEYA2 Kenai River at Kenai Keys,60.48139,-150.62611,stated,ned,55.51,55.45,55.0
+NOAA-AK,KIAA2 Kobuk River at Kiana,66.97361,-160.13083,stated,pgdc_5m,8.94,8.94,5.0
+NOAA-AK,KIPA2 Kipnuk Tide Gauge at Kipnuk Tidal Gage,59.939,-164.0371,stated,pgdc_5m,13.52,13.49,0.7
+NOAA-AK,KLNQ9 Klondike River at Bonanza Creek,64.04278,-139.40778,site spans over 20 m,nrcan_cdem+pgdc_5m,322.0,321.0,319.6
+NOAA-AK,KPHA2 Ketchikan Creek at Ketchikan Powerhouse,55.34373,-131.63268,lower ground within 300 m,etopo1+gmted+srtm,22.0,21.0,18.5
+NOAA-AK,KRHA2 Koyukuk River at Hughes,66.04556,-154.26167,stated,pgdc_5m,91.08,91.08,82.5
+NOAA-AK,KRWA2 Kashwitna River at Willow,61.92586,-150.07307,stated,ned,53.29,53.24,52.5
+NOAA-AK,KTBA2 Kotzebue tide gage GNSS-R (MHHW) at,66.8914,-162.60764,stated,pgdc_5m,3.8,3.79,1.0
+NOAA-AK,KUPA2 Kuparuk River at Deadhorse,70.28306,-148.96083,stated,pgdc_5m,6.77,6.77,9.9
+NOAA-AK,KWGA2 Kwigillingok Tide Gauge at Kwigillingok Tidal Gage,59.8798,-163.1663,stated,pgdc_5m,13.99,13.95,1.3
+NOAA-AK,KZTA2 Kotzebue Sound Tide Gauge at Kotzebue,66.895,-162.56639,stated,pgdc_5m,3.88,3.85,0.0
+NOAA-AK,LHFA2 Lowe River at Horsetail Falls near Valdez,61.06694,-145.90611,site spans over 20 m,ned,104.39,103.68,98.8
+NOAA-AK,LSUA2 Little Susitna River at Hatcher Pass Bridge,61.71028,-149.22972,lower ground within 300 m,ned+pgdc_5m,285.04,284.75,288.9
+NOAA-AK,MAGA2 Matanuska River at Glacier Park Resort,61.79333,-147.79806,stated,ned,458.37,458.37,458.5
+NOAA-AK,MCAA2 Montana Creek at Mendenhall Loop Bridge,58.3978,-134.6089,stated,etopo1+gmted+ned+srtm,14.3,14.3,12.9
+NOAA-AK,MCDA2 Chena River at Chena Lakes,64.80083,-147.22778,stated,ned,148.46,148.46,152.7
+NOAA-AK,MHSA2 Tanana River at Manley Hot Springs,65.00139,-150.625,stated,pgdc_5m,95.38,95.43,83.7
+NOAA-AK,MNDA2 Mendenhall River at Lake Level,58.42972,-134.57278,site spans over 20 m,ned+pgdc_5m+srtm,20.41,20.41,20.1
+NOAA-AK,MOOA2 Moose Creek at Palmer,61.68439,-149.05242,site spans over 20 m,ned,127.46,127.44,132.2
+NOAA-AK,MXYA2 West Fork Kennicott River at McCarthy,61.43417,-142.94056,stated,pgdc_5m,426.74,426.57,407.8
+NOAA-AK,NINA2 Ninilchik River at Ninilchik Road Bridge,60.04833,-151.66472,stated,etopo1+gmted+ned+pgdc_5m,6.3,6.17,5.4
+NOAA-AK,NIRQ9 Nisling River at Onion Creek,62.20806,-139.04861,site spans over 20 m,nrcan_cdem+pgdc_5m,628.0,628.0,638.0
+NOAA-AK,NMTA2 Norton Sound Tide Gauge at Nome,64.5,-165.41889,stated,pgdc_5m,7.54,7.54,3.0
+NOAA-AK,OCRQ9 Old Crow River at Mouth,67.63444,-139.69639,stated,nrcan_cdem+pgdc_5m,253.0,253.0,249.7
+NOAA-AK,PLXA2 Port Alexander Tide Gauge at Port Alexander,56.24667,-134.64667,stated,etopo1+gmted+srtm,3.0,2.0,3.6
+NOAA-AK,PRBQ9 Porcupine River at International Boundary near Old Crow,67.42417,-140.89111,lower ground within 300 m,nrcan_cdem+pgdc_5m,236.04,235.57,234.5
+NOAA-AK,PRXQ9 Pelly River at Pelly Crossing,62.82972,-136.58056,stated,nrcan_cdem+pgdc_5m,471.0,471.0,456.6
+NOAA-AK,RCBA2 Russell Creek at Cold Bay,55.17778,-162.6875,stated,etopo1+gmted+pgdc_5m+srtm,23.84,23.75,7.5
+NOAA-AK,SALA2 Salcha River at Richardson Hwy Bridge,64.47153,-146.92806,site spans over 20 m,ned13+pgdc_5m,196.27,196.17,194.4
+NOAA-AK,SCKA2 Staney Creek at Klawock,55.80139,-133.10861,stated,gmted+srtm,16.0,16.0,11.5
+NOAA-AK,SFTA2 Bering Sea Tide Gauge at Shishmaref,66.25972,-166.06667,stated,pgdc_5m,3.79,3.79,0.0
+NOAA-AK,SGRA2 Sagavanirktok River at Pump Station #3,69.015,-148.81722,stated,pgdc_5m,347.58,347.41,343.3
+NOAA-AK,SHIA2 Ship Creek at Glenn Hwy,61.22556,-149.635,lower ground within 300 m,pgdc_5m,176.49,176.49,190.1
+NOAA-AK,SIXA2 Sixmile Creek at Hope,60.82083,-149.42528,stated,gmted+pgdc_5m,103.46,103.25,87.1
+NOAA-AK,SKLA2 Kenai River at Skilak Lake,60.46631,-150.60109,stated,ned,57.32,57.32,59.6
+NOAA-AK,SKTA2 Taiya Inlet Tide Gauge at Skagway,59.45,-135.31778,site spans over 20 m,etopo1+gmted+pgdc_5m+srtm,8.0,7.82,3.0
+NOAA-AK,SMBA2 St. Michael Bay Tide Gauge at,63.484,-162.0064,stated,pgdc_5m,9.36,9.33,0.0
+NOAA-AK,SNOA2 Snow River at Seward,60.29444,-149.34604,stated,ned,144.83,144.73,148.2
+NOAA-AK,SRMQ9 Stewart River at the Mouth,63.28222,-139.25444,stated,nrcan_cdem+pgdc_5m,326.0,326.0,356.5
+NOAA-AK,SRYA2 Situk River at Yakutat,59.58667,-139.4925,stated,pgdc_5m,39.74,39.04,26.1
+NOAA-AK,STKA2 Stikine River at Mouth,56.70806,-132.13028,site spans over 20 m,gmted+pgdc_5m+srtm,8.05,8.0,8.0
+NOAA-AK,STTQ2 Stikine River at Telegraph Creek,57.90083,-131.15444,stated,nrcan_cdem,167.0,167.0,167.0
+NOAA-AK,SUDA2 Susitna River at Denali Hwy,63.10389,-147.51583,stated,ned13+pgdc_5m,760.7,760.7,744.1
+NOAA-AK,SXRA2 Kenai River at Soldotna,60.47667,-151.08222,stated,ned,14.45,14.35,14.1
+NOAA-AK,TAFA2 Tanana River at Fairbanks,64.79278,-147.83889,stated,ned+pgdc_5m,129.54,129.53,127.5
+NOAA-AK,TATQ9 Tatshenshini River at Dalton Post,60.11889,-137.08472,stated,nrcan_cdem+pgdc_5m,595.76,595.68,583.3
+NOAA-AK,TKTA2 Talkeetna River at Railroad Bridge,62.32667,-150.12278,stated,ned,104.1,104.1,102.0
+NOAA-AK,TKUA2 Taku River at Canada Border,58.53861,-133.7,stated,gmted+nrcan_cdem+srtm,13.0,13.0,5.0
+NOAA-AK,TLTA2 Bering Sea Tide Gauge at,65.2639,-166.3672,stated,pgdc_5m,6.22,6.22,0.0
+NOAA-AK,TONA2 Tonsina River at Richardson Hwy Bridge,61.66139,-145.18389,stated,ned13+pgdc_5m,470.5,470.2,456.6
+NOAA-AK,TRTA2 Talkeetna River at RR Bridge,62.34694,-150.01694,stated,ned,116.89,116.75,115.3
+NOAA-AK,TYAA2 Taiya River at Skagway,59.51194,-135.34444,lower ground within 300 m,pgdc_5m+srtm,24.03,23.23,32.4
+NOAA-AK,UCHA2 Chena River at Mile 40 Bridge,64.90197,-146.36133,stated,ned13+pgdc_5m,226.22,226.14,223.4
+NOAA-AK,ULRA2 Norton Sound Tide Gauge at Unalakleet,63.87139,-160.78389,lower ground within 300 m,etopo1+gmted+ned13+pgdc_5m,9.97,0.1,-1.3
+NOAA-AK,WCSA2 West Creek at Skagway,59.52833,-135.34833,stated,pgdc_5m+srtm,17.17,16.7,10.4
+NOAA-AK,WLWA2 Willow Creek at Willow,61.78083,-149.88444,lower ground within 300 m,ned,128.0,128.0,140.4
+NOAA-AK,WULA2 Wulik River at Tutak Creek,67.87611,-163.67444,lower ground within 300 m,ned13+pgdc_5m,51.97,51.91,49.5
+NOAA-AK,YATA2 Yakutat Bay Tide Gauge at Yakutat,59.54806,-139.735,stated,etopo1+gmted+ned13+pgdc_5m+srtm,4.0,3.0,0.0
+NOAA-AK,YDAQ9 Yukon River at Dawson,64.07028,-139.42583,stated,nrcan_cdem+pgdc_5m,320.43,320.43,312.3
+NOAA-AK,YEAA2 Yukon River at Eagle,64.79056,-141.20222,stated,gmted+pgdc_5m,266.84,266.1,255.0
+NOAA-AK,YLKA2 Yentna River at Lake Creek,61.89784,-150.85731,stated,ned13,26.47,26.45,29.4
+NOAA-AK,YRBA2 Yukon River at Stevens Village,65.87556,-149.71778,stated,gmted,78.75,78.67,78.6
