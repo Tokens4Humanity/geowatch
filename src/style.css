@@ -1607,6 +1607,29 @@ main p.explain {
   border-radius: 3px;
   box-shadow: 0 0 0 1px #13213b40;
 }
+.grid-fire {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+  border-radius: 50%;
+  border: 3px solid #ff3b30;
+  background: #ff3b3040;
+}
+.grid-fires {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0 4px;
+  margin: 14px 0 18px;
+}
+.plant-mode main .grid-near {
+  background: #ffeceb;
+  color: #9c1c14;
+}
+.plant-mode main .grid-near small,
+.plant-mode main .grid-possible {
+  color: #9c1c14;
+}
 .grid-legend {
   display: grid;
   grid-template-columns: 1fr 1fr;

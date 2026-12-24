@@ -977,7 +977,8 @@
   const siteName = (s) =>
     nice(s)
       .replace(/\.(\p{L})/gu, (x) => x.toUpperCase())
-      .replace(/hz\b/i, "Hz");
+      .replace(/hz\b/i, "Hz")
+      .replace(/ (i{2,3}|iv|vi{0,3})\b/gi, (x) => x.toUpperCase());
   const gridTitle = () => t("Malha de transmissão", "Transmission grid");
   // Highest voltage first. Width repeats the order for readers who miss the hue.
   const gridLevels = [
@@ -1008,6 +1009,147 @@
           d.links[b].length - d.links[a].length,
       );
     return d;
+  }
+  // Satellite hotspots within 2 km. Straight lines drift from the real route,
+  // so only short connections are compared.
+  function hotspotsNear(d, rows, now = Date.now()) {
+    const reach = 2,
+      deg = 111.2,
+      pad = reach / deg,
+      points = rows
+        .flatMap((r) => r.points || [])
+        .filter((p) => p[2] > now - 86400000)
+        .sort((a, b) => a[0] - b[0]);
+    const first = (lat) => {
+      let lo = 0,
+        hi = points.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (points[mid][0] < lat) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const near = (a, b) => {
+      const south = Math.min(a[0], b[0]) - pad,
+        north = Math.max(a[0], b[0]) + pad,
+        found = [];
+      for (let i = first(south); i < points.length; i++) {
+        const p = points[i];
+        if (p[0] > north) break;
+        const x = Math.cos((p[0] * Math.PI) / 180) * deg,
+          ax = (a[1] - p[1]) * x,
+          ay = (a[0] - p[0]) * deg,
+          dx = (b[1] - a[1]) * x,
+          dy = (b[0] - a[0]) * deg,
+          s = Math.max(
+            0,
+            Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)),
+          );
+        if (Math.hypot(ax + s * dx, ay + s * dy) <= reach) found.push(p);
+      }
+      return found.length
+        ? { count: found.length, t: Math.max(...found.map((p) => p[2])), found }
+        : null;
+    };
+    const at = (i) => d.stations[i].slice(3, 5),
+      sites = new Map(),
+      lines = new Map();
+    d.stations.forEach((_, i) => {
+      const hit = near(at(i), at(i));
+      if (hit) sites.set(i, hit);
+    });
+    for (const row of d.lines) {
+      if (row[4] > 80 || row[5]) continue;
+      const hit = near(at(row[0]), at(row[1]));
+      if (hit) lines.set(row, hit);
+    }
+    return { sites, lines };
+  }
+  const fireColor = "#ff3b30";
+  let gridFireCache = {};
+  // Null means the feed cannot be used. It never means that no fire was found.
+  function gridFires() {
+    if (!data.fire?.rows || err("fire") || late("fire")) return null;
+    if (gridFireCache.feed !== data.fire || gridFireCache.grid !== grid)
+      gridFireCache = {
+        feed: data.fire,
+        grid,
+        result: hotspotsNear(grid, data.fire.rows),
+      };
+    return gridFireCache.result;
+  }
+  const fireFacts = (hit) =>
+    num(hit.count) +
+    (hit.count === 1 ? t(" detecção", " detection") : t(" detecções", " detections")) +
+    " · " +
+    t("mais recente ", "latest ") +
+    stamp(hit.t);
+  const fireText = (hit) =>
+    t("Foco detectado por perto", "Hotspot detected nearby") +
+    " · " +
+    fireFacts(hit);
+  const lineFireText = () =>
+    t("Possível foco próximo", "Possible hotspot nearby");
+  const fireNote = () =>
+    t(
+      "Focos de satélite em 24 h, a até 2 km. Podem ser outras fontes de calor, como uma usina. Não indicam dano nem desligamento.",
+      "Satellite hotspots within 2 km over 24 hours. They can be other heat sources, such as a power plant. They do not indicate damage or an outage.",
+    );
+  function gridFireSection(choices) {
+    const fires = gridFires();
+    let body;
+    if (!fires)
+      body =
+        "<p>" +
+        (data.fire
+          ? t("Focos indisponíveis no momento.", "Hotspots unavailable right now.")
+          : t("Consultando focos…", "Checking hotspots…")) +
+        "</p>";
+    else {
+      const sites = choices
+          .filter((i) => fires.sites.has(i))
+          .sort((a, b) => fires.sites.get(b).t - fires.sites.get(a).t),
+        lines = [...fires.lines.keys()].filter((l) => inLevel(l[2])).length;
+      body =
+        "<p>" +
+        num(sites.length) +
+        (sites.length === 1
+          ? t(" subestação", " substation")
+          : t(" subestações", " substations")) +
+        " · " +
+        num(lines) +
+        (lines === 1
+          ? t(" ligação com possível foco", " connection with a possible hotspot")
+          : t(" ligações com possível foco", " connections with a possible hotspot")) +
+        "</p>" +
+        sites
+          .map(
+            (i) =>
+              '<button class="plant-row" data-site="' +
+              i +
+              '"><i class="grid-fire"></i><span><b>' +
+              esc(siteName(grid.stations[i][0])) +
+              ", " +
+              esc(grid.stations[i][1]) +
+              "</b><small>" +
+              fireFacts(fires.sites.get(i)) +
+              "</small></span>" +
+              icon("chev", 15) +
+              "</button>",
+          )
+          .join("") +
+        "<p>" +
+        fireNote() +
+        "</p>";
+    }
+    return (
+      '<div class="grid-fires"><h2>' +
+      t("Focos detectados por perto", "Hotspots detected nearby") +
+      "</h2>" +
+      body +
+      "</div>"
+    );
   }
   async function loadGrid() {
     if (gridPending) return;
@@ -1092,7 +1234,8 @@
     clearTimeout(gaugeDelay);
     $("#hydroCredit")?.remove();
     if (!grid) return;
-    const at = (i) => grid.stations[i].slice(3, 5);
+    const at = (i) => grid.stations[i].slice(3, 5),
+      fires = gridFires();
     for (const row of grid.lines) {
       const [a, b, kv] = row,
         level = levelOf(kv),
@@ -1100,6 +1243,14 @@
       if (!chosen && !inLevel(kv)) continue;
       const path = [at(a), at(b)];
       if (!extent.intersects(path)) continue;
+      const fire = fires?.lines.has(row);
+      if (fire)
+        L.polyline(path, {
+          color: fireColor,
+          weight: gridLevels[level].width + 7,
+          opacity: 0.55,
+          interactive: false,
+        }).addTo(markers);
       L.polyline(path, {
         color: levelColor(level),
         weight: gridLevels[level].width + (chosen ? 2 : z > 7 ? 0.8 : 0),
@@ -1107,8 +1258,31 @@
         dashArray: row[5] ? "7 5" : null,
       })
         .addTo(markers)
-        .bindTooltip(esc(lineLabel(row)), { sticky: true });
+        .bindTooltip(
+          esc(lineLabel(row) + (fire ? " · " + lineFireText() : "")),
+          { sticky: true },
+        );
     }
+    // Show the matching detections once they can be told apart.
+    if (fires && z > 7)
+      for (const [lat, lng, time, sat] of new Set(
+        [
+          ...[...fires.sites].filter(([i]) => grid.stations[i][5].some(inLevel)),
+          ...[...fires.lines].filter(([row]) => inLevel(row[2])),
+        ].flatMap(([, hit]) => hit.found),
+      ))
+        if (extent.contains([lat, lng]))
+          L.circleMarker([lat, lng], {
+            radius: 4,
+            weight: 1.5,
+            color: "#ffffff",
+            fillColor: fireColor,
+            fillOpacity: 1,
+          })
+            .addTo(markers)
+            .bindTooltip(
+              esc(t("Foco de calor", "Hotspot") + " · " + stamp(time) + " · " + sat),
+            );
     for (const i of gridChoices().reverse()) {
       const s = grid.stations[i];
       if (i === gridSite || !extent.contains(at(i))) continue;
@@ -1117,6 +1291,16 @@
     if (gridSite != null) gridDot(gridSite, 9, grid.stations[gridSite]);
   }
   function gridDot(i, radius, s) {
+    const fire = gridFires()?.sites.get(i);
+    if (fire)
+      L.circleMarker([s[3], s[4]], {
+        radius: radius + 6,
+        weight: 3,
+        color: fireColor,
+        fillColor: fireColor,
+        fillOpacity: 0.25,
+        interactive: false,
+      }).addTo(markers);
     L.circleMarker([s[3], s[4]], {
       radius,
       weight: i === gridSite ? 3 : 1,
@@ -1126,7 +1310,15 @@
     })
       .addTo(markers)
       .bindTooltip(
-        esc(siteName(s[0]) + ", " + s[1] + " · " + s[5].map(num).join(" / ") + " kV"),
+        esc(
+          siteName(s[0]) +
+            ", " +
+            s[1] +
+            " · " +
+            s[5].map(num).join(" / ") +
+            " kV" +
+            (fire ? " · " + fireText(fire) : ""),
+        ),
       )
       .on("click", () => openGridSite(i));
   }
@@ -1143,7 +1335,9 @@
     esc(grid.asof);
   function gridDetail(i) {
     const [name, uf, owner, , , kvs] = grid.stations[i],
-      links = [...grid.links[i]].sort((a, b) => b[2] - a[2] || b[4] - a[4]);
+      links = [...grid.links[i]].sort((a, b) => b[2] - a[2] || b[4] - a[4]),
+      fires = gridFires(),
+      fire = fires?.sites.get(i);
     $("#main").innerHTML =
       '<button id="leavePlant" class="text">← ' +
       gridTitle() +
@@ -1155,7 +1349,17 @@
       esc(uf) +
       " · " +
       esc(owner) +
-      '</p><div class="plant-stat"><span>' +
+      "</p>" +
+      (fire
+        ? '<div class="status-note grid-near"><b>' +
+          t("Foco detectado por perto", "Hotspot detected nearby") +
+          "</b><p>" +
+          fireFacts(fire) +
+          "</p><small>" +
+          fireNote() +
+          "</small></div>"
+        : "") +
+      '<div class="plant-stat"><span>' +
       t("Tensões", "Voltages") +
       "</span><b>" +
       kvs.map(num).join(" / ") +
@@ -1176,7 +1380,11 @@
             esc(other[1]) +
             "</b><small>" +
             lineFacts(...l.slice(2)) +
-            "</small></span>" +
+            "</small>" +
+            (fires?.lines.has(l)
+              ? '<small class="grid-possible">' + lineFireText() + "</small>"
+              : "") +
+            "</span>" +
             icon("chev", 15) +
             "</button>"
           );
@@ -1247,12 +1455,18 @@
       "</p><p>" +
       gridNote() +
       "</p>" +
+      gridFireSection(choices) +
+      "<h2>" +
+      t("Subestações", "Substations") +
+      "</h2>" +
       choices
         .slice(0, gridLimit)
         .map((i) => {
           const s = grid.stations[i];
           return (
-            '<button class="plant-row">' +
+            '<button class="plant-row" data-site="' +
+            i +
+            '">' +
             swatch(levelOf(s[5][0])) +
             "<span><b>" +
             esc(siteName(s[0])) +
@@ -1288,8 +1502,8 @@
       main();
       draw();
     };
-    all(".plant-row").forEach(
-      (b, n) => (b.onclick = () => openGridSite(choices[n])),
+    all("[data-site]").forEach(
+      (b) => (b.onclick = () => openGridSite(Number(b.dataset.site))),
     );
   }
   const map = L.map("map", {
@@ -3609,6 +3823,15 @@
           gridNote() +
           "</p><p>" +
           t(
+            "Os focos vêm dos satélites usados pelo INPE. Comparamos a posição deles com as subestações e com ligações de até 80 km. Em ligações, é só um indício, porque o percurso real não é conhecido.",
+            "Hotspots come from the satellites used by INPE. We compare their positions with substations and with connections up to 80 km long. For connections this is only a hint, because the real route is unknown.",
+          ) +
+          " " +
+          ext("https://data.inpe.br/queimadas/dados-abertos/", "INPE") +
+          "</p><p>" +
+          fireNote() +
+          "</p><p>" +
+          t(
             "Ficam de fora linhas com coordenadas incoerentes ou com uma ponta sem localização, como em países vizinhos. As redes das distribuidoras também não aparecem.",
             "Lines with inconsistent coordinates or an endpoint without a location, such as in neighboring countries, are omitted. Local distribution networks are not shown either.",
           ) +
@@ -4922,6 +5145,10 @@
           data[k] = { error: true };
         }
         normalize();
+        if (gridMode && grid && k === "fire") {
+          main();
+          draw();
+        }
         if (plantMode || gridMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
@@ -4933,7 +5160,7 @@
     updateFooter();
     if (!us && selected?.k === "river") loadReport(selected);
   }
-  $("#refresh").onclick = () => (plantMode ? loadPlants(true) : gridMode ? loadGrid() : refresh());
+  $("#refresh").onclick = () => (plantMode ? loadPlants(true) : gridMode ? (loadGrid(), refresh()) : refresh());
   new ResizeObserver(() => {
     map.invalidateSize({ pan: false });
     if (plant) map.panTo([plant[6], plant[7]], { animate: false });
