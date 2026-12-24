@@ -1106,3 +1106,29 @@ test("Sources loads only the selected country's history and renders its chart", 
     assert.match(node.innerHTML, us ? /latest 9 · max 9/ : /latest 4 · max 4/);
   }
 });
+test("transmission registry stays internally consistent and indexes both line ends", async () => {
+  const d = JSON.parse(await fs.readFile("src/grid.json", "utf8"));
+  assert.match(d.asof, /^20\d\d-\d\d-\d\d$/);
+  assert.ok(d.stations.length >= 400 && d.lines.length >= 800);
+  for (const [a, b, kv, count, km] of d.lines) {
+    assert.ok(d.stations[a] && d.stations[b] && a !== b);
+    assert.ok(kv >= 230 && count >= 1 && km >= 0);
+  }
+  for (const [, state, , lat, lng, kvs] of d.stations) {
+    assert.match(state, /^[A-Z]{2}$/);
+    assert.ok(lat > -35 && lat < 6 && lng > -75 && lng < -34);
+    assert.equal(kvs[0], Math.max(...kvs));
+  }
+  const code = await fs.readFile("src/app.js", "utf8");
+  const { indexGrid, levelOf } = vm.runInNewContext(
+    code.slice(
+      code.indexOf("  const gridLevels = ["),
+      code.indexOf("  async function loadGrid("),
+    ) + ";({indexGrid,levelOf})",
+  );
+  assert.deepEqual([800, 525, 500, 440, 345, 230].map(levelOf), [0, 1, 1, 2, 2, 3]);
+  indexGrid(d);
+  assert.equal(d.links.flat().length, d.lines.length * 2);
+  assert.equal(d.order.length, d.stations.length);
+  assert.equal((await request("grid.json")).status, 200);
+});

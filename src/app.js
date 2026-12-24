@@ -60,6 +60,7 @@
       hourCycle: "h23",
     }) + (us ? " UTC" : " BRT");
   const svg = {
+    grid: '<path d="M12 2 6 22M12 2l6 20M4 8h16M7.5 8 16 15M16.5 8 8 15M8 15h8"/>',
     plant: '<path d="M3 21V10l6 3v-3l6 3 1-10h4l1 18zM7 17h1m4 0h1m4 0h1"/>',
     fire: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1C13.2 7 6.7 8.6 8.7 13 6 12 5.9 9.9 6 8.7 1.6 13 2.4 22.5 12 22.5 20.2 22.5 24 13.2 16.9 7.1 17.1 9 16.3 10.1 15.9 10.5 16.8 6.3 14.4 2.2 12 1ZM12 12c.5 2.7-3.1 3.8-3.1 6.1 0 3.3 6.2 3.3 6.2-.3 0-1.6-1.8-4.1-3.1-5.8Z"/>',
     river:
@@ -476,9 +477,11 @@
       if (query.value) query.oninput();
     }
   }
-  function togglePlants() {
-    plantMode = !plantMode;
-    document.body.classList.toggle("plant-mode", plantMode);
+  // One of "alerts", "plants" or "grid".
+  function setView(next) {
+    plantMode = next === "plants";
+    gridMode = next === "grid";
+    document.body.classList.toggle("plant-mode", plantMode || gridMode);
     query.value = "";
     results.hidden = true;
     top();
@@ -490,6 +493,7 @@
     }
     if (plantMode && (!plants || Date.now() - lastPlantCheck > 1800000))
       loadPlants();
+    if (gridMode && !grid) loadGrid();
   }
   function openPlant(r) {
     if (!r) return;
@@ -961,6 +965,333 @@
     enabled = new Set(types),
     reportData = {},
     focus = null;
+  // Registry of transmission infrastructure. It never carries a live status.
+  let gridMode = false,
+    grid = null,
+    gridSite = null,
+    gridLevel = "",
+    gridError = false,
+    gridPending = false,
+    gridLimit = 30;
+  // ONS abbreviates in capitals, such as "F.IGUACU 60HZ".
+  const siteName = (s) =>
+    nice(s)
+      .replace(/\.(\p{L})/gu, (x) => x.toUpperCase())
+      .replace(/hz\b/i, "Hz");
+  const gridTitle = () => t("Malha de transmissão", "Transmission grid");
+  // Highest voltage first. Width repeats the order for readers who miss the hue.
+  const gridLevels = [
+    { min: 600, label: "600–800 kV", sat: "#ff6fb5", street: "#b3126b", width: 3 },
+    { min: 500, label: "500–525 kV", sat: "#ff9a4d", street: "#b84a00", width: 2.3 },
+    { min: 345, label: "345–440 kV", sat: "#ffe066", street: "#7d6200", width: 1.8 },
+    { min: 0, label: "230 kV", sat: "#6fd3ff", street: "#0b6fa8", width: 1.3 },
+  ];
+  const levelOf = (kv) => gridLevels.findIndex((x) => kv >= x.min);
+  const levelColor = (i) => gridLevels[i][mode === "sat" ? "sat" : "street"];
+  const swatch = (i) =>
+    '<i class="grid-swatch" style="background:' +
+    gridLevels[i][mode === "sat" ? "sat" : "street"] +
+    '"></i>';
+  const inLevel = (kv) => !gridLevel || levelOf(kv) === Number(gridLevel);
+  function indexGrid(d) {
+    d.links = d.stations.map(() => []);
+    for (const row of d.lines) {
+      d.links[row[0]].push(row);
+      d.links[row[1]].push(row);
+    }
+    // Largest hubs first, both in the list and when markers compete for space.
+    d.order = d.stations
+      .map((_, i) => i)
+      .sort(
+        (a, b) =>
+          d.stations[b][5][0] - d.stations[a][5][0] ||
+          d.links[b].length - d.links[a].length,
+      );
+    return d;
+  }
+  async function loadGrid() {
+    if (gridPending) return;
+    gridPending = true;
+    gridError = false;
+    main();
+    try {
+      grid = indexGrid(await get("/grid.json"));
+    } catch {
+      gridError = true;
+    }
+    gridPending = false;
+    if (gridMode) {
+      main();
+      draw();
+      if (query.value) query.oninput();
+    }
+  }
+  const gridChoices = () =>
+    grid.order.filter(
+      (i) =>
+        grid.stations[i][5].some(inLevel) &&
+        (!gridLevel || grid.links[i].some((l) => inLevel(l[2]))),
+    );
+  const lineLabel = ([a, b, kv, count, km, dc]) =>
+    siteName(grid.stations[a][0]) +
+    " — " +
+    siteName(grid.stations[b][0]) +
+    " · " +
+    lineFacts(kv, count, km, dc);
+  const lineFacts = (kv, count, km, dc) =>
+    num(kv) +
+    " kV" +
+    (dc
+      ? t(" · corrente contínua", " · direct current")
+      : count > 1
+        ? " · " + count + t(" circuitos", " circuits")
+        : "") +
+    " · " +
+    num(km) +
+    " km";
+  function openGridSite(i) {
+    gridSite = i;
+    if (gridLevel && !grid.stations[i][5].some(inLevel)) gridLevel = "";
+    results.hidden = true;
+    query.value = "";
+    query.blur();
+    document.body.classList.remove("expanded");
+    document.body.classList.add("detail");
+    $("#main").scrollTop = 0;
+    const [, , , lat, lng] = grid.stations[i];
+    map.setView([lat, lng], Math.max(8, map.getZoom()), { animate: false });
+    main();
+    draw();
+  }
+  function gridSearch(s) {
+    const found = (grid?.order || [])
+      .filter((i) =>
+        fold(grid.stations[i].slice(0, 3).join(" ")).includes(s),
+      )
+      .slice(0, 7);
+    results.innerHTML =
+      found
+        .map(
+          (i) =>
+            "<button>" +
+            icon("grid", 17) +
+            esc(siteName(grid.stations[i][0]) + ", " + grid.stations[i][1]) +
+            "</button>",
+        )
+        .join("") ||
+      "<p>" +
+        (gridPending
+          ? t("Carregando…", "Loading…")
+          : t("Nenhuma subestação encontrada", "No substations found")) +
+        "</p>";
+    all("#results button").forEach(
+      (b, n) => (b.onclick = () => openGridSite(found[n])),
+    );
+  }
+  function drawGrid(extent, z) {
+    clearTimeout(gaugeDelay);
+    $("#hydroCredit")?.remove();
+    if (!grid) return;
+    const at = (i) => grid.stations[i].slice(3, 5);
+    for (const row of grid.lines) {
+      const [a, b, kv] = row,
+        level = levelOf(kv),
+        chosen = gridSite != null && (a === gridSite || b === gridSite);
+      if (!chosen && !inLevel(kv)) continue;
+      const path = [at(a), at(b)];
+      if (!extent.intersects(path)) continue;
+      L.polyline(path, {
+        color: levelColor(level),
+        weight: gridLevels[level].width + (chosen ? 2 : z > 7 ? 0.8 : 0),
+        opacity: gridSite == null || chosen ? 0.9 : 0.3,
+        dashArray: row[5] ? "7 5" : null,
+      })
+        .addTo(markers)
+        .bindTooltip(esc(lineLabel(row)), { sticky: true });
+    }
+    for (const i of gridChoices().reverse()) {
+      const s = grid.stations[i];
+      if (i === gridSite || !extent.contains(at(i))) continue;
+      gridDot(i, z > 7 ? 5 : z > 5 ? 3.2 : 2.2, s);
+    }
+    if (gridSite != null) gridDot(gridSite, 9, grid.stations[gridSite]);
+  }
+  function gridDot(i, radius, s) {
+    L.circleMarker([s[3], s[4]], {
+      radius,
+      weight: i === gridSite ? 3 : 1,
+      color: mode === "sat" ? "#0b1b30" : "#ffffff",
+      fillColor: levelColor(levelOf(s[5][0])),
+      fillOpacity: 1,
+    })
+      .addTo(markers)
+      .bindTooltip(
+        esc(siteName(s[0]) + ", " + s[1] + " · " + s[5].map(num).join(" / ") + " kV"),
+      )
+      .on("click", () => openGridSite(i));
+  }
+  const gridNote = () =>
+    t(
+      "Traçado aproximado: retas entre subestações. Tracejado: corrente contínua. Não mostra linhas desligadas nem falta de energia.",
+      "Approximate routes: straight lines between substations. Dashed: direct current. Does not show lines out of service or power outages.",
+    );
+  const gridSource = () =>
+    ext("https://dados.ons.org.br/dataset/linha-transmissao", "ONS") +
+    " · " +
+    t("Cadastro", "Registry") +
+    " " +
+    esc(grid.asof);
+  function gridDetail(i) {
+    const [name, uf, owner, , , kvs] = grid.stations[i],
+      links = [...grid.links[i]].sort((a, b) => b[2] - a[2] || b[4] - a[4]);
+    $("#main").innerHTML =
+      '<button id="leavePlant" class="text">← ' +
+      gridTitle() +
+      "</button><h1>" +
+      esc(siteName(name)) +
+      "</h1><p>" +
+      t("Subestação", "Substation") +
+      " · " +
+      esc(uf) +
+      " · " +
+      esc(owner) +
+      '</p><div class="plant-stat"><span>' +
+      t("Tensões", "Voltages") +
+      "</span><b>" +
+      kvs.map(num).join(" / ") +
+      ' kV</b></div><div class="plant-stat"><span>' +
+      t("Ligações diretas", "Direct connections") +
+      "</span><b>" +
+      links.length +
+      "</b></div>" +
+      links
+        .map((l) => {
+          const other = grid.stations[l[0] === i ? l[1] : l[0]];
+          return (
+            '<button class="plant-row">' +
+            swatch(levelOf(l[2])) +
+            "<span><b>" +
+            esc(siteName(other[0])) +
+            ", " +
+            esc(other[1]) +
+            "</b><small>" +
+            lineFacts(...l.slice(2)) +
+            "</small></span>" +
+            icon("chev", 15) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "<p>" +
+      gridNote() +
+      "</p><p>" +
+      gridSource() +
+      "</p>";
+    $("#leavePlant").onclick = clear;
+    all(".plant-row").forEach(
+      (b, n) =>
+        (b.onclick = () =>
+          openGridSite(links[n][0] === i ? links[n][1] : links[n][0])),
+    );
+  }
+  function gridPanel() {
+    $("#refresh").innerHTML =
+      icon("refresh", 15) +
+      (gridPending
+        ? t("Consultando…", "Checking…")
+        : gridError
+          ? t("Tentar de novo", "Retry")
+          : t("Atualizar", "Refresh"));
+    $("#refresh").disabled = gridPending;
+    if (!grid) {
+      $("#main").innerHTML =
+        "<div><h2>" +
+        gridTitle() +
+        "</h2><p>" +
+        (gridError
+          ? t("Cadastro indisponível", "Registry unavailable")
+          : t("Carregando malha…", "Loading grid…")) +
+        "</p></div>";
+      return;
+    }
+    if (gridSite != null) return gridDetail(gridSite);
+    const choices = gridChoices(),
+      corridors = grid.lines.filter((l) => inLevel(l[2])).length;
+    $("#main").innerHTML =
+      '<div><div class="plant-head"><h2>' +
+      t("Transmissão", "Transmission") +
+      '</h2><select id="gridLevel" aria-label="' +
+      t("Tensão", "Voltage") +
+      '"><option value="">' +
+      t("Todas", "All") +
+      "</option>" +
+      gridLevels
+        .map(
+          (x, i) =>
+            '<option value="' +
+            i +
+            '" ' +
+            (gridLevel === String(i) ? "selected" : "") +
+            ">" +
+            x.label +
+            "</option>",
+        )
+        .join("") +
+      '</select></div><div class="grid-legend">' +
+      gridLevels.map((x, i) => "<span>" + swatch(i) + x.label + "</span>").join("") +
+      "</div></div><p>" +
+      num(choices.length) +
+      t(" subestações · ", " substations · ") +
+      num(corridors) +
+      t(" ligações", " connections") +
+      "</p><p>" +
+      gridNote() +
+      "</p>" +
+      choices
+        .slice(0, gridLimit)
+        .map((i) => {
+          const s = grid.stations[i];
+          return (
+            '<button class="plant-row">' +
+            swatch(levelOf(s[5][0])) +
+            "<span><b>" +
+            esc(siteName(s[0])) +
+            "</b><small>" +
+            esc(s[1]) +
+            " · " +
+            grid.links[i].length +
+            (grid.links[i].length === 1
+              ? t(" ligação", " connection")
+              : t(" ligações", " connections")) +
+            "</small></span><strong>" +
+            num(s[5][0]) +
+            " kV</strong></button>"
+          );
+        })
+        .join("") +
+      (gridLimit < choices.length
+        ? '<button id="morePlants" class="text">' +
+          t("Mostrar mais", "Show more") +
+          "</button>"
+        : "") +
+      "<p>" +
+      gridSource() +
+      "</p>";
+    if ($("#morePlants"))
+      $("#morePlants").onclick = () => {
+        gridLimit += 30;
+        gridPanel();
+      };
+    $("#gridLevel").onchange = (e) => {
+      gridLimit = 30;
+      gridLevel = e.target.value;
+      main();
+      draw();
+    };
+    all(".plant-row").forEach(
+      (b, n) => (b.onclick = () => openGridSite(choices[n])),
+    );
+  }
   const map = L.map("map", {
     zoomControl: false,
     attributionControl: false,
@@ -1858,6 +2189,7 @@
       ).bindTooltip(esc(a.name + " · " + (exact ? a.sat : summary(a))));
     };
     if (plantMode) drawPlants(extent, size, used, dots, z);
+    else if (gridMode) drawGrid(extent, z);
     else {
       let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
       geography(z, extent);
@@ -2487,25 +2819,47 @@
           Object.assign(document.createElement("button"), { id: "generation" }),
       );
     }
+    // Cached pages may predate the grid button. ONS covers Brazil only.
+    if (!us && !$("#transmission"))
+      $("#viewSwitch").append(
+        Object.assign(document.createElement("button"), { id: "transmission" }),
+      );
+    if ($("#transmission")) $("#transmission").hidden = us;
+    $("#viewSwitch").classList.toggle("three", !us);
     $("#viewSwitch").setAttribute(
       "aria-label",
       t("Visualização do mapa", "Map view"),
     );
     $("#alertsView").innerHTML = icon("alert", 17) + t("Alertas", "Alerts");
-    $("#generation").innerHTML = icon("plant", 17) + plantTitle();
-    $("#alertsView").setAttribute("aria-pressed", String(!plantMode));
+    $("#generation").innerHTML = icon("plant", 17) + (us ? plantTitle() : t("Usinas", "Plants"));
+    $("#generation").title = plantTitle();
+    $("#alertsView").setAttribute(
+      "aria-pressed",
+      String(!plantMode && !gridMode),
+    );
     $("#generation").setAttribute("aria-pressed", String(plantMode));
     $("#alertsView").onclick = () => {
-      if (plantMode) togglePlants();
+      if (plantMode || gridMode) setView("alerts");
       else if (selected) clear();
     };
     $("#generation").onclick = () => {
-      if (!plantMode) togglePlants();
+      if (!plantMode) setView("plants");
       else if (plant) clear();
     };
+    if (!us) {
+      $("#transmission").innerHTML = icon("grid", 17) + t("Malha", "Grid");
+      $("#transmission").title = gridTitle();
+      $("#transmission").setAttribute("aria-pressed", String(gridMode));
+      $("#transmission").onclick = () => {
+        if (!gridMode) setView("grid");
+        else if (gridSite != null) clear();
+      };
+    }
     $("#query").placeholder = plantMode
       ? t("Buscar usina ou cidade", "Search plants or cities")
-      : us
+      : gridMode
+        ? t("Buscar subestação", "Search substations")
+        : us
         ? t("Buscar cidade", "Search cities")
         : t("Buscar município", "Search municipalities");
     $("#query").setAttribute("aria-label", $("#query").placeholder);
@@ -2574,7 +2928,7 @@
     $("#minus").onclick = () => map.zoomOut();
   }
   function updateFooter() {
-    if (plantMode) return;
+    if (plantMode || gridMode) return;
     let issue = feeds.some((k) => condition(k) && data[k]);
     $("#refresh").innerHTML =
       icon("refresh", 15) +
@@ -2610,6 +2964,7 @@
   function main() {
     updateFooter();
     if (plantMode) return plantPanel();
+    if (gridMode) return gridPanel();
     if (selected) {
       detail();
       return;
@@ -2700,6 +3055,7 @@
   }
   function clear() {
     plant = null;
+    gridSite = null;
     selected = null;
     document.body.classList.remove("detail", "expanded");
     $("#main").scrollTop = 0;
@@ -3241,6 +3597,27 @@
     }
   }
   function sources() {
+    if (gridMode && grid)
+      return dialog(
+        gridTitle(),
+        "<p>" +
+          t(
+            "O ONS cadastra as subestações e as linhas em operação na rede de transmissão, a partir de 230 kV. O cadastro informa os pontos de ligação, não o percurso.",
+            "Brazil’s grid operator, ONS, registers substations and transmission lines in operation at 230 kV and above. The registry lists connection points, not routes.",
+          ) +
+          "</p><p>" +
+          gridNote() +
+          "</p><p>" +
+          t(
+            "Ficam de fora linhas com coordenadas incoerentes ou com uma ponta sem localização, como em países vizinhos. As redes das distribuidoras também não aparecem.",
+            "Lines with inconsistent coordinates or an endpoint without a location, such as in neighboring countries, are omitted. Local distribution networks are not shown either.",
+          ) +
+          "</p><p>" +
+          gridSource() +
+          " · " +
+          ext("https://dados.ons.org.br/dataset/subestacao", t("Subestações", "Substations")) +
+          " · CC BY</p>",
+      );
     if (plantMode && plants)
       return dialog(
         t("Usinas elétricas", "Generation data"),
@@ -4174,7 +4551,7 @@
     );
   };
   $("#brand").onclick = () => {
-    if (plantMode) togglePlants();
+    if (plantMode || gridMode) setView("alerts");
     clear();
     fit();
   };
@@ -4380,6 +4757,7 @@
       return;
     }
     if (plantMode) return plantSearch(s);
+    if (gridMode) return gridSearch(s);
     let matches = Object.keys(cities)
       .filter((id) => fold(cityName(id)).includes(s))
       .sort(
@@ -4430,11 +4808,11 @@
     if (e.key === "Escape" && !$("#dialog").open) {
       results.hidden = true;
       $("#modes").hidden = true;
-      if (selected || plant) clear();
+      if (selected || plant || gridSite != null) clear();
     }
   });
   map.on("locationfound", (e) =>
-    plantMode
+    plantMode || gridMode
       ? map.setView(e.latlng, 10)
       : pick({
           k: "city",
@@ -4508,7 +4886,7 @@
     reportData = {};
     function renderFeed() {
       normalize();
-      if (plantMode) return;
+      if (plantMode || gridMode) return;
       if (!selected) document.body.classList.remove("detail");
       main();
       draw();
@@ -4544,7 +4922,7 @@
           data[k] = { error: true };
         }
         normalize();
-        if (plantMode) return;
+        if (plantMode || gridMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
         draw();
@@ -4555,7 +4933,7 @@
     updateFooter();
     if (!us && selected?.k === "river") loadReport(selected);
   }
-  $("#refresh").onclick = () => (plantMode ? loadPlants(true) : refresh());
+  $("#refresh").onclick = () => (plantMode ? loadPlants(true) : gridMode ? loadGrid() : refresh());
   new ResizeObserver(() => {
     map.invalidateSize({ pan: false });
     if (plant) map.panTo([plant[6], plant[7]], { animate: false });
@@ -4605,7 +4983,7 @@
       ) {
         data.river = combineGauges(gaugeParts);
         normalize();
-        if (!plantMode) {
+        if (!plantMode && !gridMode) {
           if (!selected) document.body.classList.remove("detail");
           main();
           draw();
@@ -4614,7 +4992,7 @@
       if (data.alert?.rows?.some((a) => a.end <= Date.now())) {
         data.alert.rows = data.alert.rows.filter((a) => a.end > Date.now());
         normalize();
-        if (plantMode) return;
+        if (plantMode || gridMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
         draw();

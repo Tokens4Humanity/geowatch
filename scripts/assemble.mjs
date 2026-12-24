@@ -22,6 +22,7 @@ for (let file of [
   "municipal.json",
   "reaches.json",
   "channels.json",
+  "grid.json",
   "hydro.webp",
   "wind.webp",
   "solar.webp",

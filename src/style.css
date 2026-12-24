@@ -1594,6 +1594,31 @@ main p.explain {
   border-radius: 13px;
   gap: 3px;
 }
+#viewSwitch.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+#viewSwitch [hidden] {
+  display: none;
+}
+.grid-swatch {
+  flex: none;
+  width: 16px;
+  height: 5px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #13213b40;
+}
+.grid-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.grid-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 #viewSwitch button {
   font-size: 14px;
   font-weight: 600;
@@ -1679,6 +1704,7 @@ main p.explain {
   align-items: center;
   justify-content: space-between;
 }
+#gridLevel,
 #plantType {
   font: inherit;
   font-weight: 550;
@@ -1880,6 +1906,7 @@ main p.explain {
 .plant-head {
   gap: 8px;
 }
+#gridLevel,
 #plantType {
   min-width: 0;
 }
