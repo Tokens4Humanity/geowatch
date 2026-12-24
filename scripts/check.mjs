@@ -28,6 +28,164 @@ test("static map preview has no signup backend", async () => {
   );
   assert.equal(response.status, 405);
 });
+test("standalone requests share one upstream read per feed and hold a failed read for a minute", async (t) => {
+  const network = globalThis.fetch,
+    clock = Date.now,
+    calls = [];
+  let reply,
+    now = Date.parse("2026-12-23T22:00:00Z");
+  t.after(() => {
+    globalThis.fetch = network;
+    Date.now = clock;
+  });
+  Date.now = () => now;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    await wait(5);
+    return reply(String(url));
+  };
+  const { default: server } = await import("../worker/index.js?shared-reads");
+  const ask = (route) => server.fetch(new Request("https://x.test/" + route));
+  const crowd = (route, size) =>
+    Promise.all(Array.from({ length: size }, () => ask(route)));
+  const statuses = (responses) =>
+    [...new Set(responses.map((r) => r.status))].join();
+  const refuse = () => new Response("", { status: 503 });
+
+  reply = refuse;
+  assert.equal(statuses(await crowd("api/ce", 50)), "503");
+  assert.equal(calls.length, 1);
+  assert.equal(statuses(await crowd("api/ce", 50)), "503");
+  assert.equal(calls.length, 1);
+  now += 59999;
+  assert.equal((await ask("api/ce")).status, 503);
+  assert.equal(calls.length, 1);
+  now += 1;
+  assert.equal(statuses(await crowd("api/ce", 50)), "503");
+  assert.equal(calls.length, 2);
+  now += 59999;
+  assert.equal((await ask("api/ce")).status, 503);
+  assert.equal(calls.length, 2);
+
+  calls.length = 0;
+  assert.equal(statuses(await crowd("api/fire", 50)), "503");
+  assert.equal(calls.length, 2);
+  assert.equal(statuses(await crowd("api/usfire", 20)), "503");
+  assert.equal(calls.length, 3);
+
+  calls.length = 0;
+  const page = {
+    Operacao: { DataDaAtualizacao: "23/12/2026 19:32:54" },
+    MapaClientes: [
+      { IdMunicipio: 3550308, ClientesSemLuz: 7, ClientesTotais: 100 },
+    ],
+  };
+  reply = () =>
+    new Response(
+      `<input id="faltaEnergiaTableData" value="${JSON.stringify(page).replaceAll('"', "&quot;")}">`,
+    );
+  const served = await crowd("api/sp", 50);
+  assert.equal(statuses(served), "200");
+  assert.equal(calls.length, 1);
+  const bodies = await Promise.all(served.map((r) => r.json()));
+  assert.equal(new Set(bodies.map((b) => b.at)).size, 1);
+  assert.equal(bodies[0].rows[0].n, 7);
+  assert.equal((await ask("api/sp")).status, 200);
+  assert.equal(calls.length, 1);
+  reply = refuse;
+  now += 301000;
+  const stale = await crowd("api/sp", 50);
+  assert.equal(statuses(stale), "200");
+  assert.equal((await stale[0].json()).backup, true);
+  assert.equal(calls.length, 2);
+  assert.equal((await (await ask("api/sp")).json()).backup, true);
+  assert.equal(calls.length, 2);
+
+  calls.length = 0;
+  const gauges = () =>
+    Response.json({
+      features: [
+        {
+          geometry: { type: "Point", coordinates: [-90, 40] },
+          properties: {
+            gaugelid: "TEST1",
+            status: "no_flooding",
+            location: "Town",
+            waterbody: "River",
+            state: "IL",
+            obstime: new Date(now - 600000).toISOString().slice(0, 19),
+            observed: "1.5",
+            flood: "9",
+          },
+        },
+      ],
+    });
+  reply = gauges;
+  const first = await (await ask("api/usriver")).json();
+  assert.equal(first.rows[0].stage, 1.5);
+  now += 301000;
+  reply = () => new Response("", { status: 502 });
+  const delayed = await (await ask("api/usriver")).json();
+  assert.equal(delayed.backup, true);
+  assert.equal(calls.length, 2);
+  assert.equal((await (await ask("api/usriver")).json()).backup, true);
+  assert.equal(calls.length, 2);
+  reply = gauges;
+  const rechecked = await crowd("api/usriver?recheck=1", 20);
+  assert.equal(calls.length, 3);
+  const fresh = await rechecked[0].json();
+  assert.equal(fresh.backup, undefined);
+  assert.equal(fresh.at, now);
+  now += 301000;
+  reply = refuse;
+  await ask("api/usriver");
+  await ask("api/usriver?recheck=1");
+  await ask("api/usriver?recheck=1");
+  assert.equal(calls.length, 6);
+  await ask("api/sp");
+  assert.equal(calls.length, 7);
+  await ask("api/sp?recheck=1");
+  assert.equal(calls.length, 7);
+
+  calls.length = 0;
+  const stations = JSON.parse(
+    await fs.readFile("src/backup.json", "utf8"),
+  ).river.rows.map((row) => row.q);
+  assert.equal(new Set(stations).size, 281);
+  const level = (url) =>
+    1 + stations.indexOf(url.split("apenas_grafico=sim&")[1]);
+  const reading = (url) =>
+    new Response(
+      level(url) + " Cota (cm) Última medição: <b>23/12/2026 18:00</b>",
+    );
+  reply = reading;
+  const report = (q) => "api/report?q=" + encodeURIComponent(q);
+  const two = await Promise.all([
+    ...Array.from({ length: 10 }, () => ask(report(stations[0]))),
+    ...Array.from({ length: 10 }, () => ask(report(stations[1]))),
+  ]);
+  assert.equal(calls.length, 2);
+  const levels = await Promise.all(
+    two.map(async (r) => (await r.json()).rows.cm),
+  );
+  assert.equal(
+    levels.join(),
+    [...Array(10).fill(1), ...Array(10).fill(2)].join(),
+  );
+  reply = (url) => (level(url) === 3 ? refuse() : reading(url));
+  assert.equal((await ask(report(stations[2]))).status, 503);
+  assert.equal((await (await ask(report(stations[3]))).json()).rows.cm, 4);
+  assert.equal((await ask(report(stations[2]))).status, 503);
+  assert.equal(calls.length, 4);
+
+  calls.length = 0;
+  reply = refuse;
+  const all = () => Promise.all(stations.slice(4).map((q) => ask(report(q))));
+  assert.equal(statuses(await all()), "503");
+  assert.equal(calls.length, 277);
+  assert.equal(statuses(await all()), "503");
+  assert.equal(calls.length, 277);
+});
 
 import vm from "node:vm";
 import fs from "node:fs/promises";

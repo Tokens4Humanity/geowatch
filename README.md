@@ -31,7 +31,7 @@ At regional zooms, flame markers get the first available positions. For each vis
 
 The searchable directory uses the 51 distributors in [ANEEL’s 2025 continuity ranking](https://www.gov.br/aneel/pt-br/centrais-de-conteudos/relatorios-e-indicadores/distribuicao/ranking-de-continuidade/2025) and the [regulator's contact directory](https://www.gov.br/aneel/pt-br/canais_atendimento/fale-com-a-sua-distribuidora). This scope excludes many permission holders. State abbreviations guide discovery only. Some provider portals rejected or timed out on automated access. Unconnected entries may still have data through other channels. For a national historical baseline consider [ANEEL's distribution interruption records](https://dadosabertos.aneel.gov.br/dataset/interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao).
 
-The standalone preview can reuse a previous result for up to 24 hours on a Brazil source failure. The Cloudflare map retains delayed river snapshots for up to 24 hours and applies shorter limits to other feeds. Delayed gauge data cannot trigger an email. The repository ships a gauge allowlist and no live snapshot. Use Sources to check status.
+The standalone preview can reuse a previous result for up to 24 hours on a Brazil source failure. Requests for the same feed share one upstream read. A failed read is not repeated for 60 seconds, except by the page's own gauge recheck. The Cloudflare map retains delayed river snapshots for up to 24 hours and applies shorter limits to other feeds. Delayed gauge data cannot trigger an email. The repository ships a gauge allowlist and no live snapshot. Use Sources to check status.
 
 ## Get email alerts
 
