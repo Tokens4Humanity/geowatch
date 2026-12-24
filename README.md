@@ -6,6 +6,8 @@ Created by [@igmarinelli on X](https://x.com/igmarinelli). The map is for situat
 
 [Open Geowatch](https://geowatch.tokens4humanity.com). Use the switch above **Layers** to choose **Power plants** (**Usinas elétricas** in Portuguese) for a separate, searchable map of Brazilian generating facilities and US thermal plants. Plants with recent availability issues appear first. A dark icon with a red minus indicates reported unavailability, and a yellow warning opens the details of a restriction, reduction or uncertain reading. Select a plant to compare installed capacity with dated output and regional demand where available. Brazil’s **Grid interruptions** history refers to load interrupted in the operator’s network. Neither plant animation nor a change in production establishes a current blackout. For current local distributor reports use **Alerts**.
 
+[How to contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [Report an issue](https://github.com/Tokens4Humanity/geowatch/issues/new)
+
 ## Get started
 
 Use Node.js 24 LTS. Run `npm start` for the standalone preview at http://127.0.0.1:5182/ with on-demand upstream reads. A network connection is required. Use `npm ci`, `npm test` and `npm run cf:check` to validate the Cloudflare build.
