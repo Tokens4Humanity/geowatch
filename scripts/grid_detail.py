@@ -6,9 +6,8 @@ python3 scripts/grid_detail.py BR brazil.osm.pbf  # requires pyosmium (pip insta
 from collections import defaultdict
 import json
 import math
-from pathlib import Path
 import sys
-from transmission_us import URL, SRC, encode, fetch
+from transmission_us import SRC, encode, fetch
 
 
 def us_rows():

@@ -99,7 +99,14 @@
     c === "US" ? t("Estados Unidos", "United States") : t("Brasil", "Brazil");
   const flag = (c) =>
     '<span aria-hidden="true">' + (c === "US" ? "🇺🇸" : "🇧🇷") + "</span>";
-  document.documentElement.lang = locale();
+  function setLanguageMetadata() {
+    document.documentElement.lang = locale();
+    document.title = "Geowatch - " + t(
+      "Falta de energia, nível dos rios e alertas de queimadas",
+      "Power outages, river levels and wildfire alerts",
+    );
+  }
+  setLanguageMetadata();
   const savedCountry =
     new URLSearchParams(location.search).get("country") ||
     stored("geowatch.country");
@@ -1393,7 +1400,7 @@
     for (const { kv, unknown, paths } of groups.values()) {
       const color = levelColor(regionalLevel(kv));
       L.polyline(paths, { color, weight: z >= 10 ? 2.4 : 1.5, opacity: gridSite == null ? 0.9 : 0.45 })
-        .addTo(markers).bindTooltip(esc(num(kv) + " kV · " + (us ? "HIFLD 2022" : "OpenStreetMap") +
+        .addTo(markers).bindTooltip(esc(num(kv) + " kV · " + (us ? "HIFLD 2024" : "OpenStreetMap") +
           (unknown ? unknownStatus() : t(" · Em serviço no arquivo", " · In service in archive"))), { sticky: true });
     }
     if (!us && seen.size) $("#credit").insertAdjacentHTML("beforeend",
@@ -1527,7 +1534,7 @@
       "Straight ONS links at 230 kV and above. Dashed lines indicate direct current. Lower voltages use partial OpenStreetMap routes with unknown operating status.",
     );
   const gridSource = () => us ?
-    ext("https://www.arcgis.com/home/item.html?id=4d47d9dd308b48d5b9fb4e73e19ca2d7", "HIFLD Open · Montana DNRC") + " · " + esc(grid.asof) :
+    ext("https://www.arcgis.com/home/item.html?id=cdd94c97cfe54af880b6949d2a3547ee", "HIFLD · Oregon Explorer") + " · " + esc(grid.asof) :
     ext("https://dados.ons.org.br/dataset/linha-transmissao", "ONS") +
     " · " +
     t("Cadastro", "Registry") +
@@ -3496,7 +3503,7 @@
                 ? "…"
                 : "";
   function top() {
-    document.documentElement.lang = locale();
+    setLanguageMetadata();
     $("#created").textContent = t("Criado por", "Created by");
     $("#country").innerHTML = flag(country) + country + icon("down", 14);
     $("#country").setAttribute(

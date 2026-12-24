@@ -1,10 +1,9 @@
-"""Rebuild src/grid-us.json from the HIFLD Open archive mirrored by Montana DNRC.
+"""Rebuild src/grid-us.json from the HIFLD Open archive mirrored by Oregon Explorer.
 
 Usage: python3 scripts/transmission_us.py [output]
 Only the public grid snapshot is written. No runtime ArcGIS calls are needed.
 """
 from collections import defaultdict
-from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
@@ -16,8 +15,8 @@ from urllib.request import urlopen
 from transmission import distance
 
 SRC = Path(__file__).resolve().parents[1] / "src"
-URL = ("https://services2.arcgis.com/LYMgRMwHfrWWEg3s/arcgis/rest/services/"
-       "HIFLD_US_Electric_Power_Transmission_Lines/FeatureServer/0")
+URL = ("https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/"
+       "project_renewable_us_transmission_lines_2024/FeatureServer/19")
 FIELDS = "OBJECTID_1,STATUS,OWNER,SUB_1,SUB_2,VOLTAGE,VOLT_CLASS,TYPE"
 
 
@@ -44,7 +43,9 @@ def download():
     if (len(rows) != len(ids) or {r["attributes"]["OBJECTID_1"] for r in rows} != ids
             or stamp != fetch()["editingInfo"]["dataLastEditDate"]):
         raise ValueError("Incomplete or changing line inventory")
-    return rows, datetime.fromtimestamp(stamp / 1000, timezone.utc).date().isoformat()
+    # Use the original release date because Oregon Explorer hosted this file several months later.
+    # See https://oe.oregonexplorer.info/externalcontent/metadata/Transmission_Lines_2024.xml
+    return rows, "2024-09-30"
 
 
 def encode(points):
