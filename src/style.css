@@ -524,6 +524,49 @@ footer .line button {
   font-weight: 430;
   letter-spacing: 0;
 }
+#weather {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  width: 236px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #0b1c2be0;
+  color: white;
+  font-size: 11px;
+  line-height: 15px;
+}
+#weather strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+#weather [role] {
+  color: #ffc861;
+}
+#weather :is(small, a) {
+  color: inherit;
+  font: inherit;
+}
+#map .leaflet-weather-pane {
+  z-index: 250;
+  pointer-events: none;
+}
+#map .leaflet-weather-pane img {
+  width: var(--tile) !important;
+  height: var(--tile) !important;
+}
+@media (max-width: 740px) {
+  #weather {
+    top: 12px;
+    left: 12px;
+    width: min(204px, calc(100% - 156px));
+  }
+  #stage:has(#modes:not([hidden])) #weather {
+    visibility: hidden;
+  }
+}
 dialog {
   border: none;
   outline: none;

@@ -366,6 +366,946 @@ test("satellite fallback, camera reuse and full-detail imagery", async () => {
   }
 });
 
+test("weather radar label states only what is drawn", async () => {
+  const html = await fs.readFile("src/index.html", "utf8"),
+    app = await fs.readFile("src/app.js", "utf8"),
+    style = await fs.readFile("src/style.css", "utf8");
+  assert(!html.includes("weather"));
+  assert.equal(app.match(/\/weather\.js/g).length, 1);
+  assert.match(app, /if \(us\)\s+\$\("#modes"\)\.insertAdjacentHTML/);
+  assert.match(app, /if \(m === "weather"\) return toggleSky\(\);/);
+  assert.match(
+    style,
+    /\.leaflet-weather-pane \{\s+z-index: 250;\s+pointer-events: none;/,
+  );
+  assert.equal(
+    (await request("weather.js")).headers.get("content-type"),
+    "application/javascript; charset=UTF-8",
+  );
+  const env = { window: {}, L: { latLngBounds: () => ({}) } };
+  vm.runInNewContext(await fs.readFile("src/weather.js", "utf8"), env);
+  const { frame, label, wait: pause } = env.window.geowatchWeather,
+    recorded =
+      '{"meta": {"vcp": null, "product": "N0Q", "site": "USCOMP", "valid": "2026-12-23T21:35:00Z", "processing_time_secs": 114, "radar_quorum": "144/147"}}',
+    time = Date.parse("2026-12-23T21:35:00Z");
+  assert.equal(frame(recorded), time);
+  for (const valid of [
+    "2026-12-23",
+    "2026-12-23T21:35:00",
+    "2026-12-23T21:35Z",
+    "2026-12-23T21:35:00+00:00",
+    "2026-13-23T21:35:00Z",
+    "2026-02-31T21:35:00Z",
+    ["2026-12-23T21:35:00Z"],
+    1798061700000,
+    " 2026-12-23T21:35:00Z",
+    "+002026-12-23T21:35:00Z",
+    "2026-12-23T21:35:00Z ",
+  ])
+    assert.equal(frame(JSON.stringify({ meta: { valid } })), 0, valid);
+  for (const body of ["", "<html>503</html>", "{}", '{"meta":{"valid":null}}'])
+    assert.equal(frame(body), 0);
+  assert.equal(
+    [1, 2, 3, 4, 5, 9].map((n) => pause(n) / 60000).join(),
+    "1,2,4,8,15,15",
+  );
+
+  const say = (facts, english = true) =>
+      Array.from(
+        label(
+          {
+            now: time + 240000,
+            time,
+            moved: time,
+            inside: true,
+            drawn: 1,
+            late: false,
+            ...facts,
+          },
+          (pt, en) => (english ? en : pt),
+          (at, date) =>
+            new Date(at).toISOString().slice(date === false ? 11 : 0, 16) +
+            " UTC",
+        ),
+      ).join(" | "),
+    minutes = (n) => ({ now: time + n * 60000 });
+  assert.equal(say({}), "Radar · 21:35 UTC · 4 min ago | ");
+  assert.equal(say({}, false), "Radar · 21:35 UTC · há 4 min | ");
+  assert.equal(say({ inside: false }), "Radar · 21:35 UTC · 4 min ago | ");
+  assert.equal(
+    say({ late: true }),
+    "Radar · 21:35 UTC · 4 min ago | incomplete",
+  );
+  assert.equal(say(minutes(20)), "Radar · 21:35 UTC · 20 min ago | ");
+  assert.equal(
+    say({ now: time + 1200001, late: true }, false),
+    "Radar · 21:35 UTC · há 20 min | em atraso · incompleto",
+  );
+  assert.equal(say(minutes(-10)), "Radar · 21:35 UTC · 0 min ago | ");
+  assert.equal(
+    say({ now: time - 600001 }),
+    "Radar · 21:35 UTC | check the device clock",
+  );
+  assert.equal(
+    say({ drawn: 0, near: true, late: true }),
+    "Radar | zoom out to see radar",
+  );
+  assert.equal(
+    say({ drawn: 0, near: true }, false),
+    "Radar | afaste o mapa para ver o radar",
+  );
+  assert.equal(
+    say({ drawn: 0, near: true, inside: false }),
+    "Radar | no radar shown here",
+  );
+  const empty = { drawn: 0, now: time + 29999 };
+  assert.equal(say(empty), "Radar | loading…");
+  assert.equal(say({ ...empty, now: time + 30000 }), "Radar | unavailable");
+  assert.equal(say({ ...empty, late: true }), "Radar | unavailable");
+  assert.equal(
+    say({ ...empty, late: true, inside: false }),
+    "Radar | no radar shown here",
+  );
+  assert.equal(say(empty, false), "Radar | carregando…");
+  assert.equal(
+    say({ ...empty, inside: false }, false),
+    "Radar | radar não exibido nesta área",
+  );
+});
+
+test("weather radar follows real Leaflet tiles in real time", async () => {
+  const leaflet = await fs.readFile("src/leaflet.js", "utf8"),
+    code = await fs.readFile("src/weather.js", "utf8"),
+    base = Date.parse("2026-12-23T21:35:00Z"),
+    served = [
+      [23.0025, -126.0025, 50.0025, -65.0025],
+      [53.215, -170.505, 68.715, -130.505],
+      [15.4425, -162.4025, 24.4425, -152.4025],
+      [13.105, -71.075, 23.105, -61.075],
+    ],
+    running = [];
+  async function open(view, { tile = () => "load", index, ...start } = {}) {
+    const state = {
+        tile,
+        index,
+        skew: 240000,
+        frame: base,
+        hidden: false,
+        every: 200,
+        waiting: [],
+        ...start,
+      },
+      born = Date.now(),
+      now = () => base + Date.now() - born + state.skew,
+      timers = new Set(),
+      requests = (state.requests = []),
+      checks = (state.checks = []);
+
+    class Element {
+      constructor(tag) {
+        Object.assign(this, { tag, children: [], events: {} });
+        this.style = { opacity: "" };
+        this.style.setProperty = (k, v) => (this.style[k] = v);
+        this.names = new Set();
+        this.textContent = "";
+        this.classList = {
+          add: (...names) => names.forEach((n) => this.names.add(n)),
+          remove: (n) => this.names.delete(n),
+          contains: (n) => this.names.has(n),
+        };
+      }
+      get className() {
+        return [...this.names].join(" ");
+      }
+      set className(value) {
+        this.names = new Set(value.split(" "));
+      }
+      set innerHTML(value) {
+        this.html = value;
+        this.children = value.match(/<\w+/g).map((t) => new Element(t));
+      }
+      get lastChild() {
+        return this.children.at(-1);
+      }
+      appendChild(child) {
+        for (const node of child.tag === "#" ? child.children : [child]) {
+          node.parentNode = this;
+          this.children.push(node);
+        }
+        return child;
+      }
+      removeChild(child) {
+        this.children = this.children.filter((node) => node !== child);
+        child.parentNode = null;
+      }
+      remove() {
+        this.removed = true;
+        this.parentNode?.removeChild(this);
+      }
+      before(node) {
+        state.label = node;
+      }
+      setAttribute(name, value) {
+        this[name] = value;
+      }
+      getAttribute(name) {
+        return this[name];
+      }
+      removeAttribute(name) {
+        if (name === "src") this.url = "";
+      }
+      addEventListener(name, f) {
+        this.events[name] = f;
+      }
+      removeEventListener(name) {
+        delete this.events[name];
+      }
+      querySelectorAll(tag) {
+        return this.children.flatMap((node) => [
+          ...(node.tag === tag ? [node] : []),
+          ...node.querySelectorAll(tag),
+        ]);
+      }
+      get isConnected() {
+        return !this.removed;
+      }
+      get src() {
+        return this.url;
+      }
+      set src(url) {
+        this.url = url;
+        if (!url.startsWith("https:")) return;
+        const [, at, z, x, y, r] = url.match(
+          /N0Q-(\d+)\/(\d+)\/(\d+)\/(\d+)\.png(?:\?r=(\d+))?$/,
+        );
+        const outcome = state.tile({ at: at.slice(8), z, x: +x, y: +y, r });
+        requests.push({ url, at: at.slice(8), r });
+        const finish = (outcome) => {
+          if (this.url !== url) return;
+          this.answered = url;
+          this.naturalWidth = outcome === "error" ? 0 : 256;
+          this.events[outcome]?.({ type: outcome });
+        };
+        if (outcome === "hang") state.waiting.push(finish);
+        else setTimeout(finish, 5, outcome);
+      }
+      get complete() {
+        return !this.url || this.answered === this.url;
+      }
+      get clientWidth() {
+        return 1060;
+      }
+      get clientHeight() {
+        return 900;
+      }
+      getBoundingClientRect() {
+        let left = 0,
+          top = 0,
+          size = 0;
+        if (this.tag === "img") size = 256;
+        for (let node = this; node; node = node.parentNode) {
+          const [, x, y, scale = 1] = node.style.transform?.match(
+            /translate3d\((\S+)px, ?(\S+)px, ?0\)(?: scale\((\S+)\))?/,
+          ) || [, 0, 0];
+          left = left * scale + Number(x);
+          top = top * scale + Number(y);
+          size *= scale;
+        }
+        return {
+          left,
+          top,
+          right: left + (size || 1060),
+          bottom: top + (size || 900),
+        };
+      }
+    }
+    const page = {
+        documentElement: new Element("html"),
+        get hidden() {
+          return state.hidden;
+        },
+        createElement: (tag) => new Element(tag),
+        createElementNS: (_, tag) => new Element(tag),
+        createDocumentFragment: () => new Element("#"),
+        querySelector: () => new Element("div"),
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      requestAnimationFrame = (f) => setTimeout(f),
+      host = {
+        document: page,
+        navigator: { userAgent: "node", platform: "node" },
+        devicePixelRatio: 1,
+        addEventListener() {},
+        removeEventListener() {},
+        requestAnimationFrame,
+        cancelAnimationFrame: clearTimeout,
+        getComputedStyle: () => ({ position: "relative" }),
+      };
+    Object.assign(page.documentElement.style, {
+      transform: "",
+      transition: "",
+      MozPerspective: "",
+    });
+    const env = {
+      window: host,
+      document: page,
+      navigator: host.navigator,
+      getComputedStyle: host.getComputedStyle,
+      requestAnimationFrame,
+      setTimeout,
+      clearTimeout,
+      setInterval(f, ms) {
+        assert.equal(ms, 1000);
+        const id = setInterval(f, state.every);
+        timers.add(id);
+        running.push(id);
+        return id;
+      },
+      clearInterval(id) {
+        timers.delete(id);
+        clearInterval(id);
+      },
+      AbortSignal: { timeout: (ms) => ms },
+      TextDecoder,
+      Date: class extends Date {
+        static now() {
+          return now();
+        }
+      },
+      fetch: async (url, init) => {
+        checks.push(Math.round((now() - base) / 60000));
+        assert.equal(
+          url,
+          "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json",
+        );
+        assert.equal(
+          JSON.stringify(init),
+          '{"cache":"no-store","referrerPolicy":"no-referrer","signal":8000}',
+        );
+        await state.index?.();
+        const valid = new Date(state.frame).toISOString().replace(".000", "");
+        return new Response(state.body ?? JSON.stringify({ meta: { valid } }), {
+          status: state.refused ? 503 : 200,
+          headers: state.length ? { "content-length": state.length } : {},
+        });
+      },
+    };
+    vm.createContext(env);
+    vm.runInContext(leaflet, env);
+    env.L = host.L;
+    vm.runInContext(code, env);
+    const map = (state.map = env.L.map(new Element("div"), {
+      zoomControl: false,
+      attributionControl: false,
+      zoomSnap: 0.01,
+      minZoom: 3,
+      maxZoom: 17,
+      zoomAnimation: false,
+      fadeAnimation: false,
+    }).setView(view.slice(0, 2), view[2]));
+    const listening = () => map._events.move?.length || 0,
+      quiet = listening();
+    state.start = () => {
+      state.control = host.geowatchWeather(
+        map,
+        (pt, en) => en,
+        (at) => new Date(at).toISOString().slice(11, 16) + " UTC",
+      );
+    };
+    state.start();
+    state.text = () =>
+      state.label.children
+        .slice(0, 2)
+        .map((line) => line.textContent)
+        .join(" | ");
+    state.layers = () =>
+      map
+        .getPane("weather")
+        .children.filter((n) => n.names.has("leaflet-layer"));
+    state.drawn = () =>
+      state
+        .layers()
+        .filter((layer) => layer.style.opacity > 0)
+        .flatMap((layer) => layer.querySelectorAll("img"))
+        .filter((node) => {
+          const at = node.getBoundingClientRect(),
+            [left, right] = [
+              Math.max(0, at.left),
+              Math.min(1060, at.right - 1),
+            ],
+            [top, bottom] = [Math.max(0, at.top), Math.min(900, at.bottom - 1)];
+          if (!node.names.has("leaflet-tile-loaded")) return false;
+          if (left >= right || top >= bottom) return false;
+          const nw = map.containerPointToLatLng([left, top]),
+            se = map.containerPointToLatLng([right, bottom]);
+          return served.some(([south, west, north, east]) =>
+            [-720, -360, 0, 360].some(
+              (turn) =>
+                nw.lat > south &&
+                se.lat < north &&
+                nw.lng < east + turn &&
+                se.lng > west + turn,
+            ),
+          );
+        }).length;
+    state.wrong = [];
+    const agrees = () => /\d\d:\d\d/.test(state.text()) === state.drawn() > 0;
+    state.sampler = setInterval(async () => {
+      for (let i = 0; i < 5; i++) {
+        if (agrees()) return;
+        await wait(20);
+      }
+      state.wrong.push([state.text(), state.drawn()]);
+    }, 100);
+    running.push(state.sampler);
+    state.drag = (x, y) => {
+      map.fire("movestart");
+      for (let i = 0; i < 10; i++) {
+        map._rawPanBy(env.L.point(x / 10, y / 10));
+        map.fire("move");
+      }
+    };
+    state.shows = async (expected, note) => {
+      const match = () =>
+        expected.test?.(state.text()) || state.text() === expected;
+      for (let i = 0; i < 40 && !match(); i++) await wait(20);
+      assert(match(), [state.text(), "is not", expected, note].join(" "));
+    };
+    state.pass = async (seconds) => {
+      await wait(30);
+      state.skew += seconds * 1000;
+      await wait(state.every + 100);
+    };
+    state.finish = async () => {
+      await wait(150);
+      clearInterval(state.sampler);
+      assert.deepEqual(state.wrong, []);
+      state.control.remove();
+      assert.equal(timers.size, 0);
+      assert.equal(listening(), quiet);
+      assert.equal(state.layers().length, 0);
+      assert.equal(state.label.removed, true);
+      const before = [requests.length, checks.length];
+      map.setView([39, -99], 6);
+      await wait(1100);
+      assert.deepEqual([requests.length, checks.length], before);
+    };
+    return state;
+  }
+  const kansas = [38, -98, 6],
+    dated = "Radar · 21:35 UTC · 4 min ago | ";
+
+  const scenarios = {
+    async handover() {
+      const s = await open([38, -96, 4.54]);
+      await s.shows("Radar | loading…");
+      assert.match(s.label.html, /role="status".*Iowa Environmental Mesonet/);
+      await wait(100);
+      await s.shows(dated);
+      for (const node of s.map.getPane("weather").querySelectorAll("img"))
+        assert.deepEqual(
+          [node.crossOrigin, node.referrerPolicy],
+          ["anonymous", "no-referrer"],
+        );
+      assert.match(
+        s.requests[0].url,
+        /^https:\/\/mesonet\.agron\.iastate\.edu\/c\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202612232135\/5\/\d+\/\d+\.png$/,
+      );
+      const size = () => parseFloat(s.map.getPane("weather").style["--tile"]);
+      assert(Math.abs(size() - 256 - 2 ** 0.46) < 1e-9);
+      s.map.setZoom(11.49);
+      await wait(100);
+      assert(Math.abs(size() - 256 - 2 ** -0.49) < 1e-9);
+      assert.match(s.requests.at(-1).url, /\/11\/\d+\/\d+\.png$/);
+      s.map.setZoom(5);
+      await wait(100);
+      const count = s.requests.length;
+      s.frame += 300000;
+      await s.pass(280);
+      assert.equal(s.checks.length, 1);
+      s.tile = () => "hang";
+      await s.pass(20);
+      assert.equal(s.checks.length, 2);
+      assert.equal(s.layers().length, 2);
+      assert.deepEqual(
+        s.layers().map((layer) => String(layer.style.opacity)),
+        ["0.75", "0"],
+      );
+      assert(s.requests.slice(count).every((r) => r.at === "2140"));
+      await s.shows("Radar · 21:35 UTC · 9 min ago | ");
+      s.tile = ({ at }) => (at === "2135" ? "load" : "hang");
+      s.map.panBy([300, 0], { animate: false });
+      await wait(100);
+      assert.equal(s.layers().length, 2);
+      await s.pass(31);
+      assert.equal(s.layers().length, 1);
+      await s.shows("Radar · 21:35 UTC · 10 min ago | ");
+      s.tile = () => "load";
+      await s.pass(60);
+      await s.shows("Radar · 21:40 UTC · 6 min ago | ");
+      assert.equal(s.layers().length, 1);
+      const last = s.requests.length;
+      s.frame -= 300000;
+      await s.pass(300);
+      assert.equal(s.checks.length, 4);
+      assert.equal(s.requests.length, last);
+      s.index = () => Promise.reject(Error("offline"));
+      await s.pass(300);
+      assert.equal(s.checks.length, 5);
+      s.index = null;
+      await s.pass(60);
+      assert.equal(s.checks.length, 6);
+      s.index = () => Promise.reject(Error("offline"));
+      await s.pass(300);
+      assert.equal(s.checks.length, 7);
+      await s.pass(60);
+      assert.equal(s.checks.length, 8);
+      s.hidden = true;
+      await s.pass(600);
+      assert.equal(s.checks.length, 8);
+      await s.shows(/^Radar · 21:40 UTC · 3\d min ago \| delayed$/);
+      return s;
+    },
+    async dragToHangingTiles() {
+      const s = await open(kansas, { every: 1000 });
+      await wait(100);
+      s.tile = () => "hang";
+      const held = s.requests.length;
+      s.drag(1400, 0);
+      await wait(400);
+      await s.shows("Radar | loading…");
+      assert.equal(s.requests.length, held);
+      s.map.fire("moveend");
+      await wait(400);
+      assert(s.requests.length > held);
+      await s.shows("Radar | loading…");
+      await s.pass(27);
+      await s.shows("Radar | loading…");
+      await s.pass(3);
+      await s.shows("Radar | unavailable");
+      assert(
+        s
+          .layers()[0]
+          .querySelectorAll("img")
+          .every((n) => n.complete),
+      );
+      s.tile = () => "load";
+      await s.pass(57);
+      assert.equal(s.checks.length, 1);
+      await s.pass(3);
+      await s.shows("Radar · 21:35 UTC · 6 min ago | ");
+      assert(s.requests.every((r) => !r.r));
+      s.tile = () => "hang";
+      s.waiting = [];
+      s.map.setZoom(5);
+      await wait(100);
+      await s.shows("Radar | loading…");
+      s.waiting.forEach((finish) => finish("load"));
+      await wait(60);
+      assert.match(s.text(), /ago \| $/);
+      s.tile = () => "load";
+      s.map.setZoom(7);
+      await wait(100);
+      s.tile = ({ x }) => (x % 2 ? "hang" : "load");
+      s.map.panBy([-700, 0], { animate: false });
+      await wait(100);
+      await s.shows(/ago \| $/);
+      await s.pass(30);
+      await s.shows(/ago \| incomplete$/);
+      return s;
+    },
+    async heldDragAcrossTheEdge() {
+      const s = await open([36, -66, 7], { every: 1000 });
+      await wait(100);
+      await s.shows(dated);
+      s.drag(1400, 0);
+      await wait(400);
+      await s.shows("Radar | no radar shown here");
+      s.drag(-1400, 0);
+      await wait(400);
+      await s.shows(dated);
+      s.drag(-1400, 0);
+      await wait(400);
+      await s.shows("Radar | loading…");
+      s.skew += 31000;
+      await s.shows("Radar | unavailable");
+      s.tile = () => "hang";
+      s.map.fire("moveend");
+      await wait(60);
+      assert.equal(s.text(), "Radar | loading…");
+      return s;
+    },
+    async errorsAfterAPan() {
+      const s = await open(kansas, { every: 1000 });
+      await wait(1100);
+      s.tile = () => "hang";
+      s.map.panBy([1400, 0], { animate: false });
+      await wait(150);
+      assert.equal(s.text(), "Radar | loading…");
+      s.waiting.forEach((finish) => finish("error"));
+      await wait(100);
+      assert.equal(s.text(), "Radar | unavailable");
+      s.tile = () => "load";
+      await s.pass(0);
+      await s.pass(55);
+      assert.equal(s.checks.length, 1);
+      await s.pass(5);
+      assert.equal(s.checks.length, 2);
+      await s.shows("Radar · 21:35 UTC · 5 min ago | ");
+      assert.equal(s.requests.at(-1).r, "1");
+      s.tile = ({ x }) => (x % 2 ? "error" : "load");
+      s.map.setZoom(7);
+      await wait(200);
+      await s.shows(/ago \| incomplete$/);
+      s.frame -= 300000;
+      await s.pass(0);
+      await s.pass(60);
+      assert.equal(s.requests.at(-1).at, "2135");
+      assert.equal(s.requests.at(-1).r, "2");
+      return s;
+    },
+    async outageWithAPictureOnScreen() {
+      const s = await open(kansas);
+      await wait(100);
+      s.tile = () => "error";
+      s.map.setZoom(7);
+      await s.pass(0);
+      for (const [i, minutes] of [1, 2, 4].entries()) {
+        await s.pass(minutes * 60 - 5);
+        assert.equal(s.checks.length, i + 1);
+        await s.pass(5);
+        assert.equal(s.checks.length, i + 2);
+      }
+      return s;
+    },
+    async previousFrame() {
+      const s = await open(kansas, {
+        tile: ({ at, r }) => (at === "2135" && !r ? "error" : "load"),
+      });
+      await wait(150);
+      await s.shows("Radar · 21:30 UTC · 9 min ago | ");
+      assert.equal(s.checks.length, 1);
+      await s.pass(300);
+      await s.shows("Radar · 21:35 UTC · 9 min ago | ");
+      assert.equal(s.requests.at(-1).r, "1");
+      return s;
+    },
+    async partialFrames() {
+      const s = await open(kansas, {
+        tile: ({ x }) => (x % 2 ? "error" : "load"),
+      });
+      await wait(150);
+      await s.shows("Radar · 21:30 UTC · 9 min ago | incomplete");
+      return s;
+    },
+    async oneTileHangs() {
+      let first;
+      const s = await open(kansas, {
+        tile: ({ at }) => (at === "2135" && !first ? (first = "hang") : "load"),
+      });
+      await s.pass(27);
+      await s.shows("Radar | loading…");
+      await s.pass(3);
+      await s.shows("Radar · 21:30 UTC · 10 min ago | ");
+      return s;
+    },
+    async allTilesHang() {
+      const s = await open(kansas, { tile: () => "hang" });
+      await s.pass(31);
+      await s.shows("Radar | loading…");
+      await s.pass(31);
+      await s.shows("Radar | unavailable");
+      assert.equal(s.layers().length, 0);
+      return s;
+    },
+    async outage() {
+      const s = await open(kansas, { tile: () => "error" });
+      await wait(200);
+      await s.shows("Radar | unavailable");
+      for (const [i, minutes] of [1, 2, 4, 8, 15, 15].entries()) {
+        await s.pass(minutes * 60 - 5);
+        assert.equal(s.checks.length, i + 1);
+        await s.pass(5);
+        assert.equal(s.checks.length, i + 2);
+      }
+      assert.equal(
+        new Set(s.requests.map((r) => r.url)).size,
+        s.requests.length,
+      );
+      return s;
+    },
+    async indexFailure() {
+      const s = await open(kansas, {
+        index: async () => {
+          throw Error("offline");
+        },
+      });
+      await wait(100);
+      await s.shows("Radar | unavailable");
+      s.index = null;
+      s.tile = () => "hang";
+      s.map.fire("move");
+      await s.pass(60);
+      s.map.fire("move");
+      await s.shows("Radar | loading…");
+      s.tile = () => "load";
+      await s.pass(31);
+      await s.shows(/^Radar · 21:30/);
+      await s.pass(300);
+      await s.shows(/^Radar · 21:35 UTC · \d+ min ago \| $/);
+      s.index = () => new Promise(() => {});
+      await s.pass(300);
+      await s.pass(300);
+      assert.equal(s.checks.length, 4);
+      return s;
+    },
+    async coverage() {
+      const s = await open([38, -98, 7], { tile: () => "hang" }),
+        none = "Radar | no radar shown here",
+        some = "Radar | loading…";
+      for (const [view, expected] of [
+        [[36, -63.4, 10], none],
+        [[36, -64.6, 10], some],
+        [[36, -127.6, 10], none],
+        [[36, -126.4, 10], some],
+        [[50.6, -100, 10], none],
+        [[50.2, -100, 10], some],
+        [[22.3, -100, 10], none],
+        [[22.8, -100, 10], some],
+        [[20.7, -157, 7], some],
+        [[18.2, -66.4, 8], some],
+        [[64, -150, 4], some],
+        [[13.4, 144.8, 8], none],
+        [[30, -140, 7], none],
+        [[57, -120, 7], none],
+        [[36, 296.6, 10], none],
+        [[35.7, 139.7, 6], none],
+        [[36, 262, 7], some],
+        [[36, -458, 7], some],
+        [[36, 622, 7], some],
+        [[20, 178, 3], some],
+        [[20, -190, 3], some],
+      ]) {
+        s.map.setView(...[view.slice(0, 2), view[2]]);
+        await wait(40);
+        await s.shows(expected, view.join());
+      }
+      return s;
+    },
+    async slowTilesAreNotGivenUp() {
+      const s = await open(kansas, { tile: () => "hang" });
+      await s.pass(20);
+      s.waiting.shift()("load");
+      await s.pass(20);
+      assert.equal(new Set(s.requests.map((r) => r.at)).size, 1);
+      s.waiting.forEach((finish) => finish("load"));
+      await s.shows(/^Radar · 21:35/);
+      return s;
+    },
+    async unreadableIndex() {
+      const s = await open(kansas, { body: "{}" });
+      await s.shows("Radar | unavailable");
+      s.body = null;
+      await s.pass(60);
+      await s.shows(/^Radar · 21:35/);
+      return s;
+    },
+    async switchedOnOutsideCoverage() {
+      const s = await open([35.7, 139.7, 6]);
+      await wait(100);
+      const [first] = s.layers();
+      await s.pass(300);
+      assert.equal(s.checks.length, 2);
+      assert.deepEqual(s.layers(), [first]);
+      s.frame += 300000;
+      await s.pass(300);
+      assert.equal(s.checks.length, 3);
+      assert.equal(s.layers().length, 1);
+      assert.equal(s.requests.length, 0);
+      s.map.setView([38, -98], 6);
+      await s.shows(/^Radar · 21:40/);
+      return s;
+    },
+    async tilesReachingPastTheEdges() {
+      const s = await open(kansas);
+      for (const [i, [south, west, north, east]] of served.entries())
+        for (const zoom of [9, 11]) {
+          const [lat, lng] = [(south + north) / 2, [-95, -150, -157, -62][i]],
+            { map } = s;
+          for (const [at, out] of [
+            [
+              [lat, west],
+              [-533, 0],
+            ],
+            [
+              [lat, east],
+              [533, 0],
+            ],
+            [
+              [north, lng],
+              [0, -453],
+            ],
+            [
+              [south, lng],
+              [0, 453],
+            ],
+          ])
+            for (const [shift, expected] of [
+              [0, "Radar | no radar shown here"],
+              [-0.02, /^Radar · 21:35/],
+            ]) {
+              const move = out.map((side) => side * (1 + shift)),
+                point = map.project(at, zoom).add(move);
+              map.setView(map.unproject(point, zoom), zoom);
+              await wait(30);
+              await s.shows(expected, [at, zoom, shift].join());
+            }
+        }
+      return s;
+    },
+    async tileOverlapIsNotAPicture() {
+      const s = await open([38, -107.27, 6]),
+        { map } = s,
+        { y } = map.project([38, -98], 6);
+      map.setView(map.unproject([3840 - 530, y], 6), 6);
+      await s.shows(dated);
+      s.tile = () => "hang";
+      map.panBy([1059, 0], { animate: false });
+      await wait(200);
+      await s.shows("Radar | loading…");
+      return s;
+    },
+    async closeUp() {
+      const s = await open([38, -98, 11]);
+      await s.shows(dated);
+      for (const zoom of [11.5, 12, 17]) {
+        s.map.setView([38, -98], 11);
+        await s.shows(/^Radar · 21:/);
+        s.map.setView([38, -98], 11.49);
+        await wait(150);
+        await s.shows(/^Radar · 21:/);
+        assert(s.drawn() > 0);
+        const count = s.requests.length;
+        s.map.setZoom(zoom);
+        await s.shows("Radar | zoom out to see radar", zoom);
+        assert.equal(s.drawn(), 0);
+        assert.equal(s.requests.length, count);
+      }
+      s.frame += 600000;
+      const checks = s.checks.length;
+      await s.pass(600);
+      assert.equal(s.checks.length, checks);
+      s.map.setZoom(10);
+      await s.shows(/^Radar · 21:45/);
+      s.frame += 300000;
+      s.tile = () => "hang";
+      await s.pass(300);
+      assert.equal(s.layers().length, 2);
+      s.map.setZoom(13);
+      await s.pass(60);
+      assert.equal(s.layers().length, 2);
+      return s;
+    },
+    async switchedOffAndOnInAnOutage() {
+      const s = await open(kansas, { tile: () => "error" });
+      await s.shows("Radar | unavailable");
+      const toggle = async () => {
+        s.control.remove();
+        s.start();
+        await wait(120);
+      };
+      for (let i = 0; i < 3; i++) await toggle();
+      assert.equal(s.checks.length, 1);
+      assert.equal(s.text(), "Radar | unavailable");
+      await s.pass(55);
+      assert.equal(s.checks.length, 1);
+      await s.pass(5);
+      assert.equal(s.checks.length, 2);
+      let arrive;
+      s.index = () => new Promise((resolve) => (arrive = resolve));
+      await s.pass(120);
+      assert.equal(s.checks.length, 3);
+      await toggle();
+      arrive();
+      assert.equal(s.checks.length, 3);
+      s.index = null;
+      s.tile = () => "load";
+      await s.pass(115);
+      assert.equal(s.checks.length, 3);
+      await s.pass(5);
+      await s.shows(/^Radar · 21:35/);
+      await toggle();
+      assert.equal(s.checks.length, 5);
+      return s;
+    },
+    async oversizedIndex() {
+      const valid = '{"meta":{"valid":"2026-12-23T21:35:00Z"}}',
+        s = await open(kansas, { body: valid.padEnd(20001) });
+      await s.shows("Radar | unavailable");
+      s.body = valid;
+      s.length = 20001;
+      await s.pass(60);
+      assert.equal(s.checks.length, 2);
+      assert.equal(s.requests.length, 0);
+      s.length = null;
+      let sent = 0;
+      s.body = new ReadableStream({
+        pull(stream) {
+          stream.enqueue(new Uint8Array(4096).fill(49));
+          sent++;
+        },
+        cancel: () => (s.cancelled = true),
+      });
+      await s.pass(120);
+      await wait(50);
+      assert.equal(s.checks.length, 3);
+      assert(s.cancelled && sent < 10);
+      s.body = valid.padEnd(20000);
+      await s.pass(240);
+      await s.shows(/^Radar · 21:35/);
+      return s;
+    },
+    async refusedIndex() {
+      const s = await open(kansas, { refused: true });
+      await s.shows("Radar | unavailable");
+      assert.equal(s.requests.length, 0);
+      return s;
+    },
+    async offWhileAFrameFails() {
+      const s = await open(kansas, { tile: () => "hang" });
+      await wait(100);
+      s.waiting.forEach((finish) => finish("error"));
+      s.finish = async () => {
+        clearInterval(s.sampler);
+        s.control.remove();
+        await wait(100);
+        assert.equal(s.layers().length, 0);
+      };
+      return s;
+    },
+    async offBeforeTheIndexArrives() {
+      return open(kansas, { index: () => wait(400) });
+    },
+    async decodedButNotYetDrawn() {
+      const s = await open(kansas);
+      await wait(100);
+      s.tile = () => "decoded";
+      s.map.setZoom(7);
+      await wait(300);
+      await s.shows("Radar | loading…");
+      return s;
+    },
+  };
+  try {
+    await Promise.all(
+      Object.values(scenarios).map(async (run) => (await run()).finish()),
+    );
+  } finally {
+    running.forEach(clearInterval);
+  }
+});
+
 test("animated assets, river geometries and IBGE coverage", async () => {
   for (const kind of ["fire", "river", "wave", "power", "alert", "tornado"]) {
     const res = await request(kind + ".webp");

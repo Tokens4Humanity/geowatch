@@ -1573,6 +1573,34 @@
         : '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
   }
   imagery();
+  let skyAttempt = 0,
+    sky = null,
+    skyOn = false;
+  async function toggleSky() {
+    skyOn = !skyOn;
+    $("#modes").hidden = true;
+    if (!skyOn) sky = sky?.remove();
+    try {
+      if (skyOn && !window.geowatchWeather)
+        await import("/weather.js" + (skyAttempt ? "?retry=" + skyAttempt : ""));
+      if (skyOn && !sky) sky = window.geowatchWeather(map, t, stamp);
+    } catch {
+      skyOn = false;
+      skyAttempt++;
+      dialog(
+        t("Radar indisponível", "Radar unavailable"),
+        "<p>" +
+          t("Não foi possível carregar o radar.", "The radar overlay could not load.") +
+          '</p><button class="primary" id="retryWeather">' +
+          t("Tentar de novo", "Retry") + "</button>",
+      );
+      $("#retryWeather").onclick = () => {
+        $("#dialog").close();
+        toggleSky();
+      };
+    }
+    top();
+  }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
   let bounds, states;
@@ -3158,6 +3186,17 @@
           "</button>",
       )
       .join("");
+    if (us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="weather" aria-pressed="' +
+          skyOn +
+          '">' +
+          t("Radar meteorológico", "Weather radar") +
+          (skyOn ? icon("check", 17) : "") +
+          "</button>",
+      );
+    sky?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>
@@ -4783,6 +4822,7 @@
   $("#modes").onclick = (e) => {
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
+    if (m === "weather") return toggleSky();
     if (m === "labels") labels = !labels;
     else {
       mode = m;

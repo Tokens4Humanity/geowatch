@@ -45,6 +45,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+Weather radar imagery. This is a notice about imagery that the browser
+requests from the provider when the overlay is switched on. It is not a
+licence text. NEXRAD base reflectivity mosaic by the Iowa Environmental
+Mesonet of Iowa State University, from NOAA National Weather Service radars.
+The provider states that its materials are in the public domain.
+https://mesonet.agron.iastate.edu/disclaimer.php
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

@@ -6,6 +6,7 @@ for (let file of [
   "index.html",
   "app.js",
   "satellite.js",
+  "weather.js",
   "style.css",
   "leaflet.css",
   "leaflet.js",
