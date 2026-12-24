@@ -3117,10 +3117,11 @@ test("the standalone server never reads CEMADEN, even with an account in its env
     process.env.PED_PASSWORD = "pw";
     const { default: server } = await import("../worker/index.js?rain=set");
     for (let i = 0; i < 3; i++)
-      assert.equal(
-        (await server.fetch(new Request("https://geowatch.local/api/rain")))
-          .status,
-        503,
+      assert.deepEqual(
+        await (
+          await server.fetch(new Request("https://geowatch.local/api/rain"))
+        ).json(),
+        { off: true, rows: [] },
       );
     assert.equal(sent, 0);
   } finally {
@@ -3129,6 +3130,842 @@ test("the standalone server never reads CEMADEN, even with an account in its env
       if (kept[i] === undefined) delete process.env[key];
       else process.env[key] = kept[i];
   }
+});
+test("rain panel separates a measured zero, a silent gauge and a set-aside reading, and keeps heavy rain on top", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const now = Date.UTC(2026, 11, 24, 2, 32);
+  const drawn = [],
+    projected = [],
+    picked = [],
+    others = [],
+    panes = {};
+  const group = {
+    addTo: () => group,
+    bindTooltip: (label) => ((group.label = label), group),
+    on: (type, click) => ((group.click = click), group),
+  };
+  const view = {
+    data: { rain: { rows: [], dry: [[-23.55, -46.64]], failed: [] } },
+    items: [
+      {
+        k: "rain",
+        uid: "a",
+        name: "A",
+        lat: -23.5,
+        lng: -46.6,
+        h1: 39.4,
+        h3: 40,
+      },
+      {
+        k: "rain",
+        uid: "b",
+        name: "B",
+        lat: -23.5,
+        lng: -46.6,
+        h1: 0.2,
+        h3: 1,
+      },
+      { k: "rain", uid: "c", name: "C", lat: -23.6, lng: -46.7, h1: 0, h3: 3 },
+      { k: "rain", uid: "d", name: "D", lat: -3, lng: -60, h1: 80, h3: 90 },
+      { k: "fire", uid: "e", name: "E", lat: -23.5, lng: -46.6 },
+    ],
+    selected: null,
+    late: () => false,
+    enabled: new Set(["rain"]),
+    state: (id) => ({ 35: "SP" })[String(id).slice(0, 2)],
+    row: (a) => "<" + a.name + ">",
+    esc: (text) => text.replaceAll("<", "&lt;"),
+    markers: { eachLayer: (each) => others.forEach(each) },
+    pick: (a) => picked.push(a.uid),
+    map: {
+      createPane: (name) => (panes[name] = { style: {} }),
+      getContainer: () => ({
+        getBoundingClientRect: () => ({ left: 380, top: 50 }),
+      }),
+      distance: (a, b) => 111320 * Math.hypot(a[0] - b[0], a[1] - b[1]),
+      latLngToContainerPoint: (p) => {
+        projected.push(p);
+        return { x: (p[1] + 47) * 400, y: (-p[0] - 23) * 400 };
+      },
+    },
+    L: {
+      featureGroup: () => group,
+      svg: (options) => ({ over: options.pane }),
+      circleMarker: (at, options) => ({
+        addTo: () => drawn.push({ at, options }),
+      }),
+    },
+  };
+  view.data.rain.rows = view.items.filter((a) => a.k === "rain");
+  const load = (en) =>
+    vm.runInNewContext(
+      code.slice(
+        code.indexOf("const rainTotal ="),
+        code.indexOf("function outageShare("),
+      ) +
+        ";({rainGauges,rainSummary,rainInfo,rainRadius,rainNear,drawRain,rainScore,rainFailed})",
+      {
+        locale: () => (en ? "en-US" : "pt-BR"),
+        num: String,
+        t: (pt, english) => (en ? english : pt),
+        stamp: (time) => new Date(time).toISOString(),
+        Date: { now: () => now },
+        ...view,
+      },
+    );
+  const en = load(true),
+    pt = load(false);
+  // The feed is seven minutes old. Every age counts from now, in the summary and in the panel.
+  const at = now - 7 * 60000;
+  const gauge = { at, t: now - 12 * 60000, h1: 10.4, h3: 18.8 };
+  const zero = { at, t: now - 12 * 60000, h1: 0, h3: 3 };
+  const silent = { at, t: now - 92 * 60000 - 40000, h3: 25.6 };
+  const aside = { at, t: now - 12 * 60000, h3: 0, odd: 33.57 };
+  assert.equal(en.rainSummary(aside), "Reading left out of totals");
+  assert.equal(pt.rainSummary(aside), "Leitura fora dos totais");
+  assert.equal(
+    en.rainSummary({ ...gauge, odd: 33.57 }),
+    "10.4 mm in 1h · a reading is left out",
+  );
+  assert.equal(
+    pt.rainSummary({ ...silent, odd: 33.57 }),
+    "25,6 mm em 3 h · leitura há 92 min · há leitura fora dos totais",
+  );
+  assert.match(
+    en.rainInfo({ ...aside, h3: 0.2 }),
+    /3h total<b>0.2 mm<\/b><\/p><p>Not in the totals: 33.6 mm in readings with a quality code CEMADEN does not document\.</,
+  );
+  assert.match(
+    pt.rainInfo(aside),
+    /Fora dos totais: 33,6 mm em leituras com código de qualidade que o CEMADEN não documenta\./,
+  );
+  assert.doesNotMatch(en.rainInfo(gauge), /Not in the totals/);
+  assert.match(
+    en.rainInfo(aside),
+    /1h total<b>no reading added in the last hour</,
+  );
+  assert.match(
+    pt.rainInfo(aside),
+    /Total em 1 h<b>sem leitura somada na última hora</,
+  );
+  assert.equal(en.rainSummary(gauge), "10.4 mm in 1h");
+  assert.equal(pt.rainSummary(gauge), "10,4 mm em 1 h");
+  assert.equal(en.rainSummary(zero), "3 mm in 3h");
+  assert.equal(pt.rainSummary(zero), "3 mm em 3 h");
+  assert.equal(en.rainSummary(silent), "25.6 mm in 3h · read 92 min ago");
+  assert.equal(pt.rainSummary(silent), "25,6 mm em 3 h · leitura há 92 min");
+  const feed = {
+    rows: [{ lat: -23.4, lng: -46.4 }],
+    dry: [
+      [-23.6, -46.6],
+      [-23.3, -46.7],
+    ],
+  };
+  assert.equal(en.rainGauges(feed), "3 rain gauges");
+  assert.equal(
+    pt.rainGauges(feed, ([lat]) => lat < -23.5),
+    "1 pluviômetro",
+  );
+  assert.equal(pt.rainGauges(undefined), "0 pluviômetros");
+  const panel = en.rainInfo(gauge);
+  assert.match(panel, /2026-12-24T02:20:00.000Z · 12 min ago/);
+  assert.match(panel, /1h total<b>10.4 mm<\/b>/);
+  assert.match(panel, /3h total<b>18.8 mm<\/b>/);
+  assert.match(panel, /Dados da Rede Observacional do CEMADEN\/MCTIC\./);
+  assert.match(
+    pt.rainInfo(gauge),
+    /Dados da Rede Observacional do CEMADEN\/MCTIC\./,
+  );
+  assert.doesNotMatch(panel, /24h|96h/);
+  assert.match(en.rainInfo(zero), /1h total<b>0 mm<\/b>/);
+  assert.match(en.rainInfo(silent), /1h total<b>no reading in the last hour</);
+  assert.match(en.rainInfo(silent), / · 92 min ago</);
+  assert.match(
+    pt.rainInfo(silent),
+    /Total em 1 h<b>sem leitura na última hora</,
+  );
+  assert.match(pt.rainInfo(silent), /Total em 3 h<b>25,6 mm</);
+  // A gauge with a reading in the last hour always ranks above one without.
+  const ranked = [
+    aside,
+    { h3: 1144 },
+    silent,
+    zero,
+    { h1: 0, h3: 1144 },
+    { h1: 0.2, h3: 0.2 },
+    { h1: 26, h3: 26 },
+    { h1: 305, h3: 305 },
+  ]
+    .sort((a, b) => en.rainScore(b) - en.rainScore(a))
+    .map((a) => (a.h1 ?? (a.odd ? "aside" : "silent")) + "/" + a.h3);
+  assert.deepEqual(ranked, [
+    "305/305",
+    "26/26",
+    "0.2/0.2",
+    "0/1144",
+    "0/3",
+    "silent/1144",
+    "silent/25.6",
+    "aside/0",
+  ]);
+  for (const h1 of [3, 15, 30, 60])
+    assert.ok(Math.abs((en.rainRadius(h1) / 20) ** 2 - h1 / 60) < 1e-10);
+  assert.equal(en.rainRadius(0.2), 4);
+  assert.equal(en.rainRadius(180), 20);
+
+  const inView = (lat) => lat < -20;
+  const split = () => [
+    drawn.filter((m) => m.options.gauge),
+    drawn.filter((m) => m.options.raised),
+  ];
+  en.drawRain(inView, 4);
+  let [disks, raised] = split();
+  assert.deepEqual(
+    disks.map((m) => m.options.radius),
+    [en.rainRadius(39.4)],
+  );
+  assert.equal(projected.length, 2);
+  assert.equal(group.label(disks[0]), "A · 39.4 mm in 1h · CEMADEN/MCTIC");
+  assert.match(
+    group.label({ options: { gauge: { name: "<img>", h1: 1, h3: 1 } } }),
+    /^&lt;img> · 1 mm in 1h/,
+  );
+  // The raised copy takes no pointer events and has the size of the disk below the icons.
+  const { renderer, interactive, radius, fill, color } = raised[0].options;
+  assert.deepEqual(
+    [raised.length, renderer, interactive, radius, fill, color],
+    [1, { over: "rain" }, false, en.rainRadius(39.4), true, "#fff"],
+  );
+  assert.deepEqual(
+    [panes.rain.style.zIndex, panes.rain.style.pointerEvents],
+    [620, "none"],
+  );
+  drawn.length = 0;
+  en.drawRain(inView, 9);
+  [disks, raised] = split();
+  assert.deepEqual(
+    disks.map((m) => m.options.radius),
+    [en.rainRadius(39.4), 4, 4, 3],
+  );
+  assert.deepEqual(
+    disks.map((m) => m.options.fillColor),
+    ["#2f6fe4", "#2f6fe4", "#a9c4f7", "#fff"],
+  );
+  assert.equal(
+    group.label(disks[3]),
+    "CEMADEN/MCTIC gauge · no rain recorded in 3h",
+  );
+  for (const layer of disks) group.click({ layer });
+  assert.deepEqual(picked, ["a", "b", "c"]);
+  assert.equal(raised.length, 1);
+  // Only gauges from 30 mm in an hour go above other layers' icons.
+  const crowd = [29, 28, 27, 26, 25, 24, 30, 29.9, 58].map((h1, i) => ({
+    k: "rain",
+    uid: "t" + i,
+    name: "T" + h1,
+    lat: -22 - i / 10,
+    lng: -46,
+    h1,
+    h3: 60,
+  }));
+  view.items.unshift(...crowd);
+  drawn.length = 0;
+  en.drawRain(inView, 4);
+  [disks, raised] = split();
+  assert.equal(disks.length, 10);
+  assert.deepEqual(
+    raised.map((m) => m.options.raised.name),
+    ["T30", "T58", "A"],
+  );
+  // Where it would touch another layer's icon it is a ring. T30 is at 400,-160 with a radius of 14.
+  const icon = (x, y, size, caption) => ({
+    options: { icon: { options: { iconSize: [size, size] } } },
+    getElement: () => ({
+      querySelector: (selector) =>
+        selector === ".map-value" && caption
+          ? {
+              getBoundingClientRect: () => ({
+                left: caption[0] + 380,
+                top: caption[1] + 50,
+                width: caption[2],
+                height: caption[3],
+              }),
+            }
+          : null,
+    }),
+    getLatLng: () => [-y / 400 - 23, x / 400 - 47],
+  });
+  for (const [other, ring] of [
+    [icon(400, -160, 8), true],
+    [icon(400 + 14 + 24, -160, 48), true],
+    [icon(400 + 14 + 2 + 24, -160, 48), true],
+    [icon(400 + 14 + 4 + 24, -160, 48), false],
+    [icon(400 + 14 + 22, -160 + 14 + 22, 48), true],
+    [icon(400 + 14 + 24, -160 + 14 + 24, 48), false],
+    [icon(400, -160, 0), false],
+    [{ options: {} }, false],
+    // The caption of a selected icon lies outside its square.
+    [icon(400, -240, 48, [380, -196, 40, 24]), true],
+    [icon(400, -240, 48, [380, -206, 40, 24]), false],
+  ]) {
+    others.splice(0, 1, other);
+    drawn.length = 0;
+    en.drawRain(inView, 4);
+    const [first] = split()[1];
+    assert.deepEqual(
+      [first.options.fill, first.options.color],
+      ring ? [false, "#2f6fe4"] : [true, "#fff"],
+    );
+  }
+  view.items.splice(0, crowd.length);
+  assert.equal(en.rainFailed(), "");
+  const city = { k: "city", id: "3550308", lat: -23.5, lng: -46.6 };
+  assert.match(
+    en.rainNear(city),
+    /3 rain gauges with a recent reading · 2 recorded rain in 3h.*Dados da Rede Observacional do CEMADEN\/MCTIC\.<\/p>/,
+  );
+  // A gauge with only a set-aside reading is listed and not counted as rain.
+  view.items.push({
+    k: "rain",
+    uid: "z",
+    name: "Z",
+    lat: -23.5,
+    lng: -46.6,
+    h3: 0,
+    odd: 9,
+  });
+  assert.match(en.rainNear(city), / · 2 recorded rain in 3h.*<Z>/);
+  view.items.pop();
+  view.data.rain.failed = ["SP", "RJ"];
+  assert.equal(en.rainFailed(), "No live gauge: SP, RJ");
+  assert.equal(pt.rainFailed(), "Sem pluviômetro ativo: SP, RJ");
+  assert.match(
+    en.rainNear(city),
+    /No gauge in this state has a recent reading\. No information for this municipality\./,
+  );
+  assert.doesNotMatch(en.rainNear(city), /rain gauge/);
+  assert.match(
+    pt.rainNear(city),
+    /Nenhum pluviômetro deste estado tem leitura recente/,
+  );
+  view.data.rain.failed = ["AC", "AL", "AM", "AP", "BA", "CE"];
+  assert.equal(en.rainFailed(), "6 states without a live gauge · see Sources");
+  assert.equal(pt.rainFailed(), "6 estados sem pluviômetro ativo · ver Fontes");
+  assert.equal(en.rainFailed(true), "No live gauge: AC, AL, AM, AP, BA, CE");
+  // Inside a warning area at most one gauge is listed, so rain cannot crowd out the other layers.
+  const listed = vm.runInNewContext(
+    code.slice(
+      code.indexOf("function overlap(a) {"),
+      code.indexOf("const shown = (a) =>"),
+    ) + ";overlap({ paths: [] })",
+    {
+      items: [
+        { k: "rain", name: "R1" },
+        { k: "river", name: "V" },
+        { k: "rain", name: "R2" },
+        { k: "rain", name: "R3" },
+      ],
+      shown: () => true,
+      late: () => false,
+      inAlert: () => true,
+      enabled: new Set(),
+      data: {},
+      us: false,
+      t: (pt, english) => english,
+      row: (a) => "<" + a.name + ">",
+    },
+  );
+  assert.match(listed, /<\/h2><R1><V><p>/);
+  for (const [english, label] of [
+    [true, "Gauges with rain or a reading left out in 3h"],
+    [false, "Pluviômetros com chuva ou leitura fora dos totais em 3 h"],
+  ]) {
+    const node = { dataset: { trend: "rain" } };
+    await vm.runInNewContext(
+      code.slice(
+        code.indexOf("function trendValues("),
+        code.indexOf("function sources("),
+      ) + ";loadTrends()",
+      {
+        us: false,
+        power: ["sp"],
+        all: () => [node],
+        get: async () => ({ series: { rain: [3, null, 5] } }),
+        t: (pt, en) => (english ? en : pt),
+        trendChart: (values, text) => text + " " + values.join(),
+      },
+    );
+    assert.equal(node.innerHTML, label + " 3,,5");
+  }
+});
+// Runs the whole page script against a stubbed page and map, then reports what it drew and wrote.
+async function rainPage({
+  country = "BR",
+  rain,
+  zoom = 5,
+  edit = (code) => code,
+} = {}) {
+  const code = edit(await fs.readFile("src/app.js", "utf8"));
+  const controls = {};
+  const nodes = new Map(),
+    marks = [],
+    icons = [],
+    calls = [],
+    timers = [],
+    handlers = {};
+  const loose = (base) =>
+    new Proxy(function () {}, {
+      get: (_, key) =>
+        key in base
+          ? base[key]
+          : key === "then" || typeof key === "symbol"
+            ? undefined
+            : loose({}),
+      set: (_, key, value) => ((base[key] = value), true),
+      has: () => true,
+      apply: () => loose({}),
+      construct: () => loose({}),
+    });
+  const node = (selector) => {
+    if (!nodes.has(selector))
+      nodes.set(
+        selector,
+        loose({
+          innerHTML: "",
+          className: "",
+          style: {},
+          dataset: {},
+          value: "",
+          querySelector: () => null,
+          querySelectorAll: () => [],
+          addEventListener() {},
+        }),
+      );
+    return nodes.get(selector);
+  };
+  const found = { dataset: { city: "3550308" } };
+  const document = {
+    body: node("body"),
+    documentElement: node("html"),
+    querySelector: node,
+    querySelectorAll: (selector) => {
+      const name = /^\[data-(k|tab)\]$/.exec(selector)?.[1];
+      if (!name) return selector === "[data-city]" ? [found] : [];
+      const html = node(name === "k" ? "#main" : "#dialog").innerHTML;
+      return (controls[name] = [
+        ...html.matchAll(RegExp(" data-" + name + '="(\\w+)"', "g")),
+      ].map(([, value]) => ({ dataset: { [name]: value } })));
+    },
+    addEventListener: (type, handler) => (handlers[type] = handler),
+    createElement: () => node("new" + nodes.size),
+  };
+  const layer = (options) => {
+    const self = loose({
+      options,
+      addTo: () => self,
+      bindTooltip: () => self,
+      on: () => self,
+    });
+    return self;
+  };
+  const map = loose({
+    getZoom: () => zoom,
+    getSize: () => ({ x: 900, y: 740 }),
+    getBounds: () => ({
+      getSouth: () => -40,
+      getNorth: () => 10,
+      getWest: () => -80,
+      getEast: () => -30,
+    }),
+    latLngToContainerPoint: (p) => ({
+      x: 450 + ((p.lng ?? p[1]) + 52) * 24,
+      y: 370 - ((p.lat ?? p[0]) + 15) * 24,
+    }),
+    containerPointToLatLng: () => ({ lat: -15, lng: -52 }),
+    distance: (a, b) =>
+      111320 *
+      Math.hypot(
+        (a.lat ?? a[0]) - (b.lat ?? b[0]),
+        (a.lng ?? a[1]) - (b.lng ?? b[1]),
+      ),
+    createPane: () => ({ style: {} }),
+    on: () => map,
+  });
+  const L = loose({
+    map: () => map,
+    circleMarker: (at, options) => {
+      if (!options.raised) marks.push(options.gauge?.name ?? "dry");
+      return layer(options);
+    },
+    divIcon: (options) => {
+      icons.push(options.className);
+      return layer(options);
+    },
+  });
+  const fetch = async (path) => {
+    calls.push(path);
+    const data =
+      path === "/api/country"
+        ? { country }
+        : path.includes("outline") || path.includes("brazil")
+          ? { features: [{ geometry: { coordinates: [] } }] }
+          : path === "/api/rain"
+            ? typeof rain === "function"
+              ? rain()
+              : rain
+            : path.startsWith("/api/")
+              ? { rows: [], at: Date.now() }
+              : path === "/cities.json"
+                ? { 3550308: ["São Paulo", -23.55, -46.63, 11451999] }
+                : ["sp", "ce", "rj", "copel", "cpfl"].map((key) => [
+                    key,
+                    "",
+                    "https://utility.example/",
+                    key,
+                  ]);
+    return data
+      ? { ok: true, json: async () => JSON.parse(JSON.stringify(data)) }
+      : { ok: false, status: 503, json: async () => ({}) };
+  };
+  await vm.runInNewContext(code, {
+    document,
+    fetch,
+    L,
+    window: loose({ geowatchSatellite: () => layer(), addEventListener() {} }),
+    matchMedia: () => ({ matches: false }),
+    MutationObserver: class {
+      observe() {}
+    },
+    ResizeObserver: class {
+      observe() {}
+    },
+    AbortController,
+    URLSearchParams,
+    history: { replaceState() {} },
+    location: { search: "", hash: "", pathname: "/" },
+    navigator: { languages: ["en"] },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    setInterval: (poll) => timers.push(poll),
+    clearTimeout,
+    setTimeout,
+  });
+  await wait(10);
+  await timers[0]();
+  await wait(10);
+  const text = (selector) =>
+    node(selector)
+      .innerHTML.replace(/<[^>]+>/g, "|")
+      .replace(/\|+/g, "|");
+  return {
+    calls,
+    marks: () => [...new Set(marks.splice(0))].sort(),
+    icons,
+    text,
+    html: (selector) => node(selector).innerHTML,
+    open(uid) {
+      handlers.click({
+        target: {
+          closest: (selector) =>
+            selector === "[data-id]" ? { dataset: { id: uid } } : null,
+        },
+      });
+      return text("#main");
+    },
+    search(name) {
+      node("#query").value = name;
+      node("#query").oninput();
+      found.onclick();
+      return text("#main");
+    },
+    async refresh() {
+      await timers[0]();
+      await wait(10);
+      return text("#main");
+    },
+    press(name, value) {
+      controls[name].find((b) => b.dataset[name] === value).onclick();
+      return text(name === "k" ? "#main" : "#dialog");
+    },
+    toggle() {
+      node("#toggle").onclick();
+      return text("#main");
+    },
+    records() {
+      node("#see").onclick();
+      return text("#dialog") + text("#rows");
+    },
+    view(button) {
+      node(button).onclick();
+    },
+    layers: () =>
+      [
+        ...node("#main").innerHTML.matchAll(
+          /aria-checked="(\w+)" data-k="(\w+)"/g,
+        ),
+      ].map(([, on, k]) => k + (on === "true" ? "" : " off")),
+    sources() {
+      node("#sources").onclick();
+      return text("#dialog");
+    },
+  };
+}
+test("the rain layer appears only after a first reading, never for the US and never from a late feed", async () => {
+  const now = Date.now();
+  const feed = (change) => ({
+    at: now,
+    rows: [
+      {
+        id: "invented_1",
+        name: "Porto",
+        city: "RECIFE",
+        uf: "PE",
+        lat: -8.05,
+        lng: -34.9,
+        t: now - 600000,
+        h1: 5,
+        h3: 5,
+      },
+      {
+        id: "invented_2",
+        name: "Centro",
+        city: "SÃO PAULO",
+        uf: "SP",
+        lat: -23.55,
+        lng: -46.63,
+        t: now - 600000,
+        h1: 41.2,
+        h3: 50,
+      },
+      {
+        id: "invented_3",
+        name: "Leste",
+        city: "MANAUS",
+        uf: "AM",
+        lat: -3.1,
+        lng: -60,
+        t: now - 600000,
+        h3: 0.2,
+        odd: 33.57,
+      },
+    ],
+    dry: [[-10, -50]],
+    dropped: 2,
+    flagged: 1,
+    failed: [],
+    partial: false,
+    ...change,
+  });
+  const live = await rainPage({ rain: feed() });
+  assert.ok(live.calls.includes("/api/rain"));
+  assert.deepEqual(live.marks(), [
+    "Recife, PE · Porto",
+    "São Paulo, SP · Centro",
+  ]);
+  // Gauges are drawn as disks only. No layer icon is reserved for them.
+  assert.ok(live.icons.length > 0);
+  assert.equal(
+    live.icons.some((name) => /rain/.test(name)),
+    false,
+  );
+  // Highlights names the largest hourly total, not the first row of the feed.
+  assert.match(
+    live.text("#main"),
+    /\|Rain\|4 rain gauges · CEMADEN\|.*\|Highlights\|.*\|São Paulo, SP · Centro\|41\.2 mm in 1h\|/,
+  );
+  assert.doesNotMatch(live.text("#main"), /Recife/);
+  assert.match(live.html("#main"), /class="layers five"/);
+  assert.doesNotMatch(live.text("#refresh"), /Partial data/);
+  const uid = /data-id="(rain[^"]+)"/.exec(live.html("#main"))[1];
+  assert.match(
+    live.open(uid),
+    /\|Rain\|São Paulo, SP · Centro\|41\.2 mm in 1h\|.*1h total\|41\.2 mm\|3h total\|50 mm\|Dados da Rede Observacional do CEMADEN\/MCTIC\./,
+  );
+  assert.match(
+    live.open("raininvented_3"),
+    /Manaus, AM · Leste\|0\.2 mm in 3h · read 10 min ago · a reading is left out\|.*Not in the totals: 33\.6 mm in readings with a quality code CEMADEN does not document\./,
+  );
+  assert.match(
+    live.search("são paulo"),
+    /\|Rain within 10 km\|1 rain gauge with a recent reading · 1 recorded rain in 3h\. No gauge means no information\. Dados da Rede Observacional do CEMADEN\/MCTIC\.\|São Paulo, SP · Centro\|41\.2 mm in 1h\|Within 50 km\|No nearby records in visible layers\.\|/,
+  );
+  assert.match(
+    live.sources(),
+    /\|Centro Nacional de Monitoramento e Alertas de Desastres Naturais - CEMADEN\/MCTI\|.*4 rain gauges with a reading in the last 2 hours · 2 were left out for an old or invalid reading · readings left out of the totals for an undocumented quality code: 1\. Dados da Rede Observacional do CEMADEN\/MCTIC,.*too low for up to about 95 minutes before the source is shown as partial/,
+  );
+  assert.match(
+    live.html("#dialog"),
+    /href="https:\/\/www\.gov\.br\/cemaden\/"/,
+  );
+  const near = await rainPage({ rain: feed(), zoom: 9 });
+  assert.deepEqual(near.marks(), [
+    "Manaus, AM · Leste",
+    "Recife, PE · Porto",
+    "São Paulo, SP · Centro",
+    "dry",
+  ]);
+  // Hiding the layer removes its disks, and showing it again brings them back.
+  const hidden = await rainPage({ rain: feed() });
+  hidden.marks();
+  hidden.press("k", "rain");
+  assert.deepEqual(hidden.marks(), []);
+  assert.match(hidden.records(), /\|Records\|.*\|Rain\|/);
+  hidden.press("k", "rain");
+  assert.equal(hidden.marks().length, 2);
+  assert.match(hidden.press("tab", "rain"), /Rain/);
+  assert.match(hidden.text("#rows"), /São Paulo, SP · Centro\|41\.2 mm in 1h/);
+  for (const [button, count] of [
+    ["#transmission", 0],
+    ["#alertsView", 2],
+    ["#generation", 0],
+  ]) {
+    hidden.view(button);
+    assert.equal(hidden.marks().length, count, button);
+  }
+  // Off: disabled, unconfigured, never published or failing before a first reading.
+  // Every step then gives the same text as a page that does not know the layer.
+  const steps = (page) => {
+    const seen = [page.text("#main"), page.text("#refresh"), page.records()];
+    const note = (text) => seen.push(text, page.layers().join());
+    note(page.press("tab", "power"));
+    for (const k of ["fire", "river"]) note(page.press("k", k));
+    seen.push(page.records());
+    for (const k of ["power", "alert"]) note(page.press("k", k));
+    seen.push(page.records());
+    note(page.toggle());
+    note(page.toggle());
+    note(page.toggle());
+    seen.push(page.search("são paulo"), page.sources());
+    return [...seen, page.html("#main"), page.html("#dialog"), page.marks()];
+  };
+  const without = steps(
+    await rainPage({
+      edit: (code) => code.replace('feeds.splice(2, 0, "rain")', "0"),
+    }),
+  );
+  assert.match(
+    without.join(),
+    /\|Show all\|.*\|Turn on a layer to see records\.\|/,
+  );
+  const failure = () => {
+    throw new TypeError("fetch failed");
+  };
+  for (const rain of [{ off: true, rows: [] }, null, {}, failure]) {
+    assert.deepEqual(steps(await rainPage({ rain })), without);
+    const page = await rainPage({ rain });
+    for (let i = 0; i < 2; i++)
+      assert.doesNotMatch(await page.refresh(), /Rain/);
+  }
+  const off = await rainPage({ rain: { off: true, rows: [] } });
+  assert.ok(off.calls.includes("/api/rain"));
+  assert.deepEqual(off.marks(), []);
+  assert.doesNotMatch(off.text("#main"), /Rain|CEMADEN/);
+  assert.match(off.html("#main"), /class="layers"/);
+  assert.doesNotMatch(off.text("#refresh"), /Partial data/);
+  assert.doesNotMatch(off.sources(), /CEMADEN|Delayed|Unavailable/);
+  // After a first reading a failure is an outage, and says so. Switching the source off removes the layer.
+  let answer = feed();
+  const down = await rainPage({ rain: () => answer });
+  answer = null;
+  assert.match(await down.refresh(), /\|Rain\|Unavailable\|/);
+  assert.match(down.text("#refresh"), /Partial data/);
+  down.marks();
+  answer = { off: true, rows: [] };
+  assert.doesNotMatch(await down.refresh(), /Rain/);
+  assert.deepEqual(down.layers(), ["fire", "river", "power", "alert"]);
+  assert.deepEqual(down.marks(), []);
+  for (const k of ["fire", "river", "power"]) down.press("k", k);
+  assert.match(down.press("k", "alert"), /\|Show all\|/);
+  // A layer that was hidden before it left comes back hidden, and a shown one shown.
+  const kept = await rainPage({ rain: () => answer });
+  for (const mark of ["rain off", "rain"]) {
+    answer = feed();
+    await kept.refresh();
+    kept.press("k", "rain");
+    assert.ok(kept.layers().includes(mark));
+    answer = { off: true, rows: [] };
+    await kept.refresh();
+    answer = feed();
+    await kept.refresh();
+    assert.ok(kept.layers().includes(mark), mark);
+  }
+  // Rain as the only visible layer comes back visible, and hiding everything keeps it hidden.
+  for (const [hide, mark] of [
+    [["fire", "river", "power", "alert"], "rain"],
+    [["fire", "river", "power", "alert", "rain"], "rain off"],
+  ]) {
+    answer = feed();
+    const alone = await rainPage({ rain: () => answer });
+    for (const k of hide) alone.press("k", k);
+    answer = { off: true, rows: [] };
+    await alone.refresh();
+    answer = feed();
+    await alone.refresh();
+    assert.deepEqual(
+      alone.layers().filter((k) => !k.startsWith("rain")),
+      ["fire off", "river off", "power off", "alert off"],
+    );
+    assert.ok(alone.layers().includes(mark), mark);
+  }
+  // A first reading that arrives while every layer is hidden stays hidden too.
+  answer = feed();
+  assert.match(await down.refresh(), /\|Show all\|/);
+  assert.deepEqual(down.layers(), [
+    "fire off",
+    "river off",
+    "rain off",
+    "power off",
+    "alert off",
+  ]);
+  down.toggle();
+  assert.equal(down.marks().length, 2);
+  // An expired reading is out of date and gives no counts.
+  const expired = await rainPage({
+    rain: { archived: true, at: now - 960000, rows: [] },
+  });
+  assert.match(expired.text("#main"), /\|Rain\|Reading out of date\|/);
+  assert.doesNotMatch(expired.search("são paulo"), /Rain within/);
+  assert.doesNotMatch(expired.sources(), /rain gauges with a reading/);
+  const part = await rainPage({ rain: feed({ partial: true }) });
+  assert.match(part.text("#main"), /\|Rain\|Partial\|/);
+  const gaps = await rainPage({ rain: feed({ failed: ["AC", "SP"] }) });
+  assert.match(gaps.text("#main"), /\|Rain\|No live gauge: AC, SP\|/);
+  assert.match(
+    gaps.search("são paulo"),
+    /\|Rain within 10 km\|No gauge in this state has a recent reading\. No information for this municipality\. Dados da Rede Observacional do CEMADEN\/MCTIC\.\|/,
+  );
+  for (const [minutes, drawn] of [
+    [19, ["Recife, PE · Porto", "São Paulo, SP · Centro"]],
+    [21, []],
+  ]) {
+    const page = await rainPage({
+      rain: feed({ at: now - minutes * 60000, failed: ["AC"] }),
+    });
+    assert.deepEqual(page.marks(), drawn);
+    assert.match(
+      page.text("#main"),
+      drawn.length ? /\|No live gauge: AC\|/ : /\|Reading out of date\|/,
+    );
+  }
+  const us = await rainPage({ country: "US", rain: feed() });
+  assert.equal(
+    us.calls.some((path) => path.includes("rain")),
+    false,
+  );
+  assert.deepEqual(us.marks(), []);
+  assert.doesNotMatch(us.text("#main"), /Rain\||CEMADEN/);
+  // The page asks for a script name newer than every legacy copy, and both servers have it.
+  const code = await fs.readFile("src/app.js", "utf8");
+  const [, script, version] =
+    /<script defer src="(\/geowatch-v(\d+)\.js)">/.exec(
+      await fs.readFile("src/index.html", "utf8"),
+    );
+  const legacy = /for \(const version of \[([\d, ]+)\]\)/
+    .exec(await fs.readFile("scripts/assemble.mjs", "utf8"))[1]
+    .split(",")
+    .map(Number);
+  assert.ok(+version > Math.max(...legacy));
+  assert.equal(await (await request(script.slice(1))).text(), code);
+  assert.equal(await fs.readFile("dist/public" + script, "utf8"), code);
 });
 test("scheduled and unconfirmed interruptions never become Copel incident markers", async () => {
   const code = await fs.readFile(
@@ -3334,6 +4171,7 @@ test("country choices isolate all startup assets and polling endpoints", async (
           "/directory.json",
           "/api/fire",
           "/api/river",
+          "/api/rain",
           "/api/alert?format=delta",
           "/api/sp",
           "/api/rj",

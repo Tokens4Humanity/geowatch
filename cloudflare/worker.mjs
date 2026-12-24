@@ -169,6 +169,14 @@ export default {
       return browserFeed(response);
     } catch {
       console.warn({ event: "feed_error", source: known(id) ? id : "detail" });
+      if (id === "rain") {
+        const row = async () =>
+          env.DB.prepare("SELECT enabled FROM sources WHERE id=?")
+            .bind(id)
+            .first();
+        if ((await row().catch(() => null))?.enabled === 0)
+          return Response.json({ off: true, rows: [] });
+      }
       return unavailable();
     }
   },

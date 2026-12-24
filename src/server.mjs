@@ -25,6 +25,7 @@ export default {
         "/geowatch-v24.js",
         "/geowatch-v25.js",
         "/geowatch-v26.js",
+        "/geowatch-v27.js",
       ].includes(url.pathname)
         ? "/app.js"
         : url.pathname;
@@ -78,6 +79,7 @@ export default {
       id = q || key;
     if (key === "report" && !backup.river.rows.some((r) => r.q === q))
       return new Response(null, { status: 400 });
+    if (key === "rain") return Response.json({ off: true, rows: [] });
     let item = cache.get(id);
     if (
       !item ||

@@ -142,10 +142,11 @@ export async function snapshot(env, id, now = seconds(), retry = true) {
   )
     .bind(id)
     .first();
-  if (!state?.object_key) return null;
+  // The rain source ships disabled. The map hides its layer until a first reading is published.
+  if (!state?.object_key) return id === "rain" ? { off: true, rows: [] } : null;
   const river = ["river", "usriver", "usrivermore"].includes(id);
   if (now - state.last_ok >= state.max_age_s)
-    return river && now - state.last_ok >= 86400
+    return id === "rain" || (river && now - state.last_ok >= 86400)
       ? { archived: true, at: state.last_ok * 1000, rows: [] }
       : null;
   const obj = await env.SNAPSHOTS.get(state.object_key);
