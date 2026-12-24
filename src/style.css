@@ -596,6 +596,37 @@ body:not(.us) #map.plain .leaflet-weather-pane {
 #waves small {
   display: block;
 }
+#waves .wave-fold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: calc(100% + 24px);
+  margin: -9px -12px 0;
+  padding: 9px 12px 2px;
+  border-radius: 12px;
+  color: inherit;
+  text-align: left;
+}
+.wave-fold svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.wave-fold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#waves.small:not(.open) .wave-fold::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+#waves.small :is(.wave-legend, .wave-links, details),
+#waves.small:not(.open) .wave-periods {
+  display: none;
+}
 #waves .wave-urgent {
   color: #ffc15e;
   font-weight: 600;

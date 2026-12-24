@@ -16,6 +16,7 @@
     surf = ["High Surf Advisory", "High Surf Warning"],
     territories = /^(AS|FM|GU|MH|MP|PR|PW|VI)/,
     memory = {};
+  let folded = null;
   const points = [
     ["Oiapoque, AP", 4.6, -50.9],
     ["Amapá, AP", 2.1, -49.9],
@@ -985,8 +986,16 @@ void main() {
     (map.getPane("wavearea") || map.createPane("wavearea")).style.zIndex = 450;
     node.id = "waves";
     node.innerHTML =
-      '<strong class="wave-title"></strong><small class="wave-status" role="status"></small><div class="wave-periods"></div><div class="wave-legend"></div><small class="wave-urgent"></small><small class="wave-note"></small><small class="wave-links"></small><details><summary class="wave-summary"></summary><small class="wave-more"></small><small class="wave-credits"></small></details>';
+      '<button class="wave-fold"><strong class="wave-title"></strong><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><small class="wave-status" role="status"></small><div class="wave-periods"></div><div class="wave-legend"></div><small class="wave-urgent"></small><small class="wave-note"></small><small class="wave-links"></small><details><summary class="wave-summary"></summary><small class="wave-more"></small><small class="wave-credits"></small></details>';
     document.querySelector("#mapTools").before(node);
+    const isFolded = () => folded ?? !size.matches;
+    node.querySelector(".wave-fold").onclick = () => {
+      const isExpanded = node.classList.contains("open") || !isFolded();
+      folded = isExpanded;
+      if (isExpanded) picked = null;
+      drawn = "";
+      render();
+    };
     const place = () => {
       node.style.top = beside?.isConnected
         ? beside.offsetTop + beside.offsetHeight + 8 + "px"
@@ -1203,7 +1212,7 @@ void main() {
       ).filter(Boolean);
       return (
         '<button class="wave-back">' +
-        (periods(now).length
+        (periods(now).length && !isFolded()
           ? t("Voltar aos períodos", "Back to periods")
           : t("Fechar detalhe", "Close detail")) +
         "</button><strong>" +
@@ -1277,6 +1286,10 @@ void main() {
         about = detail(now),
         html = about || list(found);
       node.classList.toggle("open", !!about);
+      node.classList.toggle("small", about ? !size.matches : isFolded());
+      node
+        .querySelector(".wave-fold")
+        .setAttribute("aria-expanded", !!about || !isFolded());
       if (box.dataset.html === html) return;
       box.dataset.html = html;
       box.innerHTML = html;
@@ -1327,12 +1340,18 @@ void main() {
             "</span>";
     }
     function texts(now) {
+      const isSmall = node.classList.contains("small");
       if (us)
         return {
-          note: t(
-            "Avisos oficiais do NWS, com o texto original em inglês. Sem aviso não quer dizer mar seguro.",
-            "Official NWS alerts. No alert does not mean a safe sea.",
-          ),
+          note: isSmall
+            ? t(
+                "Sem aviso não quer dizer mar seguro.",
+                "No alert does not mean a safe sea.",
+              )
+            : t(
+                "Avisos oficiais do NWS, com o texto original em inglês. Sem aviso não quer dizer mar seguro.",
+                "Official NWS alerts. No alert does not mean a safe sea.",
+              ),
           urgent: "",
           links: link("https://www.weather.gov/marine/", "NOAA · NWS"),
           more: t(
@@ -1344,10 +1363,15 @@ void main() {
         count = coastal(alerts(), now),
         defense = official(count, t, num);
       return {
-        note: t(
-          "Previsão de modelo, não aviso oficial. Até 2,5 m não quer dizer mar seguro.",
-          "Model forecast, not an official warning. Up to 2.5 m does not mean a safe sea.",
-        ),
+        note: isSmall
+          ? t(
+              "Previsão de modelo, não aviso oficial.",
+              "Model forecast, not an official warning.",
+            )
+          : t(
+              "Previsão de modelo, não aviso oficial. Até 2,5 m não quer dizer mar seguro.",
+              "Model forecast, not an official warning. Up to 2.5 m does not mean a safe sea.",
+            ),
         urgent: count ? defense : "",
         links:
           t("Os avisos da Marinha ficam em ", "The Navy’s warnings are at ") +
@@ -1373,6 +1397,7 @@ void main() {
       const now = Date.now();
       if (!document.hidden && !busy && now >= slot.due) load();
       draw(now);
+      panel(now);
       const part = (name) => node.querySelector("." + name),
         write = (name, text) => {
           const line = part(name);
@@ -1388,7 +1413,6 @@ void main() {
           num,
         ),
       );
-      panel(now);
       write("wave-note", note);
       write("wave-urgent", urgent);
       write("wave-more", more);
