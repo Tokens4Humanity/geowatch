@@ -1058,8 +1058,14 @@ void main() {
           }),
         })
           .on("click", () => choose(row))
+          .on("keypress", ({ originalEvent }) => {
+            if (originalEvent.key !== "Enter") return;
+            choose(row);
+            node.querySelector(".wave-back")?.focus();
+          })
           .addTo(group);
         marker.getElement().setAttribute("aria-label", about().join(". "));
+        marker.getElement().dataset.row = us ? row.id : row.name;
         if (!room || !card)
           marker.bindTooltip(() => about().map(esc).join("<br>"), {
             className: "wave-tip",
@@ -1278,7 +1284,13 @@ void main() {
       box.onclick = (e) => {
         const button = e.target.closest("button"),
           item = found[button?.dataset.wave];
-        if (button?.className === "wave-back") return choose();
+        if (button?.className === "wave-back") {
+          const from = picked;
+          choose();
+          return [...pane.children]
+            .find((point) => point.dataset.row === from)
+            ?.focus({ preventScroll: true });
+        }
         if (!item?.at) return;
         choose(item.row);
         const zoom = Math.max(map.getZoom(), 8),
