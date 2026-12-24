@@ -23,7 +23,16 @@
     recife =
       "https://esigportal2.recife.pe.gov.br/arcgis/rest/services/Hosted/Setores_Risco_SEDEC/FeatureServer/0",
     taboao =
-      "https://services7.arcgis.com/rhkUGYhpJS9oHT6Q/arcgis/rest/services/Mapa_Digital_WFL1/FeatureServer/167";
+      "https://services7.arcgis.com/rhkUGYhpJS9oHT6Q/arcgis/rest/services/Mapa_Digital_WFL1/FeatureServer/167",
+    suzano =
+      "https://services8.arcgis.com/q05L6PnVEyBJZq9L/arcgis/rest/services/Setores_de_risco_2019/FeatureServer/0",
+    contagem =
+      "https://geoprocessamento.contagem.mg.gov.br/arcgis/rest/services/Hosted/RISCO_GEOLOGICO/FeatureServer/0",
+    congonhas =
+      "https://services8.arcgis.com/s4GRnqeg1etTzWrc/arcgis/rest/services/Plano_de_Redu%C3%A7%C3%A3o_de_Risco/FeatureServer/1",
+    juizDeFora = "https://sisurb.pjf.mg.gov.br/server/rest/services",
+    capixaba = [-21.2, -41.75, -19.6, -40.3],
+    towns = ["Afonso Cláudio", "Guaçuí", "João Neiva", "Santa Maria de Jetibá"];
   const credits = {
     SGB: service,
     "Defesa Civil SP":
@@ -36,10 +45,15 @@
     "Defesa Civil Recife": recife,
     "Defesa Civil Salvador": salvador,
     "Taboão da Serra": taboao,
+    "Prefeitura de Suzano": suzano,
+    "Defesa Civil Juiz de Fora": juizDeFora + "/SISURB_dcivil",
+    "Prefeitura de Contagem": contagem,
+    "ConSIG Congonhas":
+      "https://www.arcgis.com/home/item.html?id=1de73565218640059eabe35b52c635d8",
     "IBGE/Cemaden":
       "https://biblioteca.ibge.gov.br/visualizacao/livros/liv101589.pdf",
   };
-  const arcgis = (layer, names) =>
+  const arcgis = (layer, names, more) =>
     layer +
     "/query?" +
     new URLSearchParams({
@@ -50,6 +64,7 @@
       geometryPrecision: 5,
       maxAllowableOffset: 0.0001,
       resultRecordCount: 2000,
+      ...more,
     });
   const wfs = (root, layer, names, filter) =>
     root +
@@ -82,6 +97,49 @@
       "Municipio,Risco,Ano,MGEOM",
     ),
     read: (p) => [p.Municipio, "SP", p.Risco, process, p.Ano],
+  });
+  const mend = (text) =>
+    towns.find(
+      (town) =>
+        town.length === text?.length &&
+        [...text].every((c, i) => c === "\ufffd" || c === town[i]),
+    ) || text;
+  const state = (layer, names, box, read) => ({
+    box,
+    source: "Defesa Civil ES",
+    url: wfs(geobases, "geonode:" + layer, names + ",the_geom"),
+    read,
+  });
+  const latest = (text) =>
+    (String(text ?? "").match(/\b\d{4}\b/g) || []).sort().at(-1);
+  const juiz = (word, more) => ({
+    box: [-21.95, -43.55, -21.55, -43.25],
+    source: "Defesa Civil Juiz de Fora",
+    folder: juizDeFora + "/SISURB_dcivil?f=json",
+    find: ({ services }) => {
+      const age = (name) => {
+          const [, month, year] = name.match(/_(\d\d?)_(\d{4})$/) || [];
+          return year * 12 + +month || 0;
+        },
+        name = (services || [])
+          .map((service) => service.name)
+          .filter((name) => word.test(name))
+          .sort((a, b) => age(a) - age(b))
+          .at(-1);
+      if (!name) throw Error("No current layer");
+      return arcgis(
+        juizDeFora + "/" + encodeURI(name) + "/MapServer/0",
+        "OBJECTID,RISCO,PROCESSO,ORIGEM_MAP",
+        more,
+      );
+    },
+    read: (p) => [
+      "Juiz de Fora",
+      "MG",
+      p.RISCO,
+      p.PROCESSO,
+      latest(p.ORIGEM_MAP),
+    ],
   });
   const local = {
     petropolis: survey(
@@ -153,6 +211,57 @@
       url: arcgis(recife, "fid,risco"),
       read: (p) => ["Recife", "PE", p.risco],
     },
+    suzano: {
+      box: [-23.7, -46.37, -23.47, -46.25],
+      source: "Prefeitura de Suzano",
+      url: arcgis(suzano, "FID,grau,processo"),
+      read: (p) => ["Suzano", "SP", p.grau, p.processo, "2019"],
+    },
+    contagem: {
+      box: [-19.99, -44.18, -19.8, -44.0],
+      source: "Prefeitura de Contagem",
+      url: arcgis(contagem, "fid,grau_label"),
+      read: (p) => ["Contagem", "MG", p.grau_label],
+    },
+    congonhas: {
+      box: [-20.54, -43.89, -20.48, -43.8],
+      source: "ConSIG Congonhas",
+      url: arcgis(congonhas, "OBJECTID,GRAU,PROCESSO"),
+      read: (p) => ["Congonhas", "MG", p.GRAU, p.PROCESSO],
+    },
+    juizSlopes: juiz(/Risco_geol/i),
+    juizFloods: juiz(/Risco_hidrol/i, { where: "RISCO='R2'" }),
+    juizFloodsRest: juiz(/Risco_hidrol/i, { where: "RISCO<>'R2'" }),
+    cariacica: state(
+      "PMRR_CARIACICA_SETORES_RISCO",
+      "GRAU_RISCO,PROCESSO,ANO",
+      [-20.41, -40.42, -20.25, -40.34],
+      (p) => ["Cariacica", "ES", p.GRAU_RISCO, p.PROCESSO, p.ANO],
+    ),
+    serraSlopes: state(
+      "pdui_serra_setores_escorregamento",
+      "RISCO,TIPOLOGIA,DATA",
+      [-20.26, -40.36, -20.03, -40.16],
+      (p) => ["Serra", "ES", p.RISCO, p.TIPOLOGIA, p.DATA],
+    ),
+    serraFloods: state(
+      "pdui_serra_setores_inundacao",
+      "RISCO,DATA",
+      [-20.26, -40.36, -20.03, -40.16],
+      (p) => ["Serra", "ES", p.RISCO, "Inundação", p.DATA],
+    ),
+    stateSlopes: state(
+      "dc_sdrb_risco_geologic_151019",
+      "MUNICIPIO,GRAU_RISCO,TIPOL,DATA_1",
+      capixaba,
+      (p) => [mend(p.MUNICIPIO), "ES", p.GRAU_RISCO, p.TIPOL, p.DATA_1],
+    ),
+    stateFloods: state(
+      "dc_sedurb_risco_inund_atu",
+      "MUNICIPIO,GRAU_RISCO",
+      capixaba,
+      (p) => [mend(p.MUNICIPIO), "ES", p.GRAU_RISCO, "Inundação"],
+    ),
     salvador: {
       box: [-13.03, -38.67, -12.72, -38.3],
       source: "Defesa Civil Salvador",
@@ -252,7 +361,8 @@
   const rank = (text) => {
     const word = String(text ?? "")
         .trim()
-        .toLowerCase(),
+        .toLowerCase()
+        .replace("\ufffd", "é"),
       level = word.match(/\br([1-4])\b/)?.[1];
     if (level) return levels[level];
     if (word.includes("monitoramento")) return monitored;
@@ -261,13 +371,13 @@
   const sorts = [
     [/desliza|escorrega/, "Deslizamento"],
     [/corrida/, "Corrida de massa"],
-    [/queda|rolamento/, "Queda"],
+    [/queda|rolamento|bloco/, "Queda"],
     [/tombamento/, "Tombamento"],
     [/inunda/, "Inundação"],
     [/enchente/, "Enchente"],
     [/enxurrada/, "Enxurrada"],
     [/alagamento/, "Alagamento"],
-    [/solapa/, "Solapamento de margem"],
+    [/sola?pa/, "Solapamento de margem"],
     [/eros/, "Erosão"],
   ];
   const kindsIn = (text) => {
@@ -466,14 +576,18 @@
       const slot = cache.get(cell) || { fails: 0 };
       cache.set(cell, slot);
       slot.pending = true;
-      try {
-        const response = await fetch(address(cell), {
+      const ask = async (url) => {
+        const response = await fetch(url, {
           credentials: "omit",
           referrerPolicy: "no-referrer",
           signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20000)]),
         });
         if (!response.ok) throw Error("HTTP " + response.status);
-        const body = await response.json();
+        return response.json();
+      };
+      try {
+        const { folder, find } = local[cell] || {},
+          body = await ask(folder ? find(await ask(folder)) : address(cell));
         slot.data = files[cell]
           ? unpack(body)
           : local[cell]

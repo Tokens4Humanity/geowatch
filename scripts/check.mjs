@@ -3861,7 +3861,7 @@ test("bundled risk areas fill São Paulo and the municipalities without SGB sect
     "bank",
     "erosion",
   ]);
-  assert.deepEqual(plain(nearby([-20, -44, -19.8, -43.8])), ["/risk-ibge.json"]);
+  assert.deepEqual(plain(nearby([-20, -44, -19.8, -43.8])), ["/risk-ibge.json", "contagem"]);
   assert.deepEqual(plain(nearby([-8.1, -34.9, -8, -34.8])), [
     "/risk-ibge.json",
     "recife",
@@ -3901,9 +3901,20 @@ test("live city and state sources ask only for the fields they show and keep the
     { geometry } = sector(),
     read = (name, ...properties) =>
       gather(name, { features: properties.map((p) => ({ geometry, properties: p })) }, now);
-  assert.equal(Object.keys(local).length, 13);
+  assert.equal(Object.keys(local).length, 24);
+  const layers = {
+    services: ["geológico_9_2026", "geológico_12_2026", "geológico_1_2027", "Hidrológico_12_2026", "Hidrológico_2_2027"].map(
+      (tail) => ({ name: "SISURB_dcivil/Defesa_Civil_Risco_" + tail }),
+    ),
+  };
+  assert(local.juizSlopes.find(layers).includes(encodeURI("Risco_geológico_1_2027") + "/MapServer/0/query?"));
+  assert(local.juizFloods.find(layers).includes(encodeURI("Risco_Hidrológico_2_2027") + "/MapServer/0/query?"));
+  assert.throws(() => local.juizSlopes.find({ services: [] }));
+  assert.throws(() => local.juizSlopes.find({ error: { code: 500 } }));
   for (const name of Object.keys(local)) {
-    const { host, protocol, searchParams } = new URL(address(name));
+    const { folder, find } = local[name],
+      { host, protocol, searchParams } = new URL(folder ? find(layers) : address(name));
+    if (folder) assert(folder.startsWith("https://"));
     assert.equal(protocol, "https:");
     const names = searchParams.get("outFields") || searchParams.get("propertyName");
     assert(names && !names.includes("*"), host);
@@ -3933,6 +3944,16 @@ test("live city and state sources ask only for the fields they show and keep the
   ]);
   assert.match(describe(read("recife", { risco: "R3" }).rows[0], en, String)[1], /no survey date · Defesa Civil Recife$/);
   assert.match(describe(read("salvador", { grau_de_risco: "Alto", ano_de_mapeamento: 2031 }).rows[0], en, String)[1], /no survey date/);
+  const lost = read("stateSlopes", { MUNICIPIO: "Gua\ufffdu\ufffd", GRAU_RISCO: "M\ufffddio", TIPOL: "Solapamento e inunda\ufffd\ufffdo", DATA_1: "2013" }).rows[0];
+  assert.deepEqual(plain(describe(lost, en, String)), [
+    "Flooding, Riverbank erosion · Medium risk",
+    "Guaçuí, ES · surveyed 2013 · Defesa Civil ES",
+  ]);
+  const twice = read("juizSlopes", { RISCO: "R4", PROCESSO: "Queda de Blocos", ORIGEM_MAP: "SSPDC (2016), CPRM (2017), PMRR (2007)" }).rows[0];
+  assert.deepEqual(plain(describe(twice, en, String)), [
+    "Rockfall · Very high risk",
+    "Juiz de Fora, MG · surveyed 2017 · Defesa Civil Juiz de Fora",
+  ]);
   const mixed = read("recife", { risco: "R3" }, { risco: "?" });
   assert.equal(mixed.rows.length, 1);
   assert.equal(mixed.partial, true);
