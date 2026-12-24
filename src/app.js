@@ -1559,23 +1559,25 @@
       choices
         .slice(0, gridLimit)
         .map((i) => {
-          const s = grid.stations[i];
+          const s = grid.stations[i],
+            kv = s[5].find(inLevel),
+            count = grid.links[i].filter((line) => inLevel(line[2])).length;
           return (
             '<button class="plant-row" data-site="' +
             i +
             '">' +
-            swatch(levelOf(s[5][0])) +
+            swatch(levelOf(kv)) +
             "<span><b>" +
             esc(siteName(s[0])) +
             "</b><small>" +
             esc(s[1]) +
             " · " +
-            grid.links[i].length +
-            (grid.links[i].length === 1
+            count +
+            (count === 1
               ? t(" ligação", " connection")
               : t(" ligações", " connections")) +
             "</small></span><strong>" +
-            num(s[5][0]) +
+            num(kv) +
             " kV</strong></button>"
           );
         })
