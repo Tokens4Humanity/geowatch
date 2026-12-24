@@ -18,6 +18,69 @@ test("bundled map layers and city index", async () => {
   assert.equal(states.features.length, 27);
   assert.equal(cities["3550308"][0], "São Paulo");
 });
+test("distributor survey agrees with the directory, its own definitions and the documented counts", async () => {
+  const directory = await (await request("directory.json")).json();
+  const raw = await fs.readFile("docs/br-distributors.json", "utf8");
+  const sources = await fs.readFile("docs/SOURCES.md", "utf8");
+  const { license, about, statuses, access, columns, distributors } =
+    JSON.parse(raw);
+  const names = Object.keys(statuses);
+  const read = "read by Geowatch";
+  const found = "public outage page found";
+  const skipped = "not surveyed";
+  const site = (url) => new URL(url).hostname.replace(/^www\./, "");
+  const day = /^2\d{3}-\d\d-\d\d$/;
+  const address = /^https:\/\/[^\s?]+$/;
+  assert.equal(license, "ODbL-1.0");
+  assert.equal(names.length, 5);
+  for (const name of [read, found, skipped]) assert.ok(names.includes(name));
+  assert.deepEqual(
+    distributors.map((row) => row[0]),
+    directory.map((row) => row[0]),
+  );
+  for (const [i, row] of distributors.entries()) {
+    const [name, status, page, checked, condition, note] = row;
+    const [, , link, feed] = directory[i];
+    assert.equal(row.length, columns.length, name);
+    assert.ok(names.includes(status), name);
+    assert.equal(status === read, !!feed && feed !== "portal", name);
+    assert.match(page, address, name);
+    if (feed === "portal") assert.equal(page, link, name);
+    if (status === found) assert.ok(new URL(page).pathname.length > 1, name);
+    else if (status !== read)
+      assert.ok(new URL(page).pathname === "/" || page === link, name);
+    if (status !== read && !`.${site(page)}`.endsWith(`.${site(link)}`))
+      assert.ok(note.includes(new URL(link).hostname), name);
+    assert.match(checked, day, name);
+    assert.ok(condition === "" || Object.hasOwn(access, condition), name);
+    assert.ok(note || status === read, name);
+    if (status === skipped) assert.equal(condition, "", name);
+  }
+  const section = sources
+    .split(/^## /m)
+    .find((part) => part.includes("(br-distributors.json)"));
+  const documented = [...section.matchAll(/^\|([^|]+)\|\s*(\d+)\s*\|$/gm)];
+  assert.deepEqual(
+    Object.fromEntries(documented.map(([, name, n]) => [name.trim(), +n])),
+    Object.fromEntries(
+      names.map((name) => [
+        name,
+        distributors.filter((row) => row[1] === name).length,
+      ]),
+    ),
+  );
+  for (const text of [section, about])
+    assert.match(text, new RegExp(`\\b${distributors.length} distributors\\b`));
+  for (const [name, { summary, quotes }] of Object.entries(access)) {
+    assert.ok(summary && distributors.some((row) => row[4] === name), name);
+    for (const { text, addresses, checked } of quotes) {
+      assert.ok(text.trim() && addresses.length, name);
+      for (const url of addresses) assert.match(url, address, name);
+      assert.match(checked, day, name);
+    }
+  }
+  assert.doesNotMatch(raw, /token=|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/);
+});
 test("only known station links and source routes are accepted", async () => {
   assert.equal((await request("api/report?q=unlisted")).status, 400);
   assert.equal((await request("api/unlisted")).status, 404);

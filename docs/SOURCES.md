@@ -21,6 +21,22 @@ Brazilian CEP searches prefer [AwesomeAPI](https://docs.awesomeapi.com.br/api-ce
 
 If the Worker receives only a Brazilian city reference, the browser can request the public AwesomeAPI endpoint directly and check that its CEP and IBGE municipality match. The postal lookup receives the code and normal network metadata. It never receives the email address or adjusted pin. [OpenStreetMap](https://www.openstreetmap.org/copyright) supplies preview tiles. The browser requests tiles for the viewed area. [Cloudflare DNS over HTTPS](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/) receives the email domain to check for a mail exchanger. Cloudflare Email Sending processes messages and recipient addresses.
 
+## Brazilian distributor survey
+
+[br-distributors.json](br-distributors.json) is a research index of where the 51 distributors in the directory show current outages, read on 23 and 24 December 2026 (UTC). The app never fetches this file. A listing is not a live reading and is not permission to reuse a source.
+
+| Status | Rows |
+| --- | --- |
+| read by Geowatch | 8 |
+| public outage page found | 15 |
+| home page links an outage page | 12 |
+| home page links no outage page | 2 |
+| not surveyed | 14 |
+
+Each row names any access conditions recorded for its source. The file quotes the passages as recorded on the date it gives. Among the rows not yet connected, Amazonas Energia, Celesc and CEMIG have an outage page of their own, and no robots.txt rule against automated reading was found on the hosts of the page and map. The rules of the data services behind those maps, and the terms of use, were not checked, so check them before connecting one. The maps of EDP, Light and Neoenergia disallow all agents, so ask the distributor first. The EnergyView rows share one platform and one set of conditions. The Energisa rows and most Equatorial rows need a person to open the site.
+
+An AI coding agent made the survey. Its first reads, on 23 December, came before it had read any robots.txt. The file's method text names the six rows that still rest on them. Entries go stale. To correct one, open an issue with the address and the date you read it. The index is provided under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
 ## US electricity audit
 
 [us-providers.json](us-providers.json) is a research index. The power array contains EIA ID, state and name from the [2025 EIA-861 service territory workbook](https://www.eia.gov/electricity/data/eia861/), including multi-state companies. The links object contains candidate outage pages by EIA ID. The app never fetches this file or treats a listing as a live reading.
