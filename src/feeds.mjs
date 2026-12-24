@@ -210,6 +210,331 @@ function report(h) {
     points: points.slice(-300),
   };
 }
+origins.rain = "https://sws.cemaden.gov.br/PED/rest/";
+const rainEvery = 300;
+const rainStates =
+  "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(
+    " ",
+  );
+async function rainCall(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    // A followed redirect would resend the password or the token to another origin.
+    redirect: "manual",
+    signal: AbortSignal.timeout(20000),
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "Geowatch (https://github.com/Tokens4Humanity/geowatch)",
+      ...options.headers,
+    },
+  });
+  if (![200, 201, 202].includes(res.status)) {
+    await res.body?.cancel();
+    throw Object.assign(Error("Upstream " + res.status), {
+      after: res.headers.get("retry-after"),
+    });
+  }
+  const text = await res.text();
+  if (text.length > 4e6) throw Error("Upstream size");
+  return JSON.parse(text);
+}
+const rainFail = (reason, wait = 0) =>
+  Object.assign(Error("CEMADEN " + reason), {
+    wait: Math.max(rainEvery, Math.ceil(wait)),
+  });
+function rain(list, at) {
+  const sites = new Map(),
+    live = new Set(),
+    bad = new Set(),
+    out = { at, rows: [], dry: [], dropped: 0, flagged: 0 };
+  for (const [t, r] of list) {
+    if (
+      typeof r?.codestacao !== "string" ||
+      !/^\w{4,20}$/.test(r.codestacao) ||
+      r.id_sensor !== 10 ||
+      !(t > 0) ||
+      ![r.valor, r.latitude, r.longitude].every(Number.isFinite) ||
+      r.valor < 0 ||
+      !(r.latitude > -34.5 && r.latitude < 6) ||
+      !(r.longitude > -74.5 && r.longitude < -28) ||
+      !rainStates.includes(r.uf)
+    ) {
+      // One broken gauge is left out whole. More than 50 mean the service changed.
+      if (bad.add(r?.codestacao).size > 50) throw rainFail("parse");
+      continue;
+    }
+    const name = String(r.nome ?? "").trim();
+    // Station clocks ran up to 63 minutes ahead of the request when checked.
+    if (t > at + 5400000 || /\btestes?\b/i.test(name)) continue;
+    if (!sites.has(r.codestacao)) {
+      if (sites.size >= 8000) throw rainFail("parse");
+      sites.set(r.codestacao, {
+        id: r.codestacao,
+        name: name.slice(0, 80),
+        city: String(r.cidade ?? "").slice(0, 80),
+        uf: r.uf,
+        lat: Math.round(r.latitude * 1000) / 1000,
+        lng: Math.round(r.longitude * 1000) / 1000,
+        t: 0,
+        readings: new Map(),
+      });
+    }
+    const site = sites.get(r.codestacao);
+    site.t = Math.max(site.t, t);
+    site.readings.set(t, [r.valor, r.qualificacao]);
+  }
+  const states = {};
+  let recent = 0;
+  out.dropped = bad.size;
+  for (const { readings, ...site } of sites.values()) {
+    if (bad.has(site.id)) continue;
+    // A clock ahead of the request moves the window with it, so an hour never spans more than 60 minutes of stamps.
+    recent += [...readings.keys()].some((t) => t > at - 3000000 && t <= at);
+    const state = (states[site.uf] ??= [0, 0]);
+    state[0]++;
+    state[1] += site.t > at - 5400000;
+    const end = Math.max(at, site.t),
+      sum = { h3: 0, odd: 0 };
+    for (const [t, [mm, code]] of readings) {
+      if (t <= end - 10800000) continue;
+      // The source does not document its quality codes. Only the two seen on ordinary readings are added.
+      if (code !== "0000" && code !== "0004") {
+        out.flagged++;
+        sum.odd += mm;
+        continue;
+      }
+      sum.h3 += mm;
+      if (t > end - 3600000) sum.h1 = (sum.h1 || 0) + mm;
+    }
+    for (const key in sum) site[key] = Math.round(sum[key] * 100) / 100;
+    if (!site.odd) delete site.odd;
+    // WMO world records for 60 minutes and 12 hours, in mm.
+    if (site.t <= at - 7200000 || site.h1 > 305 || site.h3 > 1144) {
+      out.dropped++;
+      continue;
+    }
+    live.add(site.uf);
+    site.t = Math.min(site.t, at);
+    if (site.h3 || site.odd) out.rows.push(site);
+    else out.dry.push([site.lat, site.lng]);
+  }
+  // On a dry night 27% of the gauges have a reading from the last 50 minutes. 50 minutes after a stop 5% do, by fast clocks.
+  if (recent < sites.size * 0.07) throw rainFail("stalled");
+  // About 3,500 gauges were live when checked.
+  if (out.rows.length + out.dry.length < 1000) throw rainFail("floor");
+  out.rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  out.failed = rainStates.filter((uf) => !live.has(uf));
+  // Every gauge reports at least hourly. A healthy state never had under 89% within 90 minutes in replays.
+  out.partial =
+    out.failed.length > 0 ||
+    Object.values(states).some(
+      ([all, fresh]) => all >= 20 && fresh < all * 0.75,
+    );
+  return out;
+}
+async function rainFeed(
+  at,
+  cache,
+  call = rainCall,
+  pause = (ms) => new Promise((done) => setTimeout(done, ms)),
+  now = Date.now,
+) {
+  const auth = cache?.auth,
+    start = now(),
+    time = () => at + now() - start,
+    stored = (work) =>
+      work.catch(() => {
+        throw rainFail("store");
+      }),
+    state = {
+      token: "",
+      lease: 0,
+      until: 0,
+      locked: 0,
+      denied: 0,
+      full: 0,
+      gauges: 0,
+      readings: 0,
+      mark: 0,
+      tail: 0,
+    };
+  if (!auth) throw rainFail("setup", 3600);
+  // A failed read stops the run. Starting over would discard the token and the waits.
+  const text = await stored(cache.get());
+  try {
+    const saved = JSON.parse(text);
+    for (const key in state)
+      if (typeof saved[key] === typeof state[key]) state[key] = saved[key];
+  } catch {}
+  if (at < state.lease) throw rainFail("busy");
+  if (at < state.until) throw rainFail("held", (state.until - at) / 1000);
+  if (!state.token && at < state.locked)
+    throw rainFail("sign-in held", (state.locked - at) / 1000);
+  // R2 refuses a second write to one object within a second. A lost write would forget the token or a wait.
+  const put = () => cache.put(JSON.stringify(state)),
+    save = () => stored(put().catch(() => pause(2000).then(put))),
+    status = (reason) => /^Upstream (\d{3})$/.exec(reason?.message)?.[1],
+    hold = (key, base, after, reason) => {
+      const wait = Math.min(
+        86400,
+        Math.max(+after || (Date.parse(after) - time()) / 1000 || 0, base),
+      );
+      state[key] = time() + wait * 1000;
+      throw rainFail(reason, wait + 30);
+    };
+  let sent = 0;
+  const turn = async () => {
+    // The source allows 12 requests a minute. Four at once, then one every 10 seconds, stays at 10.
+    if (++sent > 4) await pause(10000);
+    // With the 20 second timeout a run ends within 240 seconds, before the scheduler's claim on it does.
+    if (time() - at > 220000) throw rainFail("slow");
+  };
+  // One sign-in an hour at most, whatever it answers. After a failure 1, 6, then 24 hours: three in any day.
+  // The wait is stored before the request, so a run cut short still counts. Repeats could lock the account.
+  const signIn = async () => {
+    await turn();
+    const wait = [3600, 21600, 86400][Math.min(2, state.denied)];
+    state.token = "";
+    state.denied++;
+    // Counted before the write, so 15 minutes more, the longest a queue run can last.
+    state.locked = time() + (wait + 900) * 1000;
+    await save();
+    // A write that outlasts the claim lets another run sign in first.
+    if (time() - at > 220000) throw rainFail("slow");
+    let reply,
+      code = "200",
+      after;
+    try {
+      reply = await call(
+        "https://sgaa.cemaden.gov.br/SGAA/rest/controle-token/tokens",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: auth.email, password: auth.password }),
+        },
+      );
+    } catch (reason) {
+      code = status(reason) || "fetch";
+      after = reason.after;
+    }
+    if (typeof reply?.token !== "string" || !reply.token)
+      hold("locked", wait, after, "sign-in " + code);
+    Object.assign(state, {
+      token: reply.token,
+      denied: 0,
+      locked: time() + 3600000,
+    });
+    return save();
+  };
+  const read = async () => {
+    const stamp = (ms) =>
+        new Date(ms).toISOString().replace(/\D/g, "").slice(0, 12),
+      list = [],
+      sizes = [],
+      edges = [],
+      counts = new Map(),
+      count = (t) => counts.get(t) || 0;
+    let newest,
+      url =
+        origins.rain +
+        "pcds/pcds-dados-pg?rede=11&tipoestacao=1&sensor=10&datainicio=" +
+        stamp(at - 10800000) +
+        "&datafim=" +
+        stamp(at + 5400000);
+    for (;;) {
+      let body;
+      await turn();
+      try {
+        body = await call(url, { headers: { token: state.token } });
+      } catch (reason) {
+        const code = status(reason),
+          // The manual asks for a new token on both. On a later page 400 means an expired scroll.
+          stale = code === "401" || (code === "400" && !sizes.length);
+        if (stale && time() >= state.locked) {
+          await signIn();
+          // A scroll lasts 30 seconds and may not outlive the renewal, so the read starts over.
+          return read();
+        }
+        if (stale) state.token = "";
+        else if (code !== "403" && code !== "429")
+          throw rainFail(
+            code || (reason?.name === "SyntaxError" ? "parse" : "fetch"),
+          );
+        hold("until", 3600, reason.after, code);
+      }
+      if (!Array.isArray(body?.data) || !body.data.length) {
+        if (typeof body?.Info !== "string") throw rainFail("parse");
+        if (
+          !sizes.length ||
+          // A full last page is the end only with the usual message and recent readings.
+          (sizes.length > 1 &&
+            sizes.at(-1) >= sizes[0] &&
+            !(/^Nenhum resultado/.test(body.Info) && newest > at)) ||
+          // Between two stamps a missing page of 3,600 or more leaves both short, as one stamp holds up to 3,500.
+          edges.some(
+            (t) =>
+              t < at - 600000 &&
+              count(t) + count(t + 600000) < count(t - 600000),
+          )
+        )
+          throw rainFail("incomplete");
+        return [
+          list,
+          (from) => [...counts].reduce((n, [t, c]) => n + (t > from && c), 0),
+        ];
+      }
+      if (
+        sizes.push(body.data.length) > 20 ||
+        list.length + body.data.length > 80000 ||
+        typeof body.scroll !== "string"
+      )
+        throw rainFail("pages");
+      let from = Infinity,
+        to = newest || 0;
+      for (const reading of body.data) {
+        const t = Date.parse(String(reading?.datahora).replace(" ", "T") + "Z");
+        if (t < from) from = t;
+        if (t > to) to = t;
+        counts.set(t, count(t) + 1);
+        list.push([t, reading]);
+      }
+      // Readings come in time order on ten-minute stamps, so a page starts at the last stamp of the one before or the next.
+      if (from === newest + 600000) edges.push(newest);
+      else if (newest ? from !== newest : from > at - 10200000)
+        throw rainFail("incomplete");
+      newest = to;
+      url =
+        origins.rain +
+        "controle-paginacao/pagina?scroll=" +
+        encodeURIComponent(body.scroll);
+    }
+  };
+  state.lease = at + 900000;
+  if (state.token) await save();
+  try {
+    if (!state.token) await signIn();
+    const [list, since] = await read(),
+      feed = rain(list, at),
+      gauges = feed.rows.length + feed.dry.length + feed.dropped,
+      grown = since(state.mark - 3600000) > state.tail + 50,
+      idle = at - state.mark;
+    // The hourly reports of dry gauges move the readings by a third between runs. After an hour a drop is accepted.
+    if (
+      at - state.full < 3600000 &&
+      (gauges < state.gauges * 0.8 || list.length < state.readings / 2)
+    )
+      throw rainFail("incomplete");
+    // On a dry night 160 readings or more arrive in any 20 minutes. Clocks ahead cannot hide a service that stopped.
+    if (!grown && idle > 1200000 && idle < 3600000) throw rainFail("stalled");
+    if (grown || idle >= 3600000)
+      Object.assign(state, { mark: at, tail: since(at - 3600000) });
+    Object.assign(state, { full: at, gauges, readings: list.length });
+    return feed;
+  } finally {
+    state.lease = at + (rainEvery - 10) * 1000;
+    await save().catch(() => {});
+  }
+}
 // Lossless delta encoding for the coordinates published at thousandth-degree precision.
 function compactAlerts(rows) {
   for (const row of rows) {
@@ -891,6 +1216,7 @@ async function collect(key, cities, q) {
     );
   if (Object.hasOwn(usOrigins, key))
     return usFeed(key, await read(usOrigins[key]), at);
+  if (key === "rain") return rainFeed(at, q);
   if (key === "report") {
     if (!/^bacia=[a-z0-9_]{2,20}&pm=\d{1,5}&s=\d{1,5}&sr=\d{0,5}$/.test(q))
       throw Error("Station");

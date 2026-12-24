@@ -61,6 +61,7 @@ Keep credentials in the CLI keychain or CI secrets. The site has no admin endpoi
 | --- | --- | --- |
 | Civil Defense, NWS | 2 minutes | 6 minutes |
 | River overview, both NOAA queries | 5 minutes | 24 hours for display only |
+| CEMADEN rain gauges, once enabled | 5 minutes | 15 minutes |
 | Brazil distribution feeds and US outage aggregation | 5 minutes | 15 minutes |
 | NIFC incidents and [perimeters](../cloudflare/migrations/0008_fire_perimeters.sql) | 10 minutes | 30 minutes |
 | INPE | 15 minutes | 60 minutes |
@@ -72,6 +73,48 @@ SELECT id, records, partial, datetime(last_ok,'unixepoch') AS utc,
        failures, last_error, due, lease_until
 FROM sources WHERE enabled=1 ORDER BY due;
 ```
+
+The [rain gauge row](../cloudflare/migrations/0010_rain.sql) is inserted with `enabled` set to 0: the scheduler never picks it, nothing is requested and `/api/rain` answers 503. It reads CEMADEN’s data platform with a personal account, so turning it on is the operator’s decision. [SOURCES.md](SOURCES.md#cemaden-rain-gauges) has the terms and the open question about using one account for a public site. With this version deployed, to turn it on:
+
+```sh
+# 1. Register at https://ped.cemaden.gov.br/ under its terms, then store the account.
+npx wrangler secret put PED_EMAIL --config wrangler.production.jsonc
+npx wrangler secret put PED_PASSWORD --config wrangler.production.jsonc
+# 2. Apply the migration, then enable the row.
+npx wrangler d1 migrations apply geowatch --remote --config wrangler.production.jsonc
+npx wrangler d1 execute geowatch --remote --config wrangler.production.jsonc --command "UPDATE sources SET enabled=1, due=0 WHERE id='rain'"
+```
+
+To turn it off, set `enabled=0` for `rain` the same way, delete both secrets and delete the stored token. After correcting a wrong password, delete the same object and set `due=0`, or the source waits out the hold, which can last a day.
+
+```sh
+npx wrangler secret delete PED_EMAIL --config wrangler.production.jsonc
+npx wrangler secret delete PED_PASSWORD --config wrangler.production.jsonc
+npx wrangler r2 object delete geowatch-snapshots/state/cemaden.json --remote
+```
+
+When enabled, a run every five to six minutes sends four requests in about seven seconds (240 to 288 runs and about 970 to 1,170 requests a day against a limit of 12 a minute). It writes one snapshot and writes the small state object two or three times, up to about 900 R2 writes a day. In local workerd a run of the recorded country used between 0.16 and 0.4 seconds of CPU, far above the 10 ms of the Workers Free plan. In heavy rain a run can take up to four minutes, because every request after the fourth waits ten seconds. After that it fails with `CEMADEN slow`. Rain runs last in its queue message, so the other feeds do not wait for it, but it holds one of the four consumers. A run stopped before its last write blocks the next ones for 15 minutes.
+
+The row’s `last_error` says why a run failed:
+
+| `last_error` | Meaning |
+| --- | --- |
+| `CEMADEN setup` | A secret is missing. No request, checked again hourly. |
+| `CEMADEN sign-in` with a status or `fetch` | Sign-in gave no token. The next waits 1, 6, then 24 hours. |
+| `CEMADEN` with a status, or `fetch` | A request was refused or failed. |
+| `CEMADEN held`, `CEMADEN sign-in held` | A wait is running. No request. |
+| `CEMADEN busy` | The last run started less than five minutes ago or was cut short. No request. |
+| `CEMADEN store` | The state object could not be read or written. |
+| `CEMADEN parse`, `pages` or `floor` | The answer was malformed, too long or too small. |
+| `CEMADEN incomplete` | A page was missing, the read was cut short, or it was far smaller than the last whole one. |
+| `CEMADEN stalled` | CEMADEN answers but hardly any new reading has arrived for 20 minutes. |
+| `CEMADEN slow` | The run passed its time limit. |
+
+A day simulated through the scheduler gave 1,163 requests and 6 sign-ins when healthy and 5,483 requests with 18 pages in every run. With two seconds of delay in each start and request a healthy day gave 971. With pages of eight seconds in heavy rain it gave 392 requests and published nothing. With every data request refused it gave 25 requests, with every one failing 30. A sign-in that never gives a token gave 3 attempts, whether the service refuses or is down. A token that another client keeps invalidating gave 22 sign-ins. No case started more than nine requests in 60 seconds.
+
+Once enabled the source also adds up to 48 rows and 48 writes a day to the `feed_history` table described [below](#storage-and-request-costs). Its count is the gauges with rain or a reading left out of the totals in the last three hours.
+
+The standalone preview (`npm start`) never reads CEMADEN: it has no storage to keep the sign-in waits across restarts. To try the source locally use the Worker, whose local storage keeps them. Put both secrets in the git-ignored file `.dev.vars`, enable the row in the local database and start `npm run cf:local`. It counts against the same account.
 
 ## Observability
 

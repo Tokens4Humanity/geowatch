@@ -68,9 +68,10 @@ export async function pollOne(env, body, collect, now = seconds) {
   const { id, token } = body;
   const start = now();
   const row = await env.DB.prepare(
-    "UPDATE sources SET started=? WHERE id=? AND enabled=1 AND lease=? AND lease_until>? AND started IS NULL RETURNING interval_s,failures,object_key",
+    // A rain run can take 240 seconds and runs last in its message, so its claim counts from its own start.
+    "UPDATE sources SET started=?1,lease_until=CASE id WHEN 'rain' THEN ?1+300 ELSE lease_until END WHERE id=?2 AND enabled=1 AND lease=?3 AND lease_until>?1 AND started IS NULL RETURNING interval_s,failures,object_key",
   )
-    .bind(start, id, token, start)
+    .bind(start, id, token)
     .first();
   if (!row) return "skipped";
   let item;
@@ -79,13 +80,20 @@ export async function pollOne(env, body, collect, now = seconds) {
     if (!Array.isArray(item?.rows) || !Number.isFinite(item.at))
       throw Error("Invalid result");
   } catch (reason) {
-    const error = /^Upstream [0-9]{3}$/.test(reason?.message)
+    const error = /^(Upstream [0-9]{3}|CEMADEN [a-z0-9 -]{1,20})$/.test(
+      reason?.message,
+    )
       ? reason.message
       : "Fetch or validation failed";
     await env.DB.prepare(
       "UPDATE sources SET failures=failures+1,last_error=?,due=?,lease=NULL,lease_until=0 WHERE id=? AND lease=?",
     )
-      .bind(error, now() + retrySeconds(row.failures), id, token)
+      .bind(
+        error,
+        now() + Math.max(retrySeconds(row.failures), reason?.wait || 0),
+        id,
+        token,
+      )
       .run();
     return "failed";
   }

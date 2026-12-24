@@ -44,6 +44,14 @@ async function report(env, q) {
     headers: { "cache-control": "private,max-age=60" },
   });
 }
+const rainStore = (env) => ({
+  auth: env.PED_EMAIL &&
+    env.PED_PASSWORD && { email: env.PED_EMAIL, password: env.PED_PASSWORD },
+  get: async () => (await env.SNAPSHOTS.get("state/cemaden.json"))?.text(),
+  put: async (text) => {
+    await env.SNAPSHOTS.put("state/cemaden.json", text);
+  },
+});
 export default {
   async scheduled(controller, env) {
     await schedule(env);
@@ -54,6 +62,7 @@ export default {
   async queue(batch, env) {
     const process = async (id) => {
       if (!known(id)) throw Error("Unknown source");
+      if (id === "rain") return collect(id, null, rainStore(env));
       return collect(
         id,
         ["rj", "ce", "sp", "cpfl", "copel"].includes(id) ? cities() : null,
@@ -63,7 +72,10 @@ export default {
       batch.messages.map(async (msg) => {
         try {
           // Accept old single-job messages during a rolling release.
-          for (const job of [msg.body].flat()) {
+          // A rain run can take minutes and must not hold back the alerts it shares a message with.
+          for (const job of [msg.body]
+            .flat()
+            .sort((a, b) => (a.id === "rain") - (b.id === "rain"))) {
             if (job.kind === "notify") {
               await notifyPage(env, job, async (q) => {
                 try {

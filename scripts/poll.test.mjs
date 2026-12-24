@@ -20,6 +20,7 @@ function harness() {
     "0008_fire_perimeters",
   ])
     db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
+  db.exec(readFileSync("cloudflare/migrations/0010_rain.sql", "utf8"));
   const batches = [],
     store = new Map();
   const env = {
@@ -50,7 +51,12 @@ function harness() {
       delete: (key) => store.delete(key),
       put: (key, v) => store.set(key, v),
       get: (key) =>
-        store.has(key) ? { json: () => JSON.parse(store.get(key)) } : null,
+        store.has(key)
+          ? {
+              json: () => JSON.parse(store.get(key)),
+              text: () => store.get(key),
+            }
+          : null,
     },
   };
   return { db, env, batches, store };
@@ -63,7 +69,9 @@ test("D1 registry covers every feed once even on overlapping cron ticks", async 
       .flat()
       .map((j) => j.id)
       .sort(),
-    Object.keys({ ...origins, ...usOrigins }).sort(),
+    Object.keys({ ...origins, ...usOrigins })
+      .filter((id) => id !== "rain")
+      .sort(),
   );
 });
 test("duplicate delivery, parser failure, expiry and recovery", async () => {
@@ -377,6 +385,248 @@ test("delayed station snapshots last 24 hours, then expose only the last success
       .max_age_s,
     360,
   );
+});
+test("rain gauges ship disabled, then poll every five minutes and expire after fifteen", async () => {
+  const { env, db, batches } = harness();
+  const row = () => ({
+    ...db
+      .prepare(
+        "SELECT interval_s,max_age_s,enabled,records,partial,due,failures,last_error FROM sources WHERE id='rain'",
+      )
+      .get(),
+  });
+  let t = 1000;
+  await schedule(env, t);
+  assert.equal(
+    batches.flat().some((j) => j.id === "rain"),
+    false,
+  );
+  assert.deepEqual(
+    [row().interval_s, row().max_age_s, row().enabled],
+    [300, 900, 0],
+  );
+  assert.equal(await snapshot(env, "rain", t), null);
+  db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
+  const due = async () => {
+    await schedule(env, t);
+    return batches.at(-1).find((j) => j.id === "rain");
+  };
+  const item = (failed = []) => ({
+    at: t * 1000,
+    rows: [
+      { id: "invented_1", h1: 10.4, h3: 17.4 },
+      { id: "invented_2", h3: 2 },
+    ],
+    dry: [[-23.5, -46.5]],
+    dropped: 3,
+    flagged: 1,
+    failed,
+    partial: failed.length > 0,
+  });
+  const publish = async (failed) =>
+    pollOne(
+      env,
+      await due(),
+      async () => item(failed),
+      () => t,
+    );
+  // The claim of a rain run counts from its own start, and that of any other source from the dispatch.
+  await schedule(env, t);
+  for (const [id, until] of [
+    ["rain", t + 590],
+    ["fire", t + 300],
+  ]) {
+    const job = batches.flat().findLast((j) => j.id === id);
+    let claim;
+    await pollOne(
+      env,
+      job,
+      async () => {
+        claim = db
+          .prepare("SELECT lease_until FROM sources WHERE id=?")
+          .get(id).lease_until;
+        throw Error("stop");
+      },
+      () => t + 290,
+    );
+    assert.equal(claim, until, id);
+  }
+  db.exec("UPDATE sources SET due=0,failures=0 WHERE id='rain'");
+  assert.equal(await publish(["AC"]), "published");
+  assert.deepEqual([row().records, row().partial, row().due], [2, 1, t + 300]);
+  const feed = await snapshot(env, "rain", t + 300);
+  assert.deepEqual(feed.dry, item().dry);
+  assert.deepEqual([feed.dropped, feed.flagged, feed.failed], [3, 1, ["AC"]]);
+  assert.equal(feed.delayed, undefined);
+  assert.equal((await snapshot(env, "rain", t + 391)).delayed, true);
+  assert.notEqual(await snapshot(env, "rain", t + 899), null);
+  assert.equal(await snapshot(env, "rain", t + 900), null);
+  assert.equal((await history(env, false, t)).series.rain.at(-1), 2);
+  assert.equal((await history(env, true, t)).series.rain, undefined);
+  for (const [message, saved, wait] of [
+    ["CEMADEN 429", "CEMADEN 429", 4800],
+    ["CEMADEN sign-in 401", "CEMADEN sign-in 401", 3600],
+    ["CEMADEN sign-in held", "CEMADEN sign-in held", 10],
+    ["CEMADEN setup", "CEMADEN setup", 3600],
+    ["CEMADEN <script>", "Fetch or validation failed", 300],
+    ["CEMADEN " + "a".repeat(21), "Fetch or validation failed", 300],
+    ["CEMADEN ", "Fetch or validation failed", undefined],
+  ]) {
+    t += 7200;
+    const { failures } = row();
+    const refused = async () => {
+      throw Object.assign(Error(message), { wait });
+    };
+    assert.equal(await pollOne(env, await due(), refused, () => t), "failed");
+    assert.equal(row().last_error, saved);
+    assert.equal(row().due, t + Math.max(wait || 0, retrySeconds(failures)));
+  }
+  assert.ok(retrySeconds(0) < 300 && retrySeconds(2) > 10);
+});
+test("the Worker reads CEMADEN only when the source is enabled and both secrets are set", async () => {
+  const { default: worker } = await import("../cloudflare/worker.mjs");
+  const { env, db, batches, store } = harness();
+  const real = [globalThis.fetch, globalThis.caches, console.log, console.warn];
+  const sent = [];
+  const gauges = (at) =>
+    Array.from({ length: 1027 }, (_, i) => ({
+      cidade: "BELO HORIZONTE",
+      codestacao: "fill" + i,
+      datahora: new Date(at - (i < 1026 ? 600000 : 10500000))
+        .toISOString()
+        .slice(0, 19)
+        .replace("T", " "),
+      id_sensor: 10,
+      latitude: -19.9,
+      longitude: -43.9,
+      nome: "Centro",
+      qualificacao: i ? "0000" : "0004",
+      uf: "MG",
+      valor: i ? 0 : 12.4,
+    }));
+  globalThis.fetch = async (url, options) => {
+    sent.push([String(url).split("?")[0], options]);
+    if (String(url).includes("sgaa"))
+      return Response.json({ token: "t1", timeToExp: 1 }, { status: 201 });
+    return sent.filter(([sentUrl]) => sentUrl.includes("/PED/")).length % 2
+      ? Response.json({ data: gauges(Date.now()), scroll: "s" })
+      : Response.json({ Info: "Nenhum resultado" }, { status: 202 });
+  };
+  globalThis.caches = {
+    default: { match: async () => {}, put: async () => {} },
+  };
+  console.log = console.warn = () => {};
+  const api = () =>
+    worker.fetch(new Request("https://geowatch.local/api/rain"), env, {
+      waitUntil() {},
+    });
+  const deliver = async () => {
+    db.exec("UPDATE sources SET due=0 WHERE id='rain'");
+    await schedule(env, Math.floor(Date.now() / 1000));
+    const job = batches.at(-1).find((j) => j.id === "rain");
+    if (job)
+      await worker.queue(
+        {
+          messages: [
+            {
+              body: [job],
+              ack() {},
+              retry() {
+                throw Error("The queue message was retried");
+              },
+            },
+          ],
+        },
+        env,
+      );
+    return {
+      job: !!job,
+      ...db
+        .prepare(
+          "SELECT failures,last_error,records FROM sources WHERE id='rain'",
+        )
+        .get(),
+    };
+  };
+  const secrets = { PED_EMAIL: "ops@example.org", PED_PASSWORD: "pw" };
+  try {
+    Object.assign(env, secrets);
+    assert.equal((await deliver()).job, false);
+    assert.equal((await api()).status, 503);
+    db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
+    for (const missing of ["PED_EMAIL", "PED_PASSWORD"]) {
+      Object.assign(env, secrets, { [missing]: undefined });
+      assert.equal((await deliver()).last_error, "CEMADEN setup");
+    }
+    assert.equal((await api()).status, 503);
+    assert.deepEqual([sent.length, [...store.keys()]], [0, []]);
+    Object.assign(env, secrets);
+    assert.deepEqual(await deliver(), {
+      job: true,
+      failures: 0,
+      last_error: null,
+      records: 1,
+    });
+    assert.deepEqual(
+      sent.map(([url, options]) => [url, options.redirect, options.body]),
+      [
+        [
+          "https://sgaa.cemaden.gov.br/SGAA/rest/controle-token/tokens",
+          "manual",
+          '{"email":"ops@example.org","password":"pw"}',
+        ],
+        [
+          "https://sws.cemaden.gov.br/PED/rest/pcds/pcds-dados-pg",
+          "manual",
+          undefined,
+        ],
+        [
+          "https://sws.cemaden.gov.br/PED/rest/controle-paginacao/pagina",
+          "manual",
+          undefined,
+        ],
+      ],
+    );
+    assert.deepEqual(
+      sent.slice(1).map(([, options]) => options.headers.token),
+      ["t1", "t1"],
+    );
+    assert.equal(JSON.parse(store.get("state/cemaden.json")).token, "t1");
+    const response = await api();
+    const text = await response.text();
+    assert.equal(response.status, 200);
+    assert.deepEqual(
+      [JSON.parse(text).rows[0].h1, JSON.parse(text).dry.length],
+      [12.4, 1025],
+    );
+    assert.doesNotMatch(text, /t1|ops@|"pw"|token|password/);
+    // The stored token is reused, and a run that starts inside the guard of the last one sends nothing.
+    sent.length = 0;
+    assert.equal((await deliver()).last_error, "CEMADEN busy");
+    assert.equal(sent.length, 0);
+    // Rain runs last in its message, so a long run never holds back the alerts beside it.
+    store.clear();
+    db.exec("UPDATE sources SET due=0,lease=NULL,lease_until=0");
+    await schedule(env, Math.floor(Date.now() / 1000));
+    const jobs = batches.at(-1);
+    await worker.queue(
+      {
+        messages: [
+          {
+            body: ["rain", "alert"].map((id) => jobs.find((j) => j.id === id)),
+            ack() {},
+          },
+        ],
+      },
+      env,
+    );
+    assert.deepEqual(
+      sent.map(([url]) => new URL(url).hostname.split(".")[0]),
+      ["idapfile", "sgaa", "sws", "sws"],
+    );
+  } finally {
+    [globalThis.fetch, globalThis.caches, console.log, console.warn] = real;
+  }
 });
 test("an edge hit never passes Cloudflare's four-hour browser lifetime to a live feed", async () => {
   const { browserFeed } = await import("../cloudflare/worker.mjs");

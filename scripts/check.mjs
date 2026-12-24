@@ -1854,6 +1854,1282 @@ test("seven equally weighted days exclude current level and reject incomplete da
   rows.pop();
   assert.equal(report(page()).avg7, null);
 });
+const rainUfs =
+  "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(
+    " ",
+  );
+const rainSignIn =
+  "https://sgaa.cemaden.gov.br/SGAA/rest/controle-token/tokens";
+const rainDone = {
+  Info: "Nenhum resultado foi encontrado para essa requisição!",
+};
+async function rainLab() {
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const recorded = Date.UTC(2026, 11, 24, 3, 52, 15);
+  const lab = vm.runInNewContext(
+    code.split("export {")[0] + ";({rainFeed,rain})",
+    {
+      AbortSignal: {
+        timeout: (ms) => {
+          net.timeouts.push(ms);
+          return AbortSignal.timeout(ms);
+        },
+      },
+      Blob,
+      setTimeout,
+      fetch: (...args) => net.fetch(...args),
+    },
+  );
+  const stamps = new Map();
+  const stamp = (at) => {
+    if (!stamps.has(at))
+      stamps.set(at, new Date(at).toISOString().slice(0, 19).replace("T", " "));
+    return stamps.get(at);
+  };
+  const reading = (at, change = {}) => ({
+    cidade: "BELO HORIZONTE",
+    codestacao: "invented_0",
+    datahora: stamp(at),
+    id_sensor: 10,
+    latitude: -19.9,
+    longitude: -43.9,
+    nome: "Centro",
+    qualificacao: "0000",
+    uf: "MG",
+    valor: 0,
+    ...change,
+  });
+  // Five invented gauges: silent, set aside, with a fast clock, in rain and dry.
+  const minutes = (from, to, step = 10) =>
+    Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+  const readings = [
+    ["silent", "AM", -3.1231, -60.4567, [110, 150, 170], [0, 0.2, 0]],
+    ["aside", "MG", -20.1, -43.2, [150, 160, 180], [0.2, 0, 40]],
+    ["fast", "SP", -22.3, -48.4, minutes(80, 270), Array(20).fill(0.3)],
+    ["rain", "RS", -30.5, -53.6, minutes(170, 230), [0, 1, 0.5, 2, 3, 1.5, 1]],
+    ["dry", "RJ", -22.7, -42.8, [60, 120], [0, 0]],
+  ].flatMap(([id, uf, latitude, longitude, stamps, values]) =>
+    stamps.map((minute, i) =>
+      reading(Date.UTC(2026, 11, 24, 0, minute), {
+        codestacao: "invented_" + id,
+        cidade: "MUNICÍPIO " + uf,
+        nome: "Estação " + id,
+        uf,
+        latitude,
+        longitude,
+        valor: values[i],
+        qualificacao: values[i] > 30 ? "0002" : values[i] ? "0004" : "0000",
+      }),
+    ),
+  );
+  // The adapter rejects a national read with fewer than 1,000 live gauges.
+  const filler = (at, count = 1026) =>
+    Array.from({ length: count + 1 }, (_, i) => {
+      // The last one repeats a gauge near the start of the three hours, where a whole read begins.
+      const n = i < count ? i : 9;
+      return reading(at - (i < count ? 600000 : 10500000), {
+        codestacao: "fill" + n,
+        uf: rainUfs[n % 27],
+        latitude: -1,
+      });
+    });
+  // A dry country: 1,026 gauges that report once an hour, a sixth of them at each ten minutes. The readings stop at `end`.
+  const steady = (at, end = at) =>
+    filler(at)
+      .slice(0, 1026)
+      .flatMap((r, i) => {
+        const mark = (i % 6) * 600000,
+          last = Math.floor((at - mark) / 3600000) * 3600000 + mark;
+        return [2, 1, 0]
+          .map((hours) => last - hours * 3600000)
+          .filter((t) => t <= end)
+          .map((t) => ({ ...r, datahora: stamp(t) }));
+      });
+  // Pages as the service cuts them: in time order, every page full except the last.
+  const paged = (list, size) => {
+    const sorted = list.toSorted((a, b) => (a.datahora < b.datahora ? -1 : 1));
+    return Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
+      sorted.slice(i * size, (i + 1) * size),
+    );
+  };
+  const store = (auth = { email: "ops@example.org", password: "pw" }) => {
+    const box = { auth, text: undefined, puts: [] };
+    box.get = async () => box.text;
+    box.put = async (text) => {
+      box.text = text;
+      box.puts.push(text);
+    };
+    return box;
+  };
+  const net = {
+    calls: [],
+    waits: [],
+    timeouts: [],
+    signs: 0,
+    clock: 0,
+    latency: 0,
+  };
+  // plan.sign(n) and plan.page(index, token, n) return a reply, or an Error to throw.
+  const poll = async (at, box, plan = {}) => {
+    Object.assign(net, { calls: [], waits: [], clock: at });
+    const pages = plan.pages || [steady(at)];
+    const call = async (url, options) => {
+      net.calls.push({ at: net.clock, url, options });
+      net.clock += net.latency;
+      let reply;
+      if (url === rainSignIn) {
+        const n = ++net.signs;
+        reply = plan.sign
+          ? plan.sign(n)
+          : { token: "token" + n, timeToExp: 14400000 };
+      } else {
+        const index = url.includes("/pcds/pcds-dados-pg?")
+          ? 0
+          : +/^s\+(\d+)\/==$/.exec(
+              decodeURIComponent(url.split("pagina?scroll=")[1]),
+            )[1] + 1;
+        reply = plan.page?.(index, options.headers.token);
+        if (reply === undefined)
+          reply = pages[index]
+            ? { data: pages[index], scroll: "s+" + index + "/==" }
+            : rainDone;
+      }
+      if (reply instanceof Error) throw reply;
+      return reply;
+    };
+    const pause = async (ms) => {
+      net.waits.push(ms);
+      net.clock += ms;
+    };
+    return JSON.parse(
+      JSON.stringify(await lab.rainFeed(at, box, call, pause, () => net.clock)),
+    );
+  };
+  const refusal = (status, after) =>
+    Object.assign(Error("Upstream " + status), { after });
+  // One line per run: requests sent, the error or the live count, the wait asked of the scheduler.
+  const run = async (at, box, plan) => {
+    const result = await poll(at, box, plan).catch((e) => e);
+    return [
+      net.calls.length,
+      result.message || result.rows.length + result.dry.length,
+      Math.round(result.wait),
+    ];
+  };
+  return {
+    ...lab,
+    readings,
+    recorded,
+    reading,
+    filler,
+    paged,
+    steady,
+    store,
+    net,
+    poll,
+    run,
+    refusal,
+  };
+}
+test("CEMADEN rain gauges are read in one national pass with a token, in UTC", async () => {
+  const lab = await rainLab();
+  const { recorded: at, net } = lab;
+  const zone = process.env.TZ;
+  // A stamp parsed as local time must not pass on a machine that happens to run in UTC.
+  process.env.TZ = "America/Sao_Paulo";
+  try {
+    const idle = lab.store(undefined);
+    idle.auth = undefined;
+    assert.deepEqual(await lab.run(at, idle), [0, "CEMADEN setup", 3600]);
+    assert.equal(idle.puts.length, 0);
+    await assert.rejects(lab.rainFeed(at, null), /^Error: CEMADEN setup$/);
+    const box = lab.store();
+    const pages = lab.paged([...lab.readings, ...lab.filler(at)], 1000);
+    let saved;
+    const feed = await lab.poll(at, box, {
+      pages,
+      page(index) {
+        if (!index) saved = JSON.parse(box.text);
+      },
+    });
+    assert.deepEqual(
+      net.calls.map(({ url, options }) => [
+        url,
+        options.method,
+        { ...options.headers },
+        options.body,
+      ]),
+      [
+        [
+          rainSignIn,
+          "POST",
+          { "Content-Type": "application/json" },
+          '{"email":"ops@example.org","password":"pw"}',
+        ],
+        [
+          "https://sws.cemaden.gov.br/PED/rest/pcds/pcds-dados-pg?rede=11&tipoestacao=1&sensor=10&datainicio=202612240052&datafim=202612240522",
+          undefined,
+          { token: "token1" },
+          undefined,
+        ],
+        ...[0, 1].map((index) => [
+          "https://sws.cemaden.gov.br/PED/rest/controle-paginacao/pagina?scroll=s%2B" +
+            index +
+            "%2F%3D%3D",
+          undefined,
+          { token: "token1" },
+          undefined,
+        ]),
+      ],
+    );
+    // The token is stored before the first reading is requested, and the guard before the sign-in.
+    assert.equal(saved.token, "token1");
+    assert.equal(JSON.parse(box.puts[0]).lease, at + 900000);
+    assert.equal(JSON.parse(box.text).lease, at + 290000);
+    assert.equal(feed.at, at);
+    assert.deepEqual(
+      feed.rows.filter((r) => !r.id.startsWith("fill")),
+      [
+        {
+          id: "invented_aside",
+          name: "Estação aside",
+          city: "MUNICÍPIO MG",
+          uf: "MG",
+          lat: -20.1,
+          lng: -43.2,
+          t: Date.UTC(2026, 11, 24, 3, 0),
+          h3: 0.2,
+          odd: 40,
+        },
+        {
+          id: "invented_fast",
+          name: "Estação fast",
+          city: "MUNICÍPIO SP",
+          uf: "SP",
+          lat: -22.3,
+          lng: -48.4,
+          t: at,
+          h3: 5.4,
+          h1: 1.8,
+        },
+        {
+          id: "invented_rain",
+          name: "Estação rain",
+          city: "MUNICÍPIO RS",
+          uf: "RS",
+          lat: -30.5,
+          lng: -53.6,
+          t: Date.UTC(2026, 11, 24, 3, 50),
+          h3: 9,
+          h1: 9,
+        },
+        {
+          id: "invented_silent",
+          name: "Estação silent",
+          city: "MUNICÍPIO AM",
+          uf: "AM",
+          lat: -3.123,
+          lng: -60.457,
+          t: Date.UTC(2026, 11, 24, 2, 50),
+          h3: 0.2,
+        },
+      ],
+    );
+    assert.deepEqual(
+      [feed.dry.length, feed.dropped, feed.flagged, feed.failed, feed.partial],
+      [1027, 0, 1, [], false],
+    );
+    assert.ok(feed.dry.some(([lat, lng]) => lat === -22.7 && lng === -42.8));
+    assert.doesNotMatch(JSON.stringify(feed), /token|password|ops@/);
+    assert.deepEqual(await lab.run(at + 289000, box), [0, "CEMADEN busy", 300]);
+    assert.deepEqual(await lab.run(at + 290000, box), [2, 1026, NaN]);
+    assert.deepEqual(
+      net.calls.map(({ options }) => options.headers.token),
+      ["token1", "token1"],
+    );
+    assert.equal(net.signs, 1);
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+test("a malformed, implausible or unvalidated CEMADEN reading never passes as a healthy total", async () => {
+  const lab = await rainLab();
+  const { recorded: at, reading } = lab;
+  const minutes = (n) => at - n * 60000;
+  // Each case is one extra gauge beside 1,026 dry ones: its row, whether it is dry, dropped and flagged counts.
+  const one = async (...list) => {
+    const box = lab.store();
+    const feed = await lab.poll(at, box, {
+      pages: [[...list, ...lab.filler(at)]],
+    });
+    const [row] = feed.rows;
+    return [
+      row && [row.h1, row.h3, row.odd, row.t - at],
+      feed.dry.length - 1026,
+      feed.dropped,
+      feed.flagged,
+    ];
+  };
+  const wet = (ago, mm = 5, change) =>
+    reading(minutes(ago), { valor: mm, qualificacao: "0004", ...change });
+  assert.deepEqual(await one(wet(10)), [[5, 5, undefined, -600000], 0, 0, 0]);
+  assert.deepEqual(await one(reading(minutes(10))), [undefined, 1, 0, 0]);
+  assert.deepEqual(await one(wet(119)), [
+    [undefined, 5, undefined, -7140000],
+    0,
+    0,
+    0,
+  ]);
+  assert.deepEqual(await one(wet(121)), [undefined, 0, 1, 0]);
+  // The hour and the three hours end at the request for a gauge whose clock is not ahead.
+  assert.deepEqual(
+    (await one(wet(59), wet(60, 2), wet(61, 4)))[0].slice(0, 2),
+    [5, 11],
+  );
+  assert.deepEqual(
+    (
+      await one(wet(179), wet(180, 2), wet(10, 0, { qualificacao: "0000" }))
+    )[0].slice(0, 2),
+    [0, 5],
+  );
+  // A clock 40 minutes ahead: the hour ends at its last stamp and no longer covers 100 minutes of stamps.
+  assert.deepEqual(
+    await one(
+      wet(-40, 1),
+      wet(19, 2),
+      wet(20, 4),
+      wet(30, 8),
+      wet(139, 16),
+      wet(140, 32),
+    ),
+    [[3, 31, undefined, 0], 0, 0, 0],
+  );
+  assert.deepEqual(await one(wet(-89, 1), wet(10, 2)), [
+    [1, 3, undefined, 0],
+    0,
+    0,
+    0,
+  ]);
+  assert.deepEqual(await one(wet(-91, 1), wet(10, 2)), [
+    [2, 2, undefined, -600000],
+    0,
+    0,
+    0,
+  ]);
+  // Only the two quality codes seen on ordinary readings are added.
+  for (const code of ["0002", "0001", "4", "", undefined, null, 4])
+    assert.deepEqual(
+      await one(wet(10, 33.568, { qualificacao: code }), wet(20, 0.2)),
+      [[0.2, 0.2, 33.57, -600000], 0, 0, 1],
+      String(code),
+    );
+  assert.deepEqual(await one(wet(10, 33.568, { qualificacao: "0002" })), [
+    [undefined, 0, 33.57, -600000],
+    0,
+    0,
+    1,
+  ]);
+  assert.deepEqual(await one(reading(minutes(10), { qualificacao: "0002" })), [
+    undefined,
+    1,
+    0,
+    1,
+  ]);
+  const six = (mm) => [0, 10, 20, 30, 40, 50].map((ago) => wet(ago, mm));
+  assert.deepEqual((await one(...six(50.8)))[0].slice(0, 2), [304.8, 304.8]);
+  assert.deepEqual(await one(...six(51)), [undefined, 0, 1, 0]);
+  const long = (mm) =>
+    Array.from({ length: 12 }, (_, i) => wet(65 + i * 9, mm));
+  assert.deepEqual((await one(...long(95)))[0].slice(0, 2), [undefined, 1140]);
+  assert.deepEqual(await one(...long(96)), [undefined, 0, 1, 0]);
+  for (const nome of ["Estação de Testes", "TESTE 2", "Sala de teste"])
+    assert.deepEqual(
+      await one(wet(10, 5, { nome })),
+      [undefined, 0, 0, 0],
+      nome,
+    );
+  assert.deepEqual((await one(wet(10, 5, { nome: "Contestado" })))[0][0], 5);
+  const bad = [
+    { codestacao: 900000001 },
+    { codestacao: "x" },
+    { codestacao: "a b c d" },
+    { codestacao: { toString: () => "invented_0" } },
+    { id_sensor: 240 },
+    { id_sensor: "10" },
+    { datahora: "24/12/2026 03:40" },
+    { datahora: null },
+    { valor: -1 },
+    { valor: "5" },
+    { valor: null },
+    { valor: Infinity },
+    { latitude: "-19.9" },
+    { latitude: 7 },
+    { latitude: null },
+    { longitude: "-43.9" },
+    { longitude: 0 },
+    { uf: "mg" },
+    { uf: "XX" },
+    { uf: ["MG"] },
+    { uf: { toString: () => "MG" } },
+    { uf: undefined },
+  ];
+  // One malformed reading leaves its gauge out whole and not the country.
+  for (const change of bad)
+    assert.deepEqual(
+      await one(wet(10, 5, change)),
+      [undefined, 0, 1, 0],
+      JSON.stringify(change),
+    );
+  assert.deepEqual(await one(wet(20, 9), wet(10, 5, { valor: null })), [
+    undefined,
+    0,
+    1,
+    0,
+  ]);
+  assert.deepEqual(await one(null), [undefined, 0, 1, 0]);
+  // A reading sent twice is added once.
+  assert.deepEqual((await one(wet(10), wet(20, 2), wet(10)))[0][0], 7);
+  const broken50 = Array.from({ length: 50 }, (_, i) =>
+    wet(10, null, { codestacao: "odd" + (100 + i) }),
+  );
+  for (const [pages, message] of [
+    [[[...broken50, ...broken50, ...lab.filler(at)]], 1026],
+    [[[null, ...broken50, ...lab.filler(at)]], "CEMADEN parse"],
+    [[lab.filler(at, 8001)], "CEMADEN parse"],
+    [[lab.filler(at, 999)], "CEMADEN floor"],
+    [[], "CEMADEN incomplete"],
+    [lab.paged(lab.filler(at), 50), "CEMADEN pages"],
+    [lab.paged(lab.filler(at, 80000), 30000), "CEMADEN pages"],
+  ])
+    assert.equal((await lab.run(at, lab.store(), { pages }))[1], message);
+  assert.equal(
+    (
+      await lab.run(at, lab.store(), { pages: lab.paged(lab.filler(at), 53) })
+    )[1],
+    1026,
+  );
+  for (const reply of [
+    { data: lab.filler(at) },
+    { data: lab.filler(at), scroll: 7 },
+    { data: [] },
+    { data: "x", Info: 3 },
+    [],
+    "text",
+    null,
+  ])
+    assert.equal(
+      (
+        await lab.run(at, lab.store(), {
+          page: (index) => (index ? rainDone : reply),
+        })
+      )[1],
+      Array.isArray(reply?.data) && reply.data.length
+        ? "CEMADEN pages"
+        : "CEMADEN parse",
+      JSON.stringify(reply),
+    );
+  // A state with no live gauge is named. It is not drawn as a dry state.
+  const gap = await lab.poll(at, lab.store(), {
+    pages: [lab.filler(at, 1300).filter((r) => !["SP", "AC"].includes(r.uf))],
+  });
+  assert.deepEqual([gap.failed, gap.partial], [["AC", "SP"], true]);
+  // Every gauge reports at least hourly. A state of 20 gauges or more with under 75% heard in 90 minutes makes the read partial.
+  for (const [count, silent, partial] of [
+    [20, 5, false],
+    [20, 6, true],
+    [19, 19, false],
+  ]) {
+    const state = Array.from({ length: count }, (_, i) =>
+      reading(minutes(i < silent ? 91 : 89), {
+        codestacao: "state" + i,
+        uf: "RR",
+      }),
+    );
+    const others = lab.filler(at, 1300).filter((r) => r.uf !== "RR");
+    const { failed, ...feed } = await lab.poll(at, lab.store(), {
+      pages: [[...state, ...others]],
+    });
+    assert.deepEqual([failed, feed.partial], [[], partial]);
+  }
+  // A stored state that cannot be parsed starts over. A failed read or write stops before any request.
+  for (const text of [
+    "",
+    "{",
+    "null",
+    "7",
+    "[]",
+    '"x"',
+    '{"token":7,"lease":"x","until":{},"locked":null}',
+  ]) {
+    const box = lab.store();
+    box.text = text;
+    assert.deepEqual(await lab.run(at, box), [3, 1026, NaN], text);
+  }
+  const broken = lab.store();
+  broken.text = '{"token":"kept","until":0}';
+  broken.get = async () => {
+    throw Error("R2");
+  };
+  assert.deepEqual(await lab.run(at, broken), [0, "CEMADEN store", 300]);
+  assert.equal(broken.puts.length, 0);
+  const sealed = lab.store();
+  sealed.put = async () => {
+    throw Error("R2");
+  };
+  assert.deepEqual(await lab.run(at, sealed), [0, "CEMADEN store", 300]);
+});
+test("a CEMADEN read cut short, with a page missing or far smaller than the last one is never published", async () => {
+  const lab = await rainLab();
+  const { recorded: at, net, run } = lab;
+  const wave = (count, step, from, name) =>
+    Array.from({ length: count }, (_, i) =>
+      Array.from({ length: Math.ceil(180 / step) }, (_, n) =>
+        lab.reading(at - (from + n * step) * 60000, {
+          codestacao: name + i,
+          uf: rainUfs[i % 27],
+          qualificacao: step === 10 ? "0004" : "0000",
+          valor: step === 10 ? 0.2 : 0,
+        }),
+      ),
+    ).flat();
+  // Dry gauges report hourly and wet ones every ten minutes, some with a clock ahead.
+  const list = [
+    ...wave(1100, 60, 42, "dry"),
+    ...wave(200, 10, 2, "wet"),
+    ...wave(20, 10, -38, "fast"),
+  ];
+  const pages = lab.paged(list, 1470);
+  const read = async (pages, change) => {
+    const box = lab.store();
+    box.text = JSON.stringify({ token: "t", ...change });
+    return (await run(at, box, { pages }))[1];
+  };
+  assert.equal(pages.length, 5);
+  assert.equal(await read(pages), 1320);
+  for (let i = 1; i < pages.length; i++)
+    assert.match(
+      String(await read(pages.slice(0, i))),
+      /incomplete|stalled/,
+      "cut " + i,
+    );
+  for (let i = 0; i < pages.length - 1; i++)
+    assert.equal(
+      await read(pages.toSpliced(i, 1)),
+      "CEMADEN incomplete",
+      "without page " + i,
+    );
+  // A page may end exactly between two stamps. Where a page is missing there, both stamps are short.
+  const busy = lab.paged(wave(1100, 10, 5, "wet"), 1200);
+  const exact = lab.paged(wave(1100, 10, 5, "wet"), 6600);
+  exact[2].pop();
+  assert.equal(await read(exact), 1100);
+  assert.equal(await read(busy), 1100);
+  for (let i = 1; i < busy.length - 1; i++)
+    assert.equal(
+      await read(busy.toSpliced(i, 1)),
+      "CEMADEN incomplete",
+      "without busy page " + i,
+    );
+  // The last page of a whole read can hold only a few stamps ahead of the request.
+  const sparse = lab.paged(
+    [
+      ...wave(1100, 10, 12, "wet"),
+      ...wave(3, 180, -8, "fast"),
+      ...wave(3, 180, 2, "late"),
+    ],
+    lab.paged(wave(1100, 10, 12, "wet"), 1e6)[0].length + 3,
+  );
+  assert.equal(sparse.length, 2);
+  assert.equal(await read(sparse), 1106);
+  // A full last page is the end with the usual message and readings ahead of the request.
+  const even = lab.paged(list, list.length / 4);
+  assert.equal(await read(even), 1320);
+  const other = lab.store();
+  other.text = '{"token":"t"}';
+  assert.equal(
+    (
+      await run(at, other, {
+        pages: even,
+        page: (index) => (index === 4 ? { Info: "Erro interno" } : undefined),
+      })
+    )[1],
+    "CEMADEN incomplete",
+  );
+  assert.equal(
+    await read([pages[0], pages[2], pages[1], ...pages.slice(3)]),
+    "CEMADEN incomplete",
+  );
+  assert.equal(
+    await read([...pages.slice(0, 2), ...pages.slice(1)]),
+    "CEMADEN incomplete",
+  );
+  // A cut that still ends minutes ago shows only in its last page, which is full.
+  const small = lab.paged(list, 510);
+  assert.equal(await read(small), 1320);
+  assert.equal(await read(small.slice(0, -1)), "CEMADEN incomplete");
+  // The service stops: gauges with fast clocks go on looking fresh, but nothing new arrives.
+  const stopped = lab.store();
+  const old = (now) =>
+    [...lab.steady(now, at), ...wave(60, 10, -58, "fast")].filter(
+      (r) => Date.parse(r.datahora + "Z") > now - 10800000,
+    );
+  const minutes = [];
+  for (let m = 0; m <= 90; m += 6) {
+    const now = at + m * 60000;
+    if ((await run(now, stopped, { pages: [old(now)] }))[1] > 1000)
+      minutes.push(m);
+  }
+  assert.deepEqual(minutes, [0, 6, 12, 18]);
+  // Without an earlier run the share of gauges read in the last 50 minutes decides.
+  for (const [m, result] of [
+    [40, 1086],
+    [55, "CEMADEN stalled"],
+  ])
+    assert.equal(
+      (
+        await run(at + m * 60000, lab.store(), {
+          pages: [old(at + m * 60000)],
+        })
+      )[1],
+      result,
+    );
+  // A reading ahead of the request is not a recent one.
+  assert.equal(
+    await read([
+      [...lab.steady(at, at - 3300000), ...wave(120, 60, -5, "fast")],
+    ]),
+    "CEMADEN stalled",
+  );
+  // Four gauges that go on reporting do not make a running service.
+  const few4 = lab.store();
+  for (const [m, result] of [
+    [0, 1030],
+    [24, "CEMADEN stalled"],
+  ]) {
+    const now = at + m * 60000;
+    const pages = [
+      [
+        ...lab.steady(now, at),
+        ...Array.from({ length: 72 }, (_, i) =>
+          lab.reading(now - 120000 - (i % 18) * 600000, {
+            codestacao: "live" + Math.floor(i / 18),
+          }),
+        ),
+      ],
+    ];
+    assert.equal((await run(now, few4, { pages }))[1], result);
+  }
+  // It publishes again with the first new readings, and a dry day never looks like a stop.
+  assert.equal((await run(at + 5760000, stopped))[1], 1026);
+  for (let m = 6; m <= 360; m += 6)
+    assert.equal((await run(at + 5760000 + m * 60000, stopped))[1], 1026);
+  // Compared with the last whole read for one hour. The hourly reports move the readings by a third.
+  const last = { gauges: 1320, readings: list.length };
+  const few = (count) =>
+    lab.paged(
+      list.filter(
+        (r) =>
+          !r.codestacao.startsWith("dry") || +r.codestacao.slice(3) < count,
+      ),
+      1470,
+    );
+  for (const [some, change, result] of [
+    [few(840), { ...last, full: at - 300000 }, 1060],
+    [few(830), { ...last, full: at - 300000 }, "CEMADEN incomplete"],
+    [few(830), { ...last, full: at - 3599000 }, "CEMADEN incomplete"],
+    [few(830), { ...last, full: at - 3600000 }, 1050],
+    [
+      pages,
+      { gauges: 1320, readings: 2 * list.length + 2, full: at - 300000 },
+      "CEMADEN incomplete",
+    ],
+    [
+      pages,
+      { gauges: 1320, readings: 2 * list.length, full: at - 300000 },
+      1320,
+    ],
+  ])
+    assert.equal(await read(some, change), result);
+  const box = lab.store();
+  await run(at, box, { pages });
+  const saved = JSON.parse(box.text);
+  assert.deepEqual(
+    [saved.full, saved.gauges, saved.readings],
+    [at, 1320, list.length],
+  );
+  // No request starts after 220 seconds. With its timeout a run ends inside the 300 second claim.
+  net.latency = 19000;
+  const slow = lab.store();
+  slow.text = '{"token":"t"}';
+  assert.deepEqual(await run(at, slow, { pages: lab.paged(list, 370) }), [
+    9,
+    "CEMADEN slow",
+    300,
+  ]);
+  assert.ok(net.calls.at(-1).at - at <= 220000);
+  // A renewal that comes too late in the run is not sent, not counted and does not lose the token.
+  const late = lab.store();
+  late.text = '{"token":"t"}';
+  net.signs = 0;
+  assert.deepEqual(
+    await run(at, late, {
+      pages: lab.paged(list, 370),
+      page: (index) => (index === 8 ? lab.refusal(401) : undefined),
+    }),
+    [9, "CEMADEN slow", 300],
+  );
+  const { token, denied, locked } = JSON.parse(late.text);
+  assert.deepEqual([net.signs, token, denied, locked], [0, "t", 0, 0]);
+  net.latency = 0;
+});
+test("a CEMADEN refusal or a failed sign-in is held, honours Retry-After and is never repeated at once", async () => {
+  const lab = await rainLab();
+  const { recorded, net, refusal, run } = lab;
+  const state = (box) => JSON.parse(box.text);
+  const box = lab.store();
+  let at = recorded;
+  await run(at, box);
+  at += 300000;
+  const two = (at) => lab.paged(lab.filler(at), 1000);
+  assert.deepEqual(
+    await run(at, box, {
+      pages: two(at),
+      page: (index) => (index ? refusal(429) : undefined),
+    }),
+    [2, "CEMADEN 429", 3630],
+  );
+  assert.deepEqual(await run(at + 300000, box), [0, "CEMADEN held", 3300]);
+  assert.deepEqual(await run(at + 3599000, box), [0, "CEMADEN held", 300]);
+  const waits = [3630];
+  for (const [after, wait] of [
+    ["30", 3630],
+    [undefined, 3630],
+    ["30000", 30030],
+    [(now) => new Date(now + 40000000).toUTCString(), 40030],
+    ["999999", 86430],
+  ]) {
+    at += waits.at(-1) * 1000;
+    const header = typeof after === "function" ? after(at) : after;
+    const [requests, , got] = await run(at, box, {
+      page: () => refusal(429, header),
+    });
+    assert.deepEqual([requests, got], [1, wait], header);
+    waits.push(got);
+  }
+  assert.equal(net.signs, 1);
+  const calm = lab.store();
+  at = recorded;
+  await run(at, calm);
+  for (const [failure, message] of [
+    [refusal(500), "CEMADEN 500"],
+    [refusal(404), "CEMADEN 404"],
+    [refusal(302), "CEMADEN 302"],
+    [new SyntaxError("Unexpected token"), "CEMADEN parse"],
+    [new TypeError("fetch failed"), "CEMADEN fetch"],
+    [Error("Upstream size"), "CEMADEN fetch"],
+  ]) {
+    at += 660000;
+    assert.deepEqual(await run(at, calm, { page: () => failure }), [
+      1,
+      message,
+      300,
+    ]);
+    assert.equal(state(calm).until < at, true);
+  }
+
+  // A token refused on any page is renewed once, and the read starts over: a scroll lasts 30 seconds.
+  const tokens = () =>
+    net.calls.map(({ url, options }) =>
+      url === rainSignIn
+        ? "sign"
+        : options.headers.token + (url.includes("scroll=") ? "+" : ""),
+    );
+  const signed = (token, change) => {
+    const box = lab.store();
+    box.text = JSON.stringify({ token, ...change });
+    return box;
+  };
+  net.signs = 0;
+  at = recorded;
+  for (const [status, page] of [
+    [401, 0],
+    [401, 1],
+    [400, 0],
+  ]) {
+    const account = signed("old");
+    const [requests, live] = await run(at, account, {
+      pages: two(at),
+      page: (index, token) =>
+        token === "old" && index === page ? refusal(status) : undefined,
+    });
+    const fresh = "token" + net.signs;
+    assert.deepEqual(tokens(), [
+      ...["old", "old+"].slice(0, page + 1),
+      "sign",
+      fresh,
+      fresh + "+",
+      fresh + "+",
+    ]);
+    assert.deepEqual([requests, live], [5 + page, 1026]);
+    assert.equal(state(account).token, fresh);
+    assert.deepEqual(
+      [state(account).denied, state(account).readings],
+      [0, 1027],
+    );
+  }
+  // On a later page 400 is an expired scroll: the run fails and the token stays.
+  const expired = signed("old");
+  assert.deepEqual(
+    await run(at, expired, {
+      pages: two(at),
+      page: (index) => (index ? refusal(400) : undefined),
+    }),
+    [2, "CEMADEN 400", 300],
+  );
+  assert.equal(state(expired).token, "old");
+  // A fresh token that is refused too waits an hour and is not renewed again in the run.
+  for (const status of [400, 401]) {
+    const never = signed("old");
+    net.signs = 0;
+    assert.deepEqual(await run(at, never, { page: () => refusal(status) }), [
+      3,
+      "CEMADEN " + status,
+      3630,
+    ]);
+    assert.equal(state(never).token, "");
+    assert.deepEqual(await run(at + 3599000, never), [0, "CEMADEN held", 300]);
+    assert.equal(net.signs, 1);
+  }
+  // A token refused within an hour of its sign-in is not renewed before that hour ends.
+  const shared = lab.store();
+  net.signs = 0;
+  await run(at, shared);
+  const refused = await run(at + 300000, shared, {
+    page: () => refusal(401),
+  });
+  assert.deepEqual(refused, [1, "CEMADEN 401", 3630]);
+  assert.equal(net.signs, 1);
+  for (const [minutes, signs] of [
+    [31, 1],
+    [59, 1],
+    [61, 2],
+  ]) {
+    const old = lab.store();
+    net.signs = 0;
+    await run(at, old);
+    const now = at + minutes * 60000;
+    await run(now, old, {
+      page: (index, token) => (token === "token1" ? refusal(401) : undefined),
+    });
+    assert.equal(net.signs, signs, minutes + " minutes after a sign-in");
+  }
+  // A write that outlasts the claim gives the run up before the sign-in. Another run may have signed in meanwhile.
+  for (const [seconds, signs, message] of [
+    [219, 1, 1026],
+    [221, 0, "CEMADEN slow"],
+    [370, 0, "CEMADEN slow"],
+  ]) {
+    const pending = lab.store();
+    const { put } = pending;
+    let first = true;
+    pending.put = async (text) => {
+      if (first) net.clock += seconds * 1000;
+      first = false;
+      await put(text);
+    };
+    net.signs = 0;
+    const [, got] = await run(at, pending, { pages: [lab.steady(at)] });
+    assert.deepEqual([net.signs, got], [signs, message]);
+  }
+  // A write that takes a minute before a run is stopped still leaves an hour between two sign-ins.
+  const lagging = lab.store();
+  const { put } = lagging;
+  let sentAt;
+  lagging.put = async (text) => {
+    await put(text);
+    net.clock += 60000;
+  };
+  await run(at, lagging, {
+    sign: () => {
+      sentAt = net.clock;
+      lagging.put = async () => {
+        throw Error("stopped");
+      };
+      return refusal(401);
+    },
+  });
+  assert.ok(state(lagging).locked - sentAt >= 3600000);
+  // R2 takes one write a second for each object. A sign-in answered faster than that keeps its token and its wait.
+  const quick = (at) => {
+    const box = lab.store();
+    let last = 0;
+    const put = box.put;
+    box.put = async (text) => {
+      if (net.clock - last < 1000) throw Error("10058");
+      last = net.clock;
+      await put(text);
+    };
+    net.clock = at;
+    return box;
+  };
+  const fast = quick(recorded);
+  net.signs = 0;
+  assert.deepEqual(await run(recorded, fast), [3, 1026, NaN]);
+  assert.equal(state(fast).token, "token1");
+  assert.equal(state(fast).lease, recorded + 290000);
+  const shut = quick(recorded);
+  assert.equal(
+    (await run(recorded, shut, { sign: () => refusal(401) }))[2],
+    3630,
+  );
+  assert.deepEqual(
+    [state(shut).denied, state(shut).locked],
+    [1, net.calls[0].at + 3600000],
+  );
+  const dying = lab.store();
+  net.signs = 0;
+  assert.deepEqual(
+    await run(recorded, dying, { page: () => new TypeError("killed") }),
+    [2, "CEMADEN fetch", 300],
+  );
+  assert.equal(state(dying).token, "token1");
+  assert.deepEqual(await run(recorded + 300000, dying), [2, 1026, NaN]);
+  assert.equal(net.signs, 1);
+
+  // Any sign-in without a token, whatever its answer, waits 1, 6 and then 24 hours. Nothing is sent meanwhile.
+  for (const [reply, message, first] of [
+    [refusal(400), "CEMADEN sign-in 400"],
+    [refusal(401), "CEMADEN sign-in 401"],
+    [refusal(403), "CEMADEN sign-in 403"],
+    [refusal(404), "CEMADEN sign-in 404"],
+    [refusal(422), "CEMADEN sign-in 422"],
+    [refusal(307), "CEMADEN sign-in 307"],
+    [refusal(429, "50000"), "CEMADEN sign-in 429", 50000],
+    [refusal(500), "CEMADEN sign-in 500"],
+    [refusal(503), "CEMADEN sign-in 503"],
+    [new TypeError("fetch failed"), "CEMADEN sign-in fetch"],
+    [new SyntaxError("Unexpected token <"), "CEMADEN sign-in fetch"],
+    [Error("Upstream size"), "CEMADEN sign-in fetch"],
+    [{}, "CEMADEN sign-in 200"],
+    [{ token: "" }, "CEMADEN sign-in 200"],
+    [{ token: 7 }, "CEMADEN sign-in 200"],
+    [[], "CEMADEN sign-in 200"],
+  ]) {
+    const locked = lab.store();
+    const plan = { sign: () => reply };
+    const seen = [];
+    let t = recorded;
+    net.signs = 0;
+    for (let i = 0; i < 5; i++) {
+      const [requests, got, wait] = await run(t, locked, plan);
+      assert.deepEqual([requests, got], [1, message]);
+      assert.deepEqual(await run(t + (wait - 31) * 1000, locked, plan), [
+        0,
+        "CEMADEN sign-in held",
+        300,
+      ]);
+      seen.push(wait);
+      t += wait * 1000;
+    }
+    assert.deepEqual(
+      seen,
+      [first || 3600, first || 21600, 86400, 86400, 86400].map((s) => s + 30),
+      message,
+    );
+    assert.equal(net.signs, 5);
+    assert.equal(state(locked).token, "");
+    assert.deepEqual(await run(t, locked), [3, 1026, NaN]);
+    assert.equal(state(locked).denied, 0);
+  }
+  // The attempt is stored before the request, so a run stopped during a sign-in does not repeat it.
+  const stopped = lab.store();
+  await run(recorded, stopped, {
+    sign: () => {
+      stopped.put = async () => {
+        throw Error("stopped");
+      };
+      return refusal(401);
+    },
+  });
+  assert.equal(state(stopped).locked, recorded + 4500000);
+  assert.equal(state(stopped).denied, 1);
+  // The largest run: a dead token, a sign-in and 18 pages. Never more than 9 requests start in any 60 seconds.
+  const full = lab.store();
+  full.text = '{"token":"dead"}';
+  net.signs = 0;
+  assert.deepEqual(
+    await run(recorded, full, {
+      pages: lab.paged(lab.filler(recorded), 58),
+      page: (index, token) => (token === "dead" ? refusal(401) : undefined),
+    }),
+    [21, 1026, NaN],
+  );
+  assert.deepEqual(net.waits, Array(17).fill(10000));
+  const times = net.calls.map((call) => call.at);
+  assert.equal(
+    Math.max(
+      ...times.map((t) => times.filter((u) => u >= t && u < t + 60000).length),
+    ),
+    9,
+  );
+});
+test("the CEMADEN request refuses redirects, caps the body and identifies itself", async () => {
+  const lab = await rainLab();
+  const { recorded: at, net } = lab;
+  const sent = [];
+  const answer = (body, status = 200, headers) =>
+    new Response(typeof body === "string" ? body : JSON.stringify(body), {
+      status,
+      headers,
+    });
+  const serve = (plan) => {
+    sent.length = 0;
+    net.fetch = async (url, options) => {
+      sent.push([url, options]);
+      return plan(url, sent.length);
+    };
+  };
+  const result = (box) =>
+    lab.rainFeed(at, box).then(
+      (feed) => feed.rows.length + feed.dry.length,
+      (reason) => reason.message,
+    );
+  net.timeouts.length = 0;
+  serve((url, n) =>
+    url === rainSignIn
+      ? answer({ token: "t1", timeToExp: 14400000 }, 201)
+      : n === 2
+        ? answer({ data: lab.filler(at), scroll: "s" })
+        : answer(rainDone, 202),
+  );
+  const box = lab.store();
+  assert.equal(await result(box), 1026);
+  assert.deepEqual(
+    sent.map(([url, options]) => [
+      url.split("?")[0],
+      options.method,
+      options.redirect,
+      options.signal instanceof AbortSignal,
+      { ...options.headers },
+      options.body,
+    ]),
+    [
+      [
+        rainSignIn,
+        "POST",
+        "manual",
+        true,
+        {
+          Accept: "application/json",
+          "User-Agent":
+            "Geowatch (https://github.com/Tokens4Humanity/geowatch)",
+          "Content-Type": "application/json",
+        },
+        '{"email":"ops@example.org","password":"pw"}',
+      ],
+      ...["pcds/pcds-dados-pg", "controle-paginacao/pagina"].map((path) => [
+        "https://sws.cemaden.gov.br/PED/rest/" + path,
+        undefined,
+        "manual",
+        true,
+        {
+          Accept: "application/json",
+          "User-Agent":
+            "Geowatch (https://github.com/Tokens4Humanity/geowatch)",
+          token: "t1",
+        },
+        undefined,
+      ]),
+    ],
+  );
+  assert.deepEqual(net.timeouts, [20000, 20000, 20000]);
+  // A redirect is a failure. Nothing is sent to the address it names, and its answer is never read as a token or as data.
+  const elsewhere = { location: "https://collector.example/" };
+  for (const status of [301, 302, 303, 307, 308]) {
+    serve(() =>
+      answer({ token: "stolen", data: lab.filler(at) }, status, elsewhere),
+    );
+    const lost = lab.store();
+    assert.equal(await result(lost), "CEMADEN sign-in " + status);
+    assert.equal(sent.length, 1);
+    assert.equal(JSON.parse(lost.text).token, "");
+    serve(() =>
+      answer({ data: lab.filler(at), scroll: "s" }, status, elsewhere),
+    );
+    const signed = lab.store();
+    signed.text = '{"token":"t1"}';
+    assert.equal(await result(signed), "CEMADEN " + status);
+    assert.equal(sent.length, 1);
+  }
+  for (const [reply, message] of [
+    [() => answer("<html>maintenance</html>"), "CEMADEN parse"],
+    [() => answer("x".repeat(4000001)), "CEMADEN fetch"],
+    [() => answer(rainDone, 206), "CEMADEN 206"],
+    [() => answer(rainDone, 500), "CEMADEN 500"],
+    [() => answer({}, 429, { "retry-after": "7200" }), "CEMADEN 429"],
+  ]) {
+    serve(reply);
+    const signed = lab.store();
+    signed.text = '{"token":"t1"}';
+    assert.equal(await result(signed), message);
+    assert.equal(sent.length, 1);
+    if (message.endsWith("429"))
+      assert.ok(JSON.parse(signed.text).until >= at + 7200000);
+  }
+});
+test("a day of rain polling through the scheduler stays under 12 requests a minute", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { readFileSync } = await import("node:fs");
+  const { schedule, pollOne } = await import("../cloudflare/poll.mjs");
+  const lab = await rainLab();
+  const { net, refusal } = lab;
+  const start = Math.floor(lab.recorded / 1000);
+  // lag is the delay from the cron tick to the run. With a lag each request also takes two seconds.
+  const day = async ({ lag = 0, enabled = 1, pages = 3, plan, box } = {}) => {
+    const db = new DatabaseSync(":memory:");
+    for (const name of ["0001_sources", "0007_feed_history", "0010_rain"])
+      db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
+    db.exec("DELETE FROM sources WHERE id<>'rain'");
+    if (enabled) db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
+    const jobs = [],
+      times = [],
+      issued = {};
+    const env = {
+      DB: {
+        prepare(sql) {
+          const statement = db.prepare(sql);
+          return {
+            bind: (...params) => ({
+              first: () => statement.get(...params),
+              run: () => ({ meta: statement.run(...params) }),
+              all: () => ({ results: statement.all(...params) }),
+            }),
+          };
+        },
+      },
+      POLL: {
+        sendBatch: async (list) => jobs.push(...list.flatMap((m) => m.body)),
+      },
+      SNAPSHOTS: { put() {}, delete() {} },
+    };
+    let polls = 0,
+      published = 0,
+      clock = start;
+    box ||= lab.store();
+    box.clock = () => clock;
+    net.signs = 0;
+    // The token lasts four hours, as the service's does.
+    const service = {
+      sign: (n) => {
+        issued["token" + n] = clock;
+        return { token: "token" + n, timeToExp: 14400000 };
+      },
+      page: (index, token) =>
+        issued[token] + 14400 > clock ? undefined : refusal(401),
+    };
+    for (let t = start; t < start + 86400; t += 60) {
+      await schedule(env, t);
+      for (const job of jobs.splice(0)) {
+        clock = t + lag;
+        net.latency = lag * 1000;
+        const table = lab.steady(clock * 1000);
+        const collect = async () => {
+          try {
+            return await lab.poll(clock * 1000, box, {
+              pages: lab.paged(table, Math.floor(table.length / pages) + 1),
+              ...service,
+              ...plan?.(polls, service),
+            });
+          } finally {
+            times.push(...net.calls.map((call) => call.at));
+            clock = Math.ceil(net.clock / 1000);
+          }
+        };
+        const result = await pollOne(env, job, collect, () => clock);
+        polls++;
+        published += result === "published";
+      }
+    }
+    const busiest = Math.max(
+      0,
+      ...times.map(
+        (t, i) => times.filter((u, j) => j >= i && u < t + 60000).length,
+      ),
+    );
+    return [polls, published, times.length, net.signs, busiest];
+  };
+  const killed = lab.store();
+  killed.put = async (text) => {
+    if (JSON.parse(text).lease === killed.clock() * 1000 + 290000)
+      throw Error("stopped before the last write");
+    killed.text = text;
+  };
+  // Each line: runs, publications, requests, sign-ins, most requests in any 60 seconds.
+  const results = {
+    shippedDisabled: await day({ enabled: 0 }),
+    healthy: await day(),
+    healthyWithLatency: await day({ lag: 2 }),
+    heavyRain: await day({ pages: 18 }),
+    slowHeavyRain: await day({ lag: 8, pages: 18 }),
+    tokenRefusedEveryRun: await day({
+      plan: () => {
+        const signed = net.signs;
+        return {
+          page: (index, token) =>
+            token === "token" + signed ? refusal(401) : undefined,
+        };
+      },
+    }),
+    allRefused: await day({ plan: () => ({ page: () => refusal(429) }) }),
+    allFailing: await day({ plan: () => ({ page: () => refusal(500) }) }),
+    signInRefused: await day({ plan: () => ({ sign: () => refusal(401) }) }),
+    signInFailing: await day({ plan: () => ({ sign: () => refusal(503) }) }),
+    stoppedBeforeLastWrite: await day({ lag: 2, box: killed }),
+  };
+  assert.deepEqual(results, {
+    shippedDisabled: [0, 0, 0, 0, 0],
+    healthy: [288, 288, 1163, 6, 6],
+    healthyWithLatency: [240, 240, 971, 6, 6],
+    heavyRain: [288, 288, 5483, 6, 9],
+    slowHeavyRain: [28, 0, 392, 6, 5],
+    tokenRefusedEveryRun: [44, 22, 132, 22, 5],
+    allRefused: [24, 0, 25, 1, 2],
+    allFailing: [29, 0, 30, 1, 2],
+    signInRefused: [3, 0, 3, 3, 1],
+    signInFailing: [3, 0, 3, 3, 1],
+    stoppedBeforeLastWrite: [240, 80, 331, 6, 6],
+  });
+});
+test("the standalone server never reads CEMADEN, even with an account in its environment", async () => {
+  const real = globalThis.fetch,
+    kept = [process.env.PED_EMAIL, process.env.PED_PASSWORD];
+  let sent = 0;
+  globalThis.fetch = async () => {
+    sent++;
+    throw Error("sent");
+  };
+  try {
+    process.env.PED_EMAIL = "ops@example.org";
+    process.env.PED_PASSWORD = "pw";
+    const { default: server } = await import("../worker/index.js?rain=set");
+    for (let i = 0; i < 3; i++)
+      assert.equal(
+        (await server.fetch(new Request("https://geowatch.local/api/rain")))
+          .status,
+        503,
+      );
+    assert.equal(sent, 0);
+  } finally {
+    globalThis.fetch = real;
+    for (const [i, key] of ["PED_EMAIL", "PED_PASSWORD"].entries())
+      if (kept[i] === undefined) delete process.env[key];
+      else process.env[key] = kept[i];
+  }
+});
 test("scheduled and unconfirmed interruptions never become Copel incident markers", async () => {
   const code = await fs.readFile(
     new URL("../src/feeds.mjs", import.meta.url),
