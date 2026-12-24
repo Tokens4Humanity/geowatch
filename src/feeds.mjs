@@ -139,16 +139,74 @@ function report(h) {
   const avg7 = days.every((d) => d.length >= 4)
     ? Math.round(10 * mean(days.map(mean))) / 10
     : null;
+  const thresholds = [
+    ...h.matchAll(/nome: "([^"]+)", cor: "[^"]+", valor: "([^"]+)"/g),
+  ].map((m) => [JSON.parse('"' + m[1] + '"'), +m[2]]);
+  const from = last - 6 * 3600000,
+    span = points.filter((p) => p[0] >= from),
+    prior = span.findLast((p) => p[0] <= last - 3600000);
+  let rise = null;
+  if (
+    span.at(-1)?.[0] === last &&
+    span[0][0] - from <= 2700000 &&
+    prior[0] >= last - 4500000 &&
+    span.every(
+      (p, i) =>
+        !i ||
+        (p[0] - span[i - 1][0] <= 5400000 &&
+          Math.abs(p[1] - span[i - 1][1]) <= 100),
+    )
+  ) {
+    const level = span.at(-1)[1],
+      net = level - span[0][1],
+      recent = level - prior[1],
+      hours = (last - span[0][0]) / 3600000;
+    let moved = 0,
+      jump = 0,
+      sudden = 0,
+      high = level,
+      low = level;
+    span.forEach((p, i) => {
+      const step = i ? Math.abs(p[1] - span[i - 1][1]) : 0;
+      moved += step;
+      jump = Math.max(jump, step);
+      if (p[0] > prior[0]) sudden = Math.max(sudden, step);
+      high = Math.max(high, p[1]);
+      low = Math.min(low, p[1]);
+    });
+    if (
+      moved <= 2 * Math.abs(net) + 20 &&
+      !(jump >= 50 && jump >= 0.8 * moved) &&
+      !(net >= 0 && high - level >= 5 && recent >= 0) &&
+      !(net <= 0 && level - low >= 5 && recent <= 0)
+    ) {
+      rise = {
+        cm: Math.round(net * 10) / 10,
+        hours,
+        recent: Math.round(recent * 10) / 10,
+      };
+      let next = Infinity;
+      for (const [, v] of thresholds) if (v > level && v < next) next = v;
+      const eta = ((next - level) * hours) / net;
+      if (
+        net >= 10 &&
+        high === level &&
+        recent >= (0.5 * net) / hours &&
+        !(sudden >= 30 && sudden >= 0.5 * recent) &&
+        eta <= 6
+      )
+        Object.assign(rise, { next, eta: Math.round(eta * 10) / 10 });
+    }
+  }
   return {
     avg7,
+    rise,
     cm: +cm.replaceAll(".", ""),
     time,
     t: last,
     desc: h.match(/<strong>\s*([^<]+)<\/strong>/)?.[1],
     status: h.match(/Situação:.*?<\/span>([^<]+)/)?.[1],
-    thresholds: [
-      ...h.matchAll(/nome: "([^"]+)", cor: "[^"]+", valor: "([^"]+)"/g),
-    ].map((m) => [JSON.parse('"' + m[1] + '"'), +m[2]]),
+    thresholds,
     points: points.slice(-300),
   };
 }

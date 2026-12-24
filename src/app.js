@@ -1394,6 +1394,59 @@
     let diff = Math.round((r.cm - r.avg7) * 10) / 10;
     return (diff > 0 ? "+" : "") + num(diff) + " cm";
   }
+  function riseInfo(r, meter, stored, now) {
+    const d = r.rise,
+      age = (now - r.t) / 3600000;
+    if (d === undefined || stored || age > 4 || age < -0.5) return "";
+    if (!d)
+      return (
+        "<small>" +
+        t(
+          "Variação em 6 h indisponível: leituras ausentes ou irregulares.",
+          "6-hour change unavailable: readings are missing or irregular.",
+        ) +
+        "</small>"
+      );
+    const signed = (n) => {
+      const v = Math.round(n * 10) / 10 || 0;
+      return (v > 0 ? "+" : "") + num(v) + " cm";
+    };
+    const span = num(Math.round(d.hours * 10) / 10) + " h",
+      left = d.eta - Math.max(0, age);
+    return (
+      '<p class="comparison">' +
+      signed(d.cm) +
+      t(" em ", " in ") +
+      span +
+      t(" e ", " and ") +
+      signed(d.recent) +
+      t(
+        " na última hora até esta medição",
+        " in the last hour before this reading",
+      ) +
+      "</p>" +
+      (left > 0
+        ? '<p class="explain">' +
+          t("Se o ritmo dessas ", "If the pace of those ") +
+          span +
+          t(" se mantivesse (", " held (") +
+          signed(d.cm / d.hours) +
+          t(
+            "/h), o nível chegaria à próxima cota oficial (",
+            "/h), the level would reach the next official threshold (",
+          ) +
+          meter(d.next) +
+          (left < 1
+            ? t(") em menos de 1 h", ") in less than 1 h")
+            : t(") em cerca de ", ") in about ") + Math.round(left) + " h") +
+          t(
+            " a partir de agora. É uma extrapolação em linha reta, não uma previsão.",
+            " from now. This is a straight-line extrapolation, not a forecast.",
+          ) +
+          "</p>"
+        : "")
+    );
+  }
   function waterInfo(a, r, meter) {
     let match = matchRiver(a);
     return (
@@ -1410,6 +1463,7 @@
           " · " +
           meter(r.avg7) +
           "</p>") +
+      riseInfo(r, meter, reportData[a.q].backup, Date.now()) +
       (match
         ? '<p class="explain">' +
           esc(match[0]) +
