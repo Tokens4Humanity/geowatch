@@ -15,7 +15,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: python3 -m pip install --only-binary=:all: --disable-pip-version-check lingua-language-detector==2.0.2
+      - name: Install the language detector
+        run: |
+          python3 -m pip install --only-binary=:all: --disable-pip-version-check lingua-language-detector==2.0.2
       - name: Review new prose, relative links and formatting
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
