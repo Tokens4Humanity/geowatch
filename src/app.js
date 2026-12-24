@@ -1988,8 +1988,14 @@
         const aggregate = a.k === "power" && !a.incident;
         const chart =
           aggregate && z >= 8 && !late(a.key) ? outageSymbol(a) : "";
+        const mappedAt = a.perimeter?.t ?? a.perimeter?.edited;
         const stat =
-          sel && z >= 8 && !late(a.key)
+          sel && a.k === "fire" && a.perimeter?.rings.length && mappedAt < a.t
+            ? (a.perimeter.t ? t("Perímetro", "Outline") : t("Editado", "Edited")) +
+              " · " + new Date(mappedAt).toLocaleDateString(locale(), {
+                month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+              })
+            : sel && z >= 8 && !late(a.key)
             ? us && a.k === "river"
               ? num(a.stage) + " ft"
               : reading && matchRiver(a) && reading.avg7 != null
@@ -2436,6 +2442,8 @@
     for (const a of items) {
       if (a.k !== "fire" || !a.perimeter || (z < 7 && a.uid !== selected?.uid))
         continue;
+      const lag = a.t - (a.perimeter.t ?? a.perimeter.edited);
+      if (lag > 86400000 && a.uid !== selected?.uid) continue;
       const rings = a.perimeter.rings.filter((ring) =>
         view.intersects(ringBounds(ring)),
       );
@@ -2443,7 +2451,8 @@
         L.polygon(rings, {
           color: "#ff5a1f",
           weight: 2,
-          fillOpacity: 0.18,
+          dashArray: lag > 0 ? "7 5" : null,
+          fillOpacity: lag > 0 ? 0.09 : 0.18,
           interactive: false,
         }).addTo(markers);
     }

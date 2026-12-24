@@ -778,6 +778,15 @@ test("recorded NIFC perimeters join incidents by fire identifier, keep their own
     0,
   );
 });
+test("an origin inside a bounding box can still be far outside the fire", async () => {
+  const code = await fs.readFile(new URL("../src/feeds.mjs", import.meta.url), "utf8");
+  const check = vm.runInNewContext(code.split("export {")[0] + ";plausibleFire");
+  const triangle = [[[40, -100], [40.2, -100], [40, -99.8]]];
+  assert.equal(check(triangle, 102004, [-99.81, 40.19]), false);
+  assert.equal(check(triangle, 102004, [-99.89, 40.11]), true);
+  assert.equal(check(triangle, 102004, [-99.94, 40.06]), true);
+});
+
 test("perimeter adapter withholds implausible, misplaced and collapsed outlines and skips undated, stale, malformed and duplicate input", async () => {
   const code = await fs.readFile(
     new URL("../src/feeds.mjs", import.meta.url),
@@ -819,7 +828,7 @@ test("perimeter adapter withholds implausible, misplaced and collapsed outlines 
       ...properties,
     },
   });
-  const read = (features, origin = [-120.05, 40.05], limit) =>
+  const read = (features, origin = [-120.04, 40.04], limit) =>
     firePerimeters(
       JSON.stringify({ features }),
       JSON.stringify({
@@ -1001,6 +1010,10 @@ test("perimeter adapter withholds implausible, misplaced and collapsed outlines 
   );
   assert.equal(
     reasons(read([feature("2026-CAXXX-000041")], [-120.15, 40.14])),
+    "41 mismatch",
+  );
+  assert.equal(
+    reasons(read([feature("2026-CAXXX-000041")], [-120.13, 40.13])),
     "",
   );
   assert.equal(read([feature("2026-CAXXX-000041")]).partial, false);
@@ -1235,6 +1248,13 @@ test("a US fire shows its perimeter with a dated label, flags an older outline a
   assert.equal(polygons.length, 2);
   assert.ok(polygons.every((p) => p.rings.length === 1 && p.rings[0] === ring));
   assert.ok(polygons.every((p) => p.style.interactive === false));
+  assert.ok(polygons.every((p) => p.style.dashArray));
+  mapped.perimeter.t -= 60000;
+  fireAreas(view, 8);
+  assert.equal(polygons.length, 2);
+  english.selected = { uid: mapped.uid };
+  fireAreas(view, 8);
+  assert.equal(polygons.length, 3);
 });
 test("the map joins a perimeter to its incident, draws it and renders again once perimeters arrive", async () => {
   const code = await fs.readFile("src/app.js", "utf8");
