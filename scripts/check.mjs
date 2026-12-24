@@ -3693,3 +3693,97 @@ test("regional overlays are country-specific, deduplicable and limited to 69–2
     }
   }
 });
+
+const inmetModule = async (extra = {}) => {
+  const env = { window: {}, Date, ...extra };
+  vm.runInNewContext(await fs.readFile("src/inmet.js", "utf8"), env);
+  return env.window.geowatchInmet;
+};
+const copied = (value) => JSON.parse(JSON.stringify(value));
+const warning = (extra = {}) => ({
+  id: "56826",
+  id_aviso: "28966",
+  id_sequencia: "1",
+  inicio: "2026-12-23 12:25",
+  fim: "2026-12-28 18:00",
+  descricao: "Onda de Calor",
+  severidade: "Grande Perigo",
+  encerrado: false,
+  estados: "Bahia,Goiás",
+  riscos: ["Risco à saúde."],
+  instrucoes: ["Contate a Defesa Civil (telefone: 199)."],
+  poligono: JSON.stringify({
+    type: "Polygon",
+    coordinates: [
+      [[-50, -20], [-40, -20], [-40, -10], [-50, -10], [-50, -20]],
+      [[-46, -16], [-44, -16], [-44, -14], [-46, -14], [-46, -16]],
+    ],
+  }),
+  ...extra,
+});
+test("INMET warnings keep the newest version, Brasília time and the holes of an area", async () => {
+  const { covers, parse, phase } = await inmetModule(),
+    storm = { id: "2", id_aviso: "2", descricao: "Tempestade", severidade: "Perigo" };
+  const { rows, partial } = parse({
+    hoje: [warning(storm), warning({ id: "old" }), warning({ id_aviso: "3", encerrado: true })],
+    futuro: [warning({ id_sequencia: "3", id: "new" }), warning({ id_sequencia: "2", id: "middle" })],
+  });
+  assert.equal(partial, false);
+  assert.deepEqual(copied(rows.map((row) => row.id)), ["new", "2"]);
+  const [row] = rows;
+  assert.equal(new Date(row.start).toISOString(), "2026-12-23T15:25:00.000Z");
+  assert.equal(phase(row, row.start - 86400001), "");
+  assert.equal(phase(row, row.start - 1), "soon");
+  assert.equal(phase(row, row.start), "now");
+  assert.equal(phase(row, row.end), "");
+  assert.equal(covers(row, -12, -42), true);
+  assert.equal(covers(row, -15, -45), false);
+  assert.equal(covers(row, -25, -45), false);
+});
+test("an unreadable INMET warning reads as incomplete and never as a quiet day", async () => {
+  const { label, parse } = await inmetModule(),
+    en = (_, e) => e,
+    pt = (p) => p,
+    now = Date.parse("2026-12-24T12:00:00Z");
+  for (const bad of [
+    { severidade: "Outro" },
+    { inicio: "amanhã" },
+    { fim: "2026-12-20 10:00" },
+    { poligono: "{" },
+    { poligono: JSON.stringify({ type: "Point", coordinates: [1, 2] }) },
+    { poligono: JSON.stringify({ type: "Polygon", coordinates: [] }) },
+  ]) {
+    const data = parse({ hoje: [warning(bad)], futuro: [] });
+    assert.deepEqual(copied(data), { rows: [], partial: true });
+    assert.match(label({ now, time: now, ...data }, en), /incomplete/);
+  }
+  assert.throws(() => parse({ error: "x" }));
+  assert.throws(() => parse({ hoje: [] }));
+  const none = { rows: [], partial: false };
+  assert.equal(label({ now, time: 0, ...none }, en), "loading…");
+  assert.equal(label({ now, time: 0, failed: true, ...none }, pt), "indisponível");
+  assert.equal(label({ now, time: now, ...none }, en), "no warning in force");
+  const later = warning({ id_aviso: "9", inicio: "2026-12-25 00:00" }),
+    data = parse({ hoje: [warning()], futuro: [later] });
+  assert.equal(label({ now, time: now, ...data }, pt), "1 em vigor · +1 nas próximas 24 h");
+  assert.equal(
+    label({ now, time: now - 46 * 60000, ...data }, en),
+    "1 in force · +1 in the next 24 h · delayed",
+  );
+});
+test("INMET warnings keep the official words in Portuguese and are served to the browser", async () => {
+  const { describe, events, parse } = await inmetModule(),
+    now = Date.parse("2026-12-24T12:00:00Z"),
+    [row] = parse({ hoje: [warning()], futuro: [] }).rows,
+    stamp = () => "28 Dec";
+  assert.equal(describe(row, now, (p) => p, stamp), "Onda de Calor · Grande Perigo · até 28 Dec");
+  assert.equal(describe(row, now, (_, e) => e, stamp), "Heat wave · Great danger · until 28 Dec");
+  assert.equal(events["Baixa Umidade"], "Low humidity");
+  assert.equal(
+    (await request("inmet.js")).headers.get("content-type"),
+    "application/javascript; charset=UTF-8",
+  );
+  const code = await fs.readFile("src/inmet.js", "utf8");
+  assert.match(code, /credentials: "omit"/);
+  assert.match(code, /referrerPolicy: "no-referrer"/);
+});

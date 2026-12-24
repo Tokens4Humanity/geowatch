@@ -1824,6 +1824,39 @@
     }
     top();
   }
+  let inmetAttempt = 0,
+    inmet = null,
+    inmetOn = false;
+  async function toggleInmet() {
+    inmetOn = !inmetOn;
+    $("#modes").hidden = true;
+    if (!inmetOn) inmet = inmet?.remove();
+    try {
+      if (inmetOn && !window.geowatchInmet)
+        await import("/inmet.js" + (inmetAttempt ? "?retry=" + inmetAttempt : ""));
+      if (inmetOn && !inmet)
+        inmet = window.geowatchInmet(map, { t, esc, stamp, dialog });
+    } catch {
+      inmetOn = false;
+      inmetAttempt++;
+      dialog(
+        t("Avisos do INMET indisponíveis", "INMET warnings unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar os avisos.",
+            "The warnings could not load.",
+          ) +
+          '</p><button class="primary" id="retryInmet">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retryInmet").onclick = () => {
+        $("#dialog").close();
+        toggleInmet();
+      };
+    }
+    top();
+  }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
   let bounds, states;
@@ -3607,7 +3640,18 @@
         (skyOn ? icon("check", 17) : "") +
         "</button>",
     );
+    if (!us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="inmet" aria-pressed="' +
+          inmetOn +
+          '">' +
+          t("Avisos do INMET", "INMET warnings") +
+          (inmetOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     sky?.render();
+    inmet?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>
@@ -4328,7 +4372,14 @@
           "https://nasa-gibs.github.io/gibs-api-docs/",
           t("Nuvens (satélite)", "Clouds (satellite)"),
         ) +
-        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
+        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p><p>" +
+        ext("https://avisos.inmet.gov.br/", t("Avisos do INMET", "INMET warnings")) +
+        ": " +
+        t(
+          "avisos meteorológicos do Instituto Nacional de Meteorologia, lidos direto da fonte quando a camada está ligada. São previsões e não substituem os alertas da Defesa Civil.",
+          "weather warnings from Brazil's National Institute of Meteorology, read straight from the source while the overlay is on. They are forecasts and do not replace civil defense alerts.",
+        ) +
+        "</p>";
     if (us && gridMode && grid)
       return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
         "Traçados de 69 kV ou mais, com situação em serviço ou desconhecida no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
@@ -5251,6 +5302,7 @@
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
     if (m === "weather") return toggleSky();
+    if (m === "inmet") return toggleInmet();
     if (m === "labels") labels = !labels;
     else {
       mode = m;
