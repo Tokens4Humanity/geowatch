@@ -352,14 +352,14 @@ test("gauge detail shows the last-hour change, projects from now and stays silen
     detail(en)({ t: at, rise: change }, meter, stored, at + age);
   assert.equal(
     show(false, { ...rise, recent: 79.5 }),
-    '<p class="comparison">+184 cm em 6 h e +79,5 cm na última hora até esta medição</p><p class="explain">Se o ritmo dessas 6 h se mantivesse (+30,7 cm/h), o nível chegaria à próxima cota oficial (6.5 m) em cerca de 3 h a partir de agora. É uma extrapolação em linha reta, não uma previsão.</p>',
+    '<p class="comparison">+184 cm em 6 h e +79,5 cm em cerca de uma hora até esta medição</p><details class="projection"><summary>Projeção experimental</summary><p class="explain">Se o ritmo dessas 6 h se mantivesse (+30,7 cm/h), o nível chegaria à próxima cota oficial (6.5 m) em cerca de 3 h a partir de agora. É uma extrapolação em linha reta, não uma previsão.</p></details>',
   );
   assert.equal(
     show(true, { ...rise, cm: 186, hours: 5.25, eta: 1.7 }),
-    '<p class="comparison">+186 cm in 5.3 h and +79 cm in the last hour before this reading</p><p class="explain">If the pace of those 5.3 h held (+35.4 cm/h), the level would reach the next official threshold (6.5 m) in less than 1 h from now. This is a straight-line extrapolation, not a forecast.</p>',
+    '<p class="comparison">+186 cm in 5.3 h and +79 cm in roughly the last hour before this reading</p><details class="projection"><summary>Experimental projection</summary><p class="explain">If the pace of those 5.3 h held (+35.4 cm/h), the level would reach the next official threshold (6.5 m) in less than 1 h from now. This is a straight-line extrapolation, not a forecast.</p></details>',
   );
   const line =
-    '<p class="comparison">+184 cm in 6 h and +79 cm in the last hour before this reading</p>';
+    '<p class="comparison">+184 cm in 6 h and +79 cm in roughly the last hour before this reading</p>';
   const minute = hour / 60;
   assert.match(show(true, { ...rise, eta: 2 }), /in about 1 h from now/);
   assert.match(show(true, { ...rise, eta: 4.6 }), /in about 4 h from now/);
@@ -382,7 +382,7 @@ test("gauge detail shows the last-hour change, projects from now and stays silen
   assert.equal(show(true, { cm: 184, hours: 6, recent: 79 }), line);
   assert.equal(
     show(true, { cm: -0.04, hours: 6, recent: 0.04 }),
-    '<p class="comparison">0 cm in 6 h and 0 cm in the last hour before this reading</p>',
+    '<p class="comparison">0 cm in 6 h and 0 cm in roughly the last hour before this reading</p>',
   );
   assert.equal(
     show(true, null),

@@ -6,7 +6,7 @@ Every figure below is a snapshot of one download, made on 2026-12-23 between 22:
 
 ## What the gauge detail shows
 
-In Brazil, [report()](../src/feeds.mjs) already receives each station's recent series. It now also returns two measured changes: over the six hours before the latest reading and over the last hour before it. The detail shows both in cm, for example "+183 cm in 6 h and -2 cm in the last hour before this reading". The six-hour figure alone would describe a river that has crested as still rising. No extra request is made.
+In Brazil, [report()](../src/feeds.mjs) already receives each station's recent series. It now also returns two measured changes: over the six hours before the latest reading and over roughly the last hour before it (60 to 75 minutes). The detail shows both in cm, for example "+183 cm in 6 h and -2 cm in the last hour before this reading". The six-hour figure alone would describe a river that has crested as still rising. No extra request is made.
 
 The changes are withheld, and the detail says the readings are missing or irregular, when any of these holds.
 
@@ -20,7 +20,7 @@ The changes are withheld, and the detail says the readings are missing or irregu
 
 Nothing is shown about the change when the reading is more than four hours old, when it is stamped more than 30 minutes ahead of the clock, when the report is a stored fallback, or when the report carries no change at all.
 
-A projection appears only if all of these also hold.
+The projection is collapsed by default. Readers can expand the experimental estimate only if all of these also hold.
 
 * The level rose at least 10 cm over the window.
 * The latest reading is the highest of the window.

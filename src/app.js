@@ -1421,12 +1421,14 @@
       t(" e ", " and ") +
       signed(d.recent) +
       t(
-        " na última hora até esta medição",
-        " in the last hour before this reading",
+        " em cerca de uma hora até esta medição",
+        " in roughly the last hour before this reading",
       ) +
       "</p>" +
       (left > 0
-        ? '<p class="explain">' +
+        ? '<details class="projection"><summary>' +
+          t("Projeção experimental", "Experimental projection") +
+          '</summary><p class="explain">' +
           t("Se o ritmo dessas ", "If the pace of those ") +
           span +
           t(" se mantivesse (", " held (") +
@@ -1443,7 +1445,7 @@
             " a partir de agora. É uma extrapolação em linha reta, não uma previsão.",
             " from now. This is a straight-line extrapolation, not a forecast.",
           ) +
-          "</p>"
+          "</p></details>"
         : "")
     );
   }
