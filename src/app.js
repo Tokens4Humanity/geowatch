@@ -1583,14 +1583,18 @@
     try {
       if (skyOn && !window.geowatchWeather)
         await import("/weather.js" + (skyAttempt ? "?retry=" + skyAttempt : ""));
-      if (skyOn && !sky) sky = window.geowatchWeather(map, t, stamp);
+      if (skyOn && !sky) sky = window.geowatchWeather(map, t, stamp, country);
     } catch {
       skyOn = false;
       skyAttempt++;
       dialog(
-        t("Radar indisponível", "Radar unavailable"),
+        us
+          ? t("Radar indisponível", "Radar unavailable")
+          : t("Nuvens indisponíveis", "Clouds unavailable"),
         "<p>" +
-          t("Não foi possível carregar o radar.", "The radar overlay could not load.") +
+          (us
+            ? t("Não foi possível carregar o radar.", "The radar overlay could not load.")
+            : t("Não foi possível carregar as nuvens.", "The cloud overlay could not load.")) +
           '</p><button class="primary" id="retryWeather">' +
           t("Tentar de novo", "Retry") + "</button>",
       );
@@ -3288,16 +3292,17 @@
           "</button>",
       )
       .join("");
-    if (us)
-      $("#modes").insertAdjacentHTML(
-        "beforeend",
-        '<button data-mode="weather" aria-pressed="' +
-          skyOn +
-          '">' +
-          t("Radar meteorológico", "Weather radar") +
-          (skyOn ? icon("check", 17) : "") +
-          "</button>",
-      );
+    $("#modes").insertAdjacentHTML(
+      "beforeend",
+      '<button data-mode="weather" aria-pressed="' +
+        skyOn +
+        '">' +
+        (us
+          ? t("Radar meteorológico", "Weather radar")
+          : t("Nuvens (satélite)", "Clouds (satellite)")) +
+        (skyOn ? icon("check", 17) : "") +
+        "</button>",
+    );
     sky?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
@@ -4011,6 +4016,14 @@
     }
   }
   function sources() {
+    const cloudCredit = us
+      ? ""
+      : "<p>" +
+        ext(
+          "https://nasa-gibs.github.io/gibs-api-docs/",
+          t("Nuvens (satélite)", "Clouds (satellite)"),
+        ) +
+        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
     if (gridMode && grid)
       return dialog(
         gridTitle(),
@@ -4039,7 +4052,8 @@
           gridSource() +
           " · " +
           ext("https://dados.ons.org.br/dataset/subestacao", t("Subestações", "Substations")) +
-          " · CC BY</p>",
+          " · CC BY</p>" +
+          cloudCredit,
       );
     if (plantMode && plants)
       return dialog(
@@ -4081,7 +4095,8 @@
           ext(
             "https://github.com/Tokens4Humanity/geowatch/blob/main/docs/SOURCES.md",
             t("Fontes e cobertura", "Sources and coverage"),
-          ),
+          ) +
+          cloudCredit,
       );
 
     const line = (name, k, url) =>
@@ -4201,7 +4216,8 @@
         ) +
         " · " +
         ext("/licenses.txt", t("Licenças", "Licenses")) +
-        "</p>",
+        "</p>" +
+        cloudCredit,
     );
     $("#browse").onclick = utilities;
     loadTrends();

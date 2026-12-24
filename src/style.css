@@ -553,6 +553,9 @@ footer .line button {
   z-index: 250;
   pointer-events: none;
 }
+body:not(.us) #map.plain .leaflet-weather-pane {
+  opacity: 0.75;
+}
 #map .leaflet-weather-pane img {
   width: var(--tile) !important;
   height: var(--tile) !important;

@@ -372,8 +372,25 @@ test("weather radar label states only what is drawn", async () => {
     style = await fs.readFile("src/style.css", "utf8");
   assert(!html.includes("weather"));
   assert.equal(app.match(/\/weather\.js/g).length, 1);
-  assert.match(app, /if \(us\)\s+\$\("#modes"\)\.insertAdjacentHTML/);
   assert.match(app, /if \(m === "weather"\) return toggleSky\(\);/);
+  assert.match(app, /geowatchWeather\(map, t, stamp, country\)/);
+  assert.match(
+    app,
+    /us\s+\? t\("Radar meteorológico", "Weather radar"\)\s+: t\("Nuvens \(satélite\)", "Clouds \(satellite\)"\)/,
+  );
+  const acknowledgment =
+    "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).";
+  const dialogs = app.slice(
+    app.indexOf("function sources()"),
+    app.indexOf("const postalLabel"),
+  );
+  assert(dialogs.includes(acknowledgment));
+  assert.equal(dialogs.match(/ \+\s+cloudCredit,\n/g).length, 3);
+  assert(
+    (await fs.readFile("src/licenses.txt", "utf8"))
+      .replace(/\s+/g, " ")
+      .includes(acknowledgment),
+  );
   assert.match(
     style,
     /\.leaflet-weather-pane \{\s+z-index: 250;\s+pointer-events: none;/,
@@ -382,9 +399,55 @@ test("weather radar label states only what is drawn", async () => {
     (await request("weather.js")).headers.get("content-type"),
     "application/javascript; charset=UTF-8",
   );
+  assert.match(
+    style,
+    /body:not\(\.us\) #map\.plain \.leaflet-weather-pane \{\s+opacity: 0\.75;/,
+  );
+  for (const [country, english, title, body] of [
+    ["US", true, "Radar unavailable", "The radar overlay could not load."],
+    ["US", false, "Radar indisponível", "Não foi possível carregar o radar."],
+    ["BR", true, "Clouds unavailable", "The cloud overlay could not load."],
+    [
+      "BR",
+      false,
+      "Nuvens indisponíveis",
+      "Não foi possível carregar as nuvens.",
+    ],
+  ]) {
+    const page = {},
+      shown = [],
+      started = [],
+      host = {
+        window: {},
+        country,
+        us: country === "US",
+        map: {},
+        stamp: {},
+        t: (pt, en) => (english ? en : pt),
+        $: (id) => (page[id] ||= { close: () => (page.closed = true) }),
+        dialog: (...parts) => shown.push(parts),
+        top() {},
+      };
+    const toggle = vm.runInNewContext(
+      app.slice(
+        app.indexOf("let skyAttempt"),
+        app.indexOf("const overlay = L.layerGroup()"),
+      ) + "; toggleSky",
+      host,
+    );
+    await toggle();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], title);
+    assert(shown[0][1].includes("<p>" + body + "</p>"));
+    host.window.geowatchWeather = (...given) => started.push(given);
+    page["#retryWeather"].onclick();
+    assert.equal(page.closed, true);
+    assert.equal(started.length, 1);
+    assert.equal(started[0][3], country);
+  }
   const env = { window: {}, L: { latLngBounds: () => ({}) } };
   vm.runInNewContext(await fs.readFile("src/weather.js", "utf8"), env);
-  const { frame, label, wait: pause } = env.window.geowatchWeather,
+  const { sources, frame, label, wait: pause } = env.window.geowatchWeather,
     recorded =
       '{"meta": {"vcp": null, "product": "N0Q", "site": "USCOMP", "valid": "2026-12-23T21:35:00Z", "processing_time_secs": 114, "radar_quorum": "144/147"}}',
     time = Date.parse("2026-12-23T21:35:00Z");
@@ -410,7 +473,20 @@ test("weather radar label states only what is drawn", async () => {
     "1,2,4,8,15,15",
   );
 
-  const say = (facts, english = true) =>
+  const listed = (end) =>
+    "<Domain>2026-12-23T12:00:00Z/2026-12-23T19:40:00Z/PT10M,2026-12-23T20:00:00Z/" +
+    end +
+    "/PT10M</Domain>";
+  assert.equal(
+    frame(listed("2026-12-23T21:00:00Z"), sources.BR),
+    time - 2100000,
+  );
+  assert.equal(frame("<Domain></Domain>", sources.BR), 0);
+  const started = performance.now();
+  assert.throws(() => sources.BR.newest("1".repeat(3e5)));
+  assert(performance.now() - started < 1000);
+
+  const say = (facts, english = true, source = sources.US) =>
       Array.from(
         label(
           {
@@ -426,6 +502,7 @@ test("weather radar label states only what is drawn", async () => {
           (at, date) =>
             new Date(at).toISOString().slice(date === false ? 11 : 0, 16) +
             " UTC",
+          source,
         ),
       ).join(" | "),
     minutes = (n) => ({ now: time + n * 60000 });
@@ -471,6 +548,45 @@ test("weather radar label states only what is drawn", async () => {
     say({ ...empty, inside: false }, false),
     "Radar | radar não exibido nesta área",
   );
+  const clouds = (facts, english) => say(facts, english, sources.BR),
+    [[south, west, north, east]] = sources.BR.areas,
+    cos = (degrees) => Math.cos((degrees * Math.PI) / 180);
+  for (const [english, texts] of [
+    [
+      true,
+      ["Clouds | clouds not shown here", "Clouds | zoom out to see clouds"],
+    ],
+    [
+      false,
+      [
+        "Nuvens | nuvens não exibidas nesta área",
+        "Nuvens | afaste o mapa para ver as nuvens",
+      ],
+    ],
+  ])
+    assert.deepEqual(
+      [
+        clouds({ drawn: 0, inside: false }, english),
+        clouds({ drawn: 0, near: true }, english),
+      ],
+      texts,
+    );
+  assert.equal(clouds(minutes(90)), "Clouds · 21:35 UTC · 90 min ago | ");
+  assert.equal(
+    clouds(minutes(91)),
+    "Clouds · 21:35 UTC · 91 min ago | delayed",
+  );
+  assert.equal(
+    sources.BR.note((pt, en) => en),
+    "Cloud tops, not rain. Colors are tops colder than −19 °C. No color does not mean no rain or no risk. Never triggers alerts.",
+  );
+  assert.equal(
+    sources.BR.note((pt) => pt),
+    "Topo das nuvens, não chuva. As cores são topos abaixo de −19 °C. Sem cor não quer dizer sem chuva nem sem risco. Não gera alertas.",
+  );
+  for (const lat of [south, north])
+    for (const lng of [west, east])
+      assert(cos(lat) * cos(lng + 75.2) > cos(80));
 });
 
 test("weather radar follows real Leaflet tiles in real time", async () => {
@@ -484,7 +600,10 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
       [13.105, -71.075, 23.105, -61.075],
     ],
     running = [];
-  async function open(view, { tile = () => "load", index, ...start } = {}) {
+  async function open(
+    view,
+    { tile = () => "load", index, country = "US", ...start } = {},
+  ) {
     const state = {
         tile,
         index,
@@ -576,7 +695,9 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
         this.url = url;
         if (!url.startsWith("https:")) return;
         const [, at, z, x, y, r] = url.match(
-          /N0Q-(\d+)\/(\d+)\/(\d+)\/(\d+)\.png(?:\?r=(\d+))?$/,
+          country === "US"
+            ? /N0Q-(\d+)\/(\d+)\/(\d+)\/(\d+)\.png(?:\?r=(\d+))?$/
+            : /default\/([^/]+)\/GoogleMapsCompatible_Level6\/(\d+)\/(\d+)\/(\d+)\.png$/,
         );
         const outcome = state.tile({ at: at.slice(8), z, x: +x, y: +y, r });
         requests.push({ url, at: at.slice(8), r });
@@ -602,7 +723,7 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
         let left = 0,
           top = 0,
           size = 0;
-        if (this.tag === "img") size = 256;
+        if (this.tag === "img") size = country === "US" ? 256 : 512;
         for (let node = this; node; node = node.parentNode) {
           const [, x, y, scale = 1] = node.style.transform?.match(
             /translate3d\((\S+)px, ?(\S+)px, ?0\)(?: scale\((\S+)\))?/,
@@ -675,16 +796,20 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
       },
       fetch: async (url, init) => {
         checks.push(Math.round((now() - base) / 60000));
-        assert.equal(
-          url,
-          "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json",
-        );
+        state.indexUrl = url;
+        if (country === "US")
+          assert.equal(
+            url,
+            "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json",
+          );
         assert.equal(
           JSON.stringify(init),
           '{"cache":"no-store","referrerPolicy":"no-referrer","signal":8000}',
         );
         await state.index?.();
         const valid = new Date(state.frame).toISOString().replace(".000", "");
+        if (country === "BR")
+          state.body = `<Domain>${valid}/${valid}/PT10M</Domain>`;
         return new Response(state.body ?? JSON.stringify({ meta: { valid } }), {
           status: state.refused ? 503 : 200,
           headers: state.length ? { "content-length": state.length } : {},
@@ -711,6 +836,7 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
         map,
         (pt, en) => en,
         (at) => new Date(at).toISOString().slice(11, 16) + " UTC",
+        country,
       );
     };
     state.start();
@@ -739,7 +865,8 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
           if (left >= right || top >= bottom) return false;
           const nw = map.containerPointToLatLng([left, top]),
             se = map.containerPointToLatLng([right, bottom]);
-          return served.some(([south, west, north, east]) =>
+          const boxes = country === "US" ? served : [[-60, -110, 30, -15]];
+          return boxes.some(([south, west, north, east]) =>
             [-720, -360, 0, 360].some(
               (turn) =>
                 nw.lat > south &&
@@ -812,6 +939,8 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
         s.requests[0].url,
         /^https:\/\/mesonet\.agron\.iastate\.edu\/c\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202612232135\/5\/\d+\/\d+\.png$/,
       );
+      assert.equal(s.map.getPane("weather").style.clipPath, undefined);
+      assert.match(s.label.children[2].textContent, /^Echoes aloft/);
       const size = () => parseFloat(s.map.getPane("weather").style["--tile"]);
       assert(Math.abs(size() - 256 - 2 ** 0.46) < 1e-9);
       s.map.setZoom(11.49);
@@ -1270,6 +1399,138 @@ test("weather radar follows real Leaflet tiles in real time", async () => {
       const s = await open(kansas, { refused: true });
       await s.shows("Radar | unavailable");
       assert.equal(s.requests.length, 0);
+      return s;
+    },
+    async cloudsGoBackThreeFrames() {
+      const s = await open([-14, -54, 4.54], {
+        country: "BR",
+        frame: base - 2100000,
+        tile: ({ at, x }) => (at > "23T20:30:00Z" && x % 2 ? "error" : "load"),
+      });
+      await s.shows("Clouds · 20:30 UTC · 69 min ago | ");
+      assert.match(
+        s.indexUrl,
+        /LAYER=GOES-East_ABI_Band13_Clean_Infrared&TILEMATRIXSET=GoogleMapsCompatible_Level6&TIME=2026-12-23T09:35:00Z\/2026-12-23T22:35:00Z$/,
+      );
+      assert.match(
+        s.requests.at(-1).url,
+        /^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/GOES-East_ABI_Band13_Clean_Infrared\/default\/2026-12-23T20:30:00Z\/GoogleMapsCompatible_Level6\/4\/\d+\/\d+\.png$/,
+      );
+      const size = parseFloat(s.map.getPane("weather").style["--tile"]);
+      assert(Math.abs(size - 512 - 2 ** 0.46) < 1e-9);
+      assert.match(s.label.children[2].textContent, /^Cloud tops, not rain/);
+      assert.match(s.label.html, /NASA GIBS · NOAA GOES-East/);
+      assert.equal(s.layers()[0].style.opacity, 0.6);
+      assert(
+        s.map
+          .getPane("weather")
+          .querySelectorAll("img")
+          .every((node) => node.style.width === "512px"),
+      );
+      s.tile = () => "load";
+      await s.pass(870);
+      assert.equal(s.checks.length, 1);
+      await s.pass(30);
+      await s.shows("Clouds · 21:00 UTC · 54 min ago | ");
+      await s.pass(2160);
+      await s.shows(/ · 9\d min ago \| delayed$/);
+      return s;
+    },
+    async onlyCloudsGoBackPastAPicture() {
+      for (const [country, view, jump, tried] of [
+        ["US", kansas, 900000, ["2150"]],
+        ["BR", [-14, -54, 5], 2400000, ["22:15", "22:05", "21:55"]],
+      ]) {
+        const s = await open(view, { country });
+        await s.shows(/ · 21:35/);
+        const before = s.requests.length;
+        s.frame += jump;
+        s.tile = ({ at }) => (/2150|22:15|22:05/.test(at) ? "error" : "load");
+        await s.pass(900);
+        const times = s.requests
+          .slice(before)
+          .map(({ at }) => (country === "US" ? at : at.slice(3, 8)));
+        assert.deepEqual([...new Set(times)], tried);
+        await s.shows(country === "US" ? / · 21:35/ : / · 21:55/);
+        if (country === "US") {
+          s.control.remove();
+          clearInterval(s.sampler);
+        } else return s;
+      }
+    },
+    async cloudsNeverGoBackToThePictureOnScreen() {
+      const s = await open([-14, -54, 5], { country: "BR" });
+      await s.shows(/ · 21:35/);
+      await s.pass(900);
+      assert.equal(s.checks.length, 2);
+      await s.pass(720);
+      assert.equal(s.checks.length, 2);
+      const before = s.requests.length;
+      s.frame += 600000;
+      s.tile = () => "error";
+      await s.pass(180);
+      assert.equal(s.checks.length, 3);
+      assert(s.requests.slice(before).every(({ at }) => at === "23T21:45:00Z"));
+      return s;
+    },
+    async cloudsAllFailOrPartly() {
+      const s = await open([-14, -54, 5], {
+        country: "BR",
+        tile: () => "error",
+      });
+      await s.shows("Clouds | unavailable");
+      assert.equal(new Set(s.requests.map(({ at }) => at)).size, 4);
+      s.tile = ({ x }) => (x % 2 ? "error" : "load");
+      await s.pass(60);
+      await s.shows("Clouds · 21:05 UTC · 35 min ago | incomplete");
+      assert(s.requests.every(({ url }) => url.endsWith(".png")));
+      return s;
+    },
+    async cloudsCloseUp() {
+      const s = await open([-14, -54, 7.49], { country: "BR" });
+      await s.shows(/^Clouds · 21:35/);
+      assert.match(s.requests.at(-1).url, /Level6\/6\/\d+\/\d+\.png$/);
+      const count = s.requests.length;
+      for (const zoom of [7.5, 11, 17]) {
+        s.map.setZoom(zoom);
+        await s.shows("Clouds | zoom out to see clouds", zoom);
+        assert.equal(s.drawn(), 0);
+      }
+      await s.pass(1800);
+      assert.deepEqual([s.requests.length, s.checks.length], [count, 1]);
+      s.map.setZoom(5);
+      await s.shows(/^Clouds · 21:35/);
+      return s;
+    },
+    async cloudsEndAtTheirArea() {
+      const s = await open([-14, -54, 5], { country: "BR" }),
+        none = "Clouds | clouds not shown here",
+        some = /^Clouds · 21:35/;
+      await s.shows(some);
+      for (const [view, expected] of [
+        [[-15, -13.5, 7], some],
+        [[-15, -9, 7], none],
+        [[-15, -112, 7], some],
+        [[-15, -116, 7], none],
+        [[31, -60, 7], some],
+        [[35.5, -60, 7], none],
+        [[-61, -60, 7], some],
+        [[-63, -60, 7], none],
+        [[-14, 306, 5], some],
+        [[-14, -414, 5], some],
+      ]) {
+        s.map.setView(view.slice(0, 2), view[2]);
+        await s.shows(expected, view.join());
+        await wait(50);
+        const { map } = s,
+          turn = 360 * Math.round((view[1] + 62.5) / 360),
+          a = map.latLngToLayerPoint([30, turn - 110]),
+          b = map.latLngToLayerPoint([-60, turn - 15]);
+        assert.equal(
+          map.getPane("weather").style.clipPath,
+          `polygon(${a.x}px ${a.y}px, ${b.x}px ${a.y}px, ${b.x}px ${b.y}px, ${a.x}px ${b.y}px)`,
+        );
+      }
       return s;
     },
     async offWhileAFrameFails() {
@@ -2192,9 +2453,20 @@ test("recorded NIFC perimeters join incidents by fire identifier, keep their own
   );
 });
 test("an origin inside a bounding box can still be far outside the fire", async () => {
-  const code = await fs.readFile(new URL("../src/feeds.mjs", import.meta.url), "utf8");
-  const check = vm.runInNewContext(code.split("export {")[0] + ";plausibleFire");
-  const triangle = [[[40, -100], [40.2, -100], [40, -99.8]]];
+  const code = await fs.readFile(
+    new URL("../src/feeds.mjs", import.meta.url),
+    "utf8",
+  );
+  const check = vm.runInNewContext(
+    code.split("export {")[0] + ";plausibleFire",
+  );
+  const triangle = [
+    [
+      [40, -100],
+      [40.2, -100],
+      [40, -99.8],
+    ],
+  ];
   assert.equal(check(triangle, 102004, [-99.81, 40.19]), false);
   assert.equal(check(triangle, 102004, [-99.89, 40.11]), true);
   assert.equal(check(triangle, 102004, [-99.94, 40.06]), true);
@@ -3253,7 +3525,10 @@ test("transmission registry stays internally consistent and indexes both line en
       code.indexOf("  async function loadGrid("),
     ) + ";({indexGrid,levelOf})",
   );
-  assert.deepEqual([800, 525, 500, 440, 345, 230].map(levelOf), [0, 1, 1, 2, 2, 3]);
+  assert.deepEqual(
+    [800, 525, 500, 440, 345, 230].map(levelOf),
+    [0, 1, 1, 2, 2, 3],
+  );
   indexGrid(d);
   assert.equal(d.links.flat().length, d.lines.length * 2);
   assert.equal(d.order.length, d.stations.length);

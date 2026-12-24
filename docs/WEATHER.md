@@ -1,10 +1,10 @@
-# Weather radar evaluation
+# Weather overlay evaluation
 
-With the United States selected, the basemap menu offers a weather radar overlay, off by default. This page records what was checked on 23 and 24 December 2026. All requests used curl or a headless browser from one host in Brazil, without keys. Terms can change. Recheck them before scaling.
+The basemap menu offers one weather overlay per country, off by default: radar for the United States and satellite clouds for Brazil. This page records what was checked on 23 and 24 December 2026. All requests used curl or a headless browser from one host in Brazil, without keys. Terms can change. Recheck them before scaling.
 
-## Source
+## Radar source
 
-The overlay draws the NEXRAD N0Q base reflectivity mosaic of the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/docs/nexrad_mosaic/) (IEM).
+The United States overlay draws the NEXRAD N0Q base reflectivity mosaic of the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/docs/nexrad_mosaic/) (IEM).
 
 | Point | Finding |
 | --- | --- |
@@ -35,7 +35,32 @@ The tile layer `ridge::USCOMP-N0Q-YYYYMMDDHHMM` serves more than its name sugges
 
 The app requests only tiles that touch these four boxes. The layer also serves Guam, which the app leaves out. The frame time comes from the index of the contiguous mosaic. The smaller mosaics have few radars, so one that is down leaves a large blank area: at 09:40 UTC that day their indexes listed 7 of 8, 4 of 5 and 1 of 4.
 
-Brazil has no radar overlay, because no source was found whose terms clearly allow a public map.
+Brazil has clouds instead of radar, because no source was found whose terms clearly allow a public map.
+
+## Cloud source
+
+The Brazil overlay draws the clean infrared band (band 13, 10.3 µm) of the GOES-East satellite, colored and served by [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/). GOES is a NOAA mission. NASA's page, read on 24 December 2026, asks clients that use GIBS to show this acknowledgment, which the app shows under Sources for Brazil:
+
+> We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).
+
+| Point | Finding |
+| --- | --- |
+| Terms | Open data with the acknowledgment above. The tile host has no robots.txt. |
+| Units and time | Cloud-top or ground temperature in °C, as colors. Frame times are UTC; the label shows them in Brasília time. |
+| Latency | 21.1 to 35.6 minutes, median 27.5, sampled like the radar's. Frames every 10 minutes. NASA's [layer description](https://github.com/nasa-gibs/worldview/blob/main/config/default/common/config/metadata/layers/goes/GOES-East_ABI_Band13_Clean_Infrared.md) says about 40. |
+| Detail | 2 km. The finest tiles, level 6, have 2.4 km pixels at the equator. |
+
+Three other GIBS layers were not used. GeoColor was 44 to 57 minutes old, and its night side shows city lights that do not change in a power outage. GOES-West does not see Brazil well. The IMERG rain estimate was more than 5 hours old.
+
+The overlay follows the radar's rules below, with these differences:
+
+- **Area:** 60°S to 30°N and 110° to 15°W, which holds South America and lies well inside the disk the satellite sees. The picture is cut at that box.
+- **Zoom:** the overlay stops at zoom 7.5, about the scale of one state. Up to there the finest tiles are enough, and one of their pixels covers at most 2.8 screen pixels. Closer in, the picture would suggest a position it does not have. The satellite looks at Brazil from an angle, so by geometry a cloud top 12 km high near 30°S 50°W appears about 12 km from the ground below it, or 11 screen pixels at zoom 7. NASA's layer description mentions no correction for this.
+- **Index:** a WMTS DescribeDomains request for the last 12 hours, about 0.8 KB on the wire, every 15 minutes.
+- **Incomplete frames:** GIBS lists a frame before every server has all of its tiles. On 24 December 2026, between 04:02 and 04:26 UTC, all four new frames sampled answered 404 for some or all of nine tiles when first asked, and each was complete within six minutes. When a frame fails, the page tries up to three older ones, never past the frame on screen.
+- **Size:** in one run on 24 December 2026, 12:59 to 13:00 UTC, a first view took 9 tiles and 648 KB at 1440×900 and 4 tiles and 369 KB at 390×844. An incomplete newer frame is downloaded on top of that; the same day at 04:23 UTC that was 385 KB. One zoom step took 12 tiles and 734 KB, or 4 tiles and 327 KB. GIBS sends tiles `no-store`, so every zoom step downloads its tiles again and failed frames need no counter. Tiles are requested one level coarser and shown at 512 px, about a third of the bytes of the finer level.
+- **Opacity:** 60% over satellite and 45% over Streets, where the place names are part of the basemap under the clouds.
+- **Delayed:** after 90 minutes. The newest frame was 21 to 36 minutes old when asked for, three frames back add 30 and the next check 15, so it can reach about 80 minutes with no lasting fault.
 
 ## What the browser requests
 
@@ -80,4 +105,6 @@ Tiles overlap by about one screen pixel to hide the seams. The label's boxes and
 
 Radar reflectivity is measured aloft. An echo is not rain at an address, and light echoes can evaporate before reaching the ground. The mosaic has no "no data" value, so blank areas can be beam blockage or lie outside radar range.
 
-The overlay never feeds alerts, emails or the marker layers.
+The infrared band shows the temperature of the cloud top or, where the sky is clear, of the ground. It is useful for seeing where large storm systems are at the scale of a state. It cannot say where it is raining. The color scale starts at −19 °C, so rain from low, warm clouds has no color at all, and such rain can be heavy. Thin high cloud is colored and may drop nothing. Cold ground can look like cloud. Gray and black patches inside the reddest areas are the coldest tops, below −70 °C. A storm can also form or fade within the age of the picture. The label therefore always says that no color does not mean no rain or no risk.
+
+The overlays never feed alerts, emails or the marker layers.
