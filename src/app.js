@@ -1025,17 +1025,31 @@
         : '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
   }
   imagery();
-  let sky = null,
+  let skyAttempt = 0,
+    sky = null,
     skyOn = false;
   async function toggleSky() {
     skyOn = !skyOn;
     $("#modes").hidden = true;
     if (!skyOn) sky = sky?.remove();
     try {
-      if (skyOn) await import("/weather.js");
+      if (skyOn && !window.geowatchWeather)
+        await import("/weather.js" + (skyAttempt ? "?retry=" + skyAttempt : ""));
       if (skyOn && !sky) sky = window.geowatchWeather(map, t, stamp);
     } catch {
       skyOn = false;
+      skyAttempt++;
+      dialog(
+        t("Radar indisponível", "Radar unavailable"),
+        "<p>" +
+          t("Não foi possível carregar o radar.", "The radar overlay could not load.") +
+          '</p><button class="primary" id="retryWeather">' +
+          t("Tentar de novo", "Retry") + "</button>",
+      );
+      $("#retryWeather").onclick = () => {
+        $("#dialog").close();
+        toggleSky();
+      };
     }
     top();
   }
