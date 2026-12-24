@@ -1,5 +1,6 @@
 import unittest
 from transmission import build
+from transmission_us import build as build_us
 
 
 def station(name, lat, kv="500.0", state="MA"):
@@ -14,6 +15,21 @@ def line(a, b, km, end="", start="2000-01-01"):
 
 
 class GridChecks(unittest.TestCase):
+    def test_unknown_length_does_not_remove_an_active_ons_connection(self):
+        sites = [station("A", -5), station("B", -5.2)]
+        data, skipped = build(sites, [line("A", "B", "")], "2026-01-01", "2026-01-02")
+        self.assertEqual(skipped, 0)
+        self.assertIsNone(data["lines"][0][4])
+
+    def test_missing_status_is_distinct_from_inactive_or_unbuilt(self):
+        def row(status):
+            return dict(attributes=dict(STATUS=status, VOLTAGE=345, TYPE="AC", VOLT_CLASS="345",
+                                        SUB_1="A", SUB_2="B", OWNER="X"),
+                        geometry=dict(paths=[[[-104, 39], [-105, 40]]]))
+        records = [row(s) for s in ("IN SERVICE", "NOT AVAILABLE", "PROPOSED", "INACTIVE", "UNDER CONST")]
+        data = build_us(records, "2022-09-20", lambda pt: ("CO", "Example"))
+        self.assertEqual(sorted(link[8] for link in data["lines"]), [0, 1])
+
     def test_merges_circuits_and_drops_impossible_or_inactive_lines(self):
         stations = [station("A", -5), station("B", -6), station("LOST", -25), station("LOW", -5, "138.0"),
                     station("A", -5, "230.0")]

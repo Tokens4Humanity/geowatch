@@ -3653,3 +3653,43 @@ test("US wildfire origins compare against bends and exclude old and future point
   assert.equal(hits.lines.get(line).count, 1);
   assert.equal(hits.sites.size, 0);
 });
+
+test("the archive preserves unknown statuses around Denver and Salt Lake City", async () => {
+  const d = await (await request("grid-us.json")).json();
+  for (const [lat, lng, kv] of [[39.74, -104.99, 230], [40.76, -111.89, 345]]) {
+    assert.ok(d.lines.some(([a,b,v,,,,,,unknown]) => v === kv && unknown === 1 &&
+      [a,b].some(i => Math.abs(d.stations[i][3]-lat) < 0.4 && Math.abs(d.stations[i][4]-lng) < 0.45)));
+  }
+});
+
+test("regional overlays are country-specific, deduplicable and limited to 69–229 kV", async () => {
+  const app = await fs.readFile("src/app.js", "utf8");
+  const { regionCells, regionalLevel } = vm.runInNewContext(
+    app.slice(app.indexOf("const regionalLevel ="), app.indexOf("function drawRegional(")) +
+      ";({regionCells,regionalLevel})");
+  assert.deepEqual([69, 88, 100, 115, 138, 161, 220].map(regionalLevel), [5,5,4,4,4,4,4]);
+  for (const country of ["us", "br"]) {
+    const prefix = "regional-" + country;
+    const manifest = await (await request(prefix + ".json")).json();
+    const seen = new Map();
+    for (const cell of manifest) {
+      const file = await request(prefix + "-" + cell + ".json");
+      assert.equal(file.status, 200);
+      for (const [id, kv, unknown, route] of await file.json()) {
+        assert.ok(kv >= 69 && kv < 230 && [0,1].includes(unknown));
+        if (country === "br") assert.equal(unknown, 1);
+        assert.ok(route.length >= 4);
+        if (seen.has(id)) assert.equal(seen.get(id), route);
+        seen.set(id, route);
+      }
+    }
+    assert.ok(seen.size > 10000);
+    if (country === "br") {
+      const cells = regionCells(manifest, { getWest: () => -58.6, getEast: () => -58.2,
+        getSouth: () => -3.2, getNorth: () => -3.0 });
+      assert.deepEqual(Array.from(cells), ["-1_-10"]);
+      const data = await (await request(prefix + "-" + cells[0] + ".json")).json();
+      assert.ok(data.some(r => r[1] === 138));
+    }
+  }
+});

@@ -985,10 +985,14 @@
     { min: 600, label: "600–800 kV", sat: "#ff6fb5", street: "#b3126b", width: 3 },
     { min: 500, label: "500–525 kV", sat: "#ff9a4d", street: "#b84a00", width: 2.3 },
     { min: 345, label: "345–440 kV", sat: "#ffe066", street: "#7d6200", width: 1.8 },
-    { min: 0, label: "230 kV", sat: "#6fd3ff", street: "#0b6fa8", width: 1.3 },
+    { min: 230, label: "230 kV", sat: "#6fd3ff", street: "#0b6fa8", width: 1.3 },
   ];
   const bands = us ? ["600+ kV", "500–599 kV", "345–499 kV", "230–344 kV"] : null;
   if (bands) gridLevels.forEach((g, i) => (g.label = bands[i]));
+  gridLevels.push(
+    { min: 100, label: "100–229 kV", sat: "#85f2ae", street: "#16734d", width: 1.5 },
+    { min: 69, label: "69–99 kV", sat: "#cfadff", street: "#7339ab", width: 1.3 },
+  );
   const levelOf = (kv) => gridLevels.findIndex((x) => kv >= x.min);
   const levelColor = (i) => gridLevels[i][mode === "sat" ? "sat" : "street"];
   const swatch = (i) =>
@@ -1066,7 +1070,7 @@
       if (hit) sites.set(i, hit);
     });
     for (const row of d.lines) {
-      if (row[4] > 80 || row[5]) continue;
+      if (row[4] == null || row[4] > 80 || row[5]) continue;
       const hit = near(at(row[0]), at(row[1]));
       if (hit) lines.set(row, hit);
     }
@@ -1158,7 +1162,7 @@
           (fires.sites.has(i) ? fireText(fires.sites.get(i)) : lineFireText()) +
           "</small></span>" + icon("chev", 15) + "</button>";
       }).join("");
-      return '<div class="grid-fires"><h2>' + t("Incêndios próximos", "Nearby wildfires") +
+      return '<div class="grid-fires"><h2>' + t("Incêndios perto da rede nos EUA", "Wildfires near the US grid") +
         "</h2><p>" + (fires ?
           t("Pontos próximos: ", "Nearby endpoints: ") + choices.filter((i) => fires.sites.has(i)).length +
           t(" · Linhas: ", " · Lines: ") + links.length :
@@ -1213,7 +1217,7 @@
     }
     return (
       '<div class="grid-fires"><h2>' +
-      t("Focos detectados por perto", "Hotspots detected nearby") +
+      t("Focos perto da rede no Brasil", "Hotspots near Brazil’s grid") +
       "</h2>" +
       body +
       "</div>"
@@ -1242,13 +1246,14 @@
         grid.stations[i][5].some(inLevel) &&
         (!gridLevel || grid.links[i].some((l) => inLevel(l[2]))),
     );
-  const lineLabel = ([a, b, kv, count, km, dc, path, owner]) =>
+  const unknownStatus = () => t(" · Situação desconhecida", " · Operating status unknown");
+  const lineLabel = ([a, b, kv, count, km, dc, path, owner, unknown]) =>
     siteName(grid.stations[a][0]) +
     " — " +
     siteName(grid.stations[b][0]) +
     " · " +
-    lineFacts(kv, count, km, dc, path, owner);
-  const lineFacts = (kv, count, km, dc, path, owner) =>
+    lineFacts(kv, count, km, dc, path, owner, unknown);
+  const lineFacts = (kv, count, km, dc, path, owner, unknown) =>
     num(kv) +
     " kV" +
     (dc
@@ -1256,9 +1261,8 @@
       : count > 1
         ? " · " + count + t(" circuitos", " circuits")
         : "") +
-    " · " +
-    num(km) +
-    " km" + (owner ? " · " + nice(owner) : "");
+    (km == null ? t(" · Extensão não informada", " · Length unknown") : " · " + num(km) + " km") +
+    (owner ? " · " + nice(owner) : "") + (unknown ? unknownStatus() : "");
   function openGridSite(i) {
     gridSite = i;
     if (gridLevel && !grid.stations[i][5].some(inLevel)) gridLevel = "";
@@ -1274,20 +1278,31 @@
     draw();
   }
   function gridSearch(s) {
+    const places = [];
+    if (s.length >= 2) {
+      for (const id of Object.keys(cities)) {
+        const name = fold(cityName(id));
+        if (name.startsWith(s)) places.push(id);
+        if (places.length === 3) break;
+      }
+    }
     const found = (grid?.order || [])
       .filter((i) =>
         fold(grid.stations[i].slice(0, 3).join(" ")).includes(s) ||
+        fold(siteName(grid.stations[i][0])).includes(s) ||
         (us && grid.links[i].some((line) => line[7] && fold(line[7]).includes(s))),
       )
-      .slice(0, 7);
+      .slice(0, 7 - places.length);
     results.innerHTML =
+      places.map((id) => '<button data-place="' + id + '">' +
+        icon("pin", 17) + esc(cityName(id)) + "</button>").join("") +
       found
         .map(
           (i) =>
             "<button>" +
             icon("grid", 17) +
             esc(siteName(grid.stations[i][0]) + ", " + grid.stations[i][1]) +
-            "</button>",
+            " · " + num(grid.stations[i][5][0]) + " kV</button>",
         )
         .join("") ||
       "<p>" +
@@ -1295,14 +1310,105 @@
           ? t("Carregando…", "Loading…")
           : (us ? t("Nenhum ponto encontrado", "No endpoints found") : t("Nenhuma subestação encontrada", "No substations found"))) +
         "</p>";
-    all("#results button").forEach(
+    all("#results [data-place]").forEach((b) => {
+      b.onclick = () => {
+        const city = cities[b.dataset.place];
+        query.value = "";
+        results.hidden = true;
+        query.blur();
+        clear();
+        map.setView(city.slice(1, 3), 9, { animate: false });
+      };
+    });
+    all("#results button:not([data-place])").forEach(
       (b, n) => (b.onclick = () => openGridSite(found[n])),
     );
+  }
+  // Load generalized linework only for visible six-degree cells. No inferred
+  // connectivity, outage alerts, or fire associations from these map overlays.
+  const regionPrefix = "/regional-" + (us ? "us" : "br");
+  const regionCache = new Map();
+  let regionFrame;
+  function regionFile(cell) {
+    const key = cell ? "-" + cell : "";
+    const old = regionCache.get(key);
+    if (old && (!old.retry || Date.now() < old.retry)) return old;
+    const slot = {};
+    regionCache.set(key, slot);
+    get(regionPrefix + key + ".json").then((rows) => {
+      slot.data = cell ? rows.map(([id, kv, unknown, path]) => {
+        const points = decodeLine(path, 10000);
+        return { id, kv, unknown, points, bounds: L.latLngBounds(points) };
+      }) : rows;
+    }).catch(() => {
+      slot.retry = Date.now() + 60000;
+    }).finally(() => {
+      if (!gridMode) return;
+      cancelAnimationFrame(regionFrame);
+      regionFrame = requestAnimationFrame(() => { if (gridMode) draw(); });
+    });
+    return slot;
+  }
+  const regionalLevel = (kv) => kv >= 100 ? 4 : 5;
+  function regionCells(names, extent) {
+    return names.filter((key) => {
+      const [y, x] = key.split("_").map(Number);
+      return 6*y <= extent.getNorth() && 6*(y+1) >= extent.getSouth() &&
+        6*x <= extent.getEast() && 6*(x+1) >= extent.getWest();
+    });
+  }
+  function drawRegional(extent, z) {
+    const label = $("#regionNote");
+    const note = (s) => { if (label) label.textContent = s; };
+    const lowerOnly = Number(gridLevel) >= 4;
+    if (gridLevel && !lowerOnly) return note("");
+    const minZoom = gridLevel === "5" ? 9 : 7;
+    if (z < minZoom) return note(t(
+      "Aproxime para ver redes regionais e locais.",
+      "Zoom in for regional and local lines.",
+    ));
+    const manifest = regionFile("");
+    const cells = regionCells(manifest.data || [], extent);
+    const tiles = cells.map(regionFile);
+    // Retain a small margin around the current view when panning.
+    if (regionCache.size > cells.length + 10) {
+      for (const [key, file] of regionCache) {
+        if (key && file.data && !cells.includes(key.slice(1))) regionCache.delete(key);
+        if (regionCache.size <= cells.length + 6) break;
+      }
+    }
+    const files = [manifest, ...tiles];
+    const seen = new Set(), groups = new Map();
+    for (const tile of tiles) {
+      for (const line of tile.data || []) {
+        const band = regionalLevel(line.kv);
+        if ((gridLevel && +gridLevel !== band) || (band === 5 && z < 9) ||
+            seen.has(line.id) || !extent.intersects(line.bounds)) continue;
+        seen.add(line.id);
+        const key = line.kv + "/" + line.unknown;
+        if (!groups.has(key)) groups.set(key, { ...line, paths: [] });
+        groups.get(key).paths.push(line.points);
+      }
+    }
+    for (const { kv, unknown, paths } of groups.values()) {
+      const color = levelColor(regionalLevel(kv));
+      L.polyline(paths, { color, weight: z >= 10 ? 2.4 : 1.5, opacity: gridSite == null ? 0.9 : 0.45 })
+        .addTo(markers).bindTooltip(esc(num(kv) + " kV · " + (us ? "HIFLD 2022" : "OpenStreetMap") +
+          (unknown ? unknownStatus() : t(" · Em serviço no arquivo", " · In service in archive"))), { sticky: true });
+    }
+    if (!us && seen.size) $("#credit").insertAdjacentHTML("beforeend",
+      '<a id="hydroCredit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright"> © OpenStreetMap contributors</a>');
+    if (files.some((f) => f.retry)) return note(t("Cobertura regional incompleta.", "Regional data incomplete."));
+    if (files.some((f) => !f.data)) return note(t("Carregando linhas…", "Loading lines…"));
+    if (!seen.size) return note(t("Sem linhas mapeadas nessa faixa aqui.", "No lines mapped in this band here."));
+    note(z < 9 && !gridLevel ? t("Aproxime mais para ver 69–99 kV.", "Zoom closer for 69–99 kV.") : "");
   }
   function drawGrid(extent, z) {
     clearTimeout(gaugeDelay);
     $("#hydroCredit")?.remove();
     if (!grid) return;
+    drawRegional(extent, z);
+    if (+gridLevel >= 4) return;
     const at = (i) => grid.stations[i].slice(3, 5),
       fires = gridFires();
     const overview = us && z < 7 && gridSite == null;
@@ -1413,12 +1519,12 @@
       .on("click", () => openGridSite(i));
   }
   const gridNote = () => us ? t(
-    "Traçados aproximados do arquivo HIFLD. Tracejado indica corrente contínua. Sem dados de operação em tempo real.",
-    "Generalized HIFLD routes. Dashed lines indicate direct current. No live operating status.",
+    "Traçados aproximados. Tracejado indica corrente contínua. Algumas linhas não têm situação informada.",
+    "Generalized routes. Dashed lines indicate direct current. Some records lack operating status.",
   ) :
     t(
-      "Traçado aproximado: retas entre subestações. Tracejado: corrente contínua. Não mostra linhas desligadas nem falta de energia.",
-      "Approximate routes: straight lines between substations. Dashed: direct current. Does not show lines out of service or power outages.",
+      "ONS ≥230 kV em linha reta. Tracejado indica corrente contínua. Abaixo de 230 kV, traçados parciais do OpenStreetMap, sem situação operacional.",
+      "Straight ONS links at 230 kV and above. Dashed lines indicate direct current. Lower voltages use partial OpenStreetMap routes with unknown operating status.",
     );
   const gridSource = () => us ?
     ext("https://www.arcgis.com/home/item.html?id=4d47d9dd308b48d5b9fb4e73e19ca2d7", "HIFLD Open · Montana DNRC") + " · " + esc(grid.asof) :
@@ -1426,7 +1532,7 @@
     " · " +
     t("Cadastro", "Registry") +
     " " +
-    esc(grid.asof);
+    esc(grid.asof) + " · " + ext("https://www.openstreetmap.org/copyright", "OpenStreetMap");
   function gridDetail(i) {
     const [name, uf, owner, , , kvs] = grid.stations[i],
       links = [...grid.links[i]].sort((a, b) => b[2] - a[2] || b[4] - a[4]),
@@ -1544,7 +1650,23 @@
         t("Traçados estimados · Sem status em tempo real", "Estimated routes · No live line status")) +
       '</small><div class="grid-legend">' +
       gridLevels.map((x, i) => "<span>" + swatch(i) + x.label + "</span>").join("") +
-      "</div></div><p>" +
+      '</div><small id="regionNote"></small></div>';
+    $("#gridLevel").onchange = (e) => {
+      gridLimit = 30;
+      gridLevel = e.target.value;
+      main();
+      if (+gridLevel >= 4 && map.getZoom() < (+gridLevel === 4 ? 7 : 9))
+        map.setZoom(+gridLevel === 4 ? 7 : 9, { animate: false });
+      draw();
+    };
+    if (+gridLevel >= 4) {
+      $("#main").insertAdjacentHTML("beforeend", "<p>" +
+        t("Cobertura parcial. A ausência de linhas no mapa não indica falta de energia.",
+          "Partial coverage. A gap on the map does not indicate a power outage.") +
+        "</p><p>" + gridNote() + "</p><p>" + gridSource() + "</p>");
+      return;
+    }
+    $("#main").insertAdjacentHTML("beforeend", "<p>" + (gridLevel ? "" : "≥230 kV · ") +
       num(choices.length) +
       (us ? t(" pontos · ", " endpoints · ") : t(" subestações · ", " substations · ")) +
       num(corridors) +
@@ -1589,18 +1711,12 @@
         : "") +
       "<p>" +
       gridSource() +
-      "</p>";
+      "</p>");
     if ($("#morePlants"))
       $("#morePlants").onclick = () => {
         gridLimit += 30;
         gridPanel();
       };
-    $("#gridLevel").onchange = (e) => {
-      gridLimit = 30;
-      gridLevel = e.target.value;
-      main();
-      draw();
-    };
     all("[data-site]").forEach(
       (b) => (b.onclick = () => openGridSite(Number(b.dataset.site))),
     );
@@ -3446,7 +3562,7 @@
     $("#query").placeholder = plantMode
       ? t("Buscar usina ou cidade", "Search plants or cities")
       : gridMode
-        ? (us ? t("Buscar ponto, condado ou empresa", "Search grid, county or utility") : t("Buscar subestação", "Search substations"))
+        ? (us ? t("Buscar cidade, ponto ou empresa", "Search city, grid or utility") : t("Buscar cidade ou subestação", "Search city or substation"))
         : us
         ? t("Buscar cidade", "Search cities")
         : t("Buscar município", "Search municipalities");
@@ -4208,8 +4324,8 @@
         ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
     if (us && gridMode && grid)
       return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
-        "Linhas de 230 kV ou mais em serviço no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
-        "Lines of 230 kV or higher marked in service in the archive. Coverage is incomplete. Endpoint names are inferred from connected lines. Numbers identify unnamed junctions locally. Owners refer to lines.",
+        "Traçados de 69 kV ou mais, com situação em serviço ou desconhecida no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
+        "Routes of 69 kV or higher marked in service or unknown in the archive. Coverage is incomplete. Endpoint names are inferred from connected lines. Numbers identify unnamed junctions locally. Owners refer to lines.",
       ) + "</p><p>" + gridNote() + "</p><p>" + fireNote() + "</p>");
     if (gridMode && grid)
       return dialog(
@@ -4232,8 +4348,8 @@
           fireNote() +
           "</p><p>" +
           t(
-            "Ficam de fora linhas com coordenadas incoerentes ou com uma ponta sem localização, como em países vizinhos. As redes das distribuidoras também não aparecem.",
-            "Lines with inconsistent coordinates or an endpoint without a location, such as in neighboring countries, are omitted. Local distribution networks are not shown either.",
+            "Ficam de fora linhas com coordenadas incoerentes ou com uma ponta sem localização, como em países vizinhos. A cobertura abaixo de 230 kV é parcial e não inclui ramais residenciais.",
+            "Lines with inconsistent coordinates or an endpoint without a location, such as in neighboring countries, are omitted. Coverage below 230 kV is partial and excludes residential service lines.",
           ) +
           "</p><p>" +
           gridSource() +

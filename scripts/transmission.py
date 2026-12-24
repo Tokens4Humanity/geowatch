@@ -43,9 +43,9 @@ def build(stations, lines, asof, today):
         if ends[0] == ends[1] or any(e not in sites for e in ends):
             skipped += 1
             continue
-        km = float(row["val_comprimento"] or 0)
+        km = float(row["val_comprimento"]) if row["val_comprimento"] else None
         # A line cannot be shorter than the gap it spans. That exposes misplaced coordinates.
-        bad = distance(*(sites[e]["pos"] for e in ends)) > km * 1.15 + 5
+        bad = km is not None and distance(*(sites[e]["pos"] for e in ends)) > km * 1.15 + 5
         for e in ends:
             suspect.setdefault(e, []).append(bad)
         if bad:
@@ -60,7 +60,7 @@ def build(stations, lines, asof, today):
         asof=asof,
         stations=[[k[0], k[1], sites[k]["owner"], *sites[k]["pos"],
                    sorted(sites[k]["kv"], reverse=True)] for k in kept],
-        lines=[[index[a], index[b], kv, len(kms), round(max(kms)), int(dc)]
+        lines=[[index[a], index[b], kv, len(kms), round(max(kms)) if None not in kms else None, int(dc)]
                for (a, b, kv, dc), kms in sorted(circuits.items(), key=lambda x: (x[0][2], x[0]))
                if a in index and b in index])
     return result, skipped

@@ -110,7 +110,7 @@ def build(rows, asof, locate):
         a = row["attributes"]
         paths = (row.get("geometry") or {}).get("paths", [])
         kv = a.get("VOLTAGE")
-        if a["STATUS"] != "IN SERVICE" or not kv or kv < 230 or len(paths) != 1:
+        if a["STATUS"] not in ("IN SERVICE", "NOT AVAILABLE") or not kv or kv < 230 or len(paths) != 1:
             continue
         path = [(y, x) for x, y in paths[0]]
         if len(path) < 2 or path[0] == path[-1]:
@@ -132,7 +132,7 @@ def build(rows, asof, locate):
         if owner in ("NOT AVAILABLE", "UNKNOWN", "NOT APPLICABLE"):
             owner = ""
         dc = int(a["TYPE"].startswith("DC") or a["VOLT_CLASS"] == "DC")
-        links.append((*ends, kv, round(km, 1) or 0.1, dc, encode(path), owner))
+        links.append((*ends, kv, round(km, 1) or 0.1, dc, encode(path), owner, int(a["STATUS"] == "NOT AVAILABLE")))
 
     # SUB_1 and SUB_2 are unordered. Intersect the names at an exact common
     # endpoint, then assign the remaining name on unambiguous adjoining lines.
@@ -156,8 +156,8 @@ def build(rows, asof, locate):
         if re.fullmatch(r"(?:NOT AVAILABLE|NOT APPLICABLE|UNKNOWN|TAP|UNNAMED|UNKNOWN SUBSTATION)[ -]*[0-9]*", name):
             name = ""
         stations.append([name or f"#{i+1}", state, county, *p, sorted(voltages[p], reverse=True)])
-    lines = [[index[a], index[b], kv, 1, km, dc, path, owner]
-             for a, b, kv, km, dc, path, owner in sorted(links, key=lambda x: (x[2], x[0], x[1], x[5]))]
+    lines = [[index[a], index[b], kv, 1, km, dc, path, owner, unknown]
+             for a, b, kv, km, dc, path, owner, unknown in sorted(links, key=lambda x: (x[2], x[0], x[1], x[5]))]
     return dict(asof=asof, stations=stations, lines=lines)
 
 

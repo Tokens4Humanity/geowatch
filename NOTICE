@@ -11,3 +11,6 @@ Leaflet is distributed under BSD-2-Clause and Inter under the SIL Open
 Font License. See src/licenses.txt. X is a trademark of its owner.
 Data, maps, imagery and third-party services retain their own terms.
 See docs/SOURCES.md, README.md and the in-app Sources panel.
+
+The separate src/regional-br*.json database is © OpenStreetMap contributors,
+distributed under ODbL 1.0. See https://www.openstreetmap.org/copyright.
