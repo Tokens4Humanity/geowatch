@@ -1858,6 +1858,39 @@
     }
     top();
   }
+  let inmetAttempt = 0,
+    inmet = null,
+    inmetOn = false;
+  async function toggleInmet() {
+    inmetOn = !inmetOn;
+    $("#modes").hidden = true;
+    if (!inmetOn) inmet = inmet?.remove();
+    try {
+      if (inmetOn && !window.geowatchInmet)
+        await import("/inmet.js" + (inmetAttempt ? "?retry=" + inmetAttempt : ""));
+      if (inmetOn && !inmet)
+        inmet = window.geowatchInmet(map, { t, esc, stamp, dialog });
+    } catch {
+      inmetOn = false;
+      inmetAttempt++;
+      dialog(
+        t("Avisos do INMET indisponíveis", "INMET warnings unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar os avisos.",
+            "The warnings could not load.",
+          ) +
+          '</p><button class="primary" id="retryInmet">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retryInmet").onclick = () => {
+        $("#dialog").close();
+        toggleInmet();
+      };
+    }
+    top();
+  }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
   let bounds, states;
@@ -3821,8 +3854,19 @@
           (riskOn ? icon("check", 17) : "") +
           "</button>",
       );
+    if (!us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="inmet" aria-pressed="' +
+          inmetOn +
+          '">' +
+          t("Avisos do INMET", "INMET warnings") +
+          (inmetOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     sky?.render();
     risk?.render();
+    inmet?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>
@@ -4562,6 +4606,13 @@
         t(
           "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Na cidade de São Paulo, setores da Defesa Civil municipal publicados no GeoSampa. Em 53 municípios sem setor do SGB, como Rio de Janeiro, Belo Horizonte, Recife e Salvador, o mapa do IBGE e do Cemaden de 2018, que marca quadras e não traz grau. Essas duas são cópias de 24/12/2026. Em 86 municípios, setores lidos ao vivo de órgãos estaduais de SP, RJ e ES e das cidades de Congonhas, Contagem, Juiz de Fora, Recife, Salvador, Suzano e Taboão da Serra, com levantamentos de 2005 a 2026 e alguns sem data. Não são alertas.",
           "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. In the city of São Paulo, sectors from the municipal civil defense published on GeoSampa. In 53 municipalities without an SGB sector, such as Rio de Janeiro, Belo Horizonte, Recife and Salvador, the 2018 map by IBGE and Cemaden, which marks blocks and states no grade. These two are copies from 24 December 2026. In 86 municipalities, sectors read live from state agencies in SP, RJ and ES and from the cities of Congonhas, Contagem, Juiz de Fora, Recife, Salvador, Suzano and Taboão da Serra, surveyed from 2005 to 2026 and some without a date. They are not alerts.",
+        ) +
+        "</p><p>" +
+        ext("https://avisos.inmet.gov.br/", t("Avisos do INMET", "INMET warnings")) +
+        ": " +
+        t(
+          "avisos meteorológicos do Instituto Nacional de Meteorologia, lidos direto da fonte quando a camada está ligada. São previsões e não substituem os alertas da Defesa Civil.",
+          "weather warnings from Brazil's National Institute of Meteorology, read straight from the source while the overlay is on. They are forecasts and do not replace civil defense alerts.",
         ) +
         "</p>";
     if (us && gridMode && grid)
@@ -5487,6 +5538,7 @@
     if (!m) return;
     if (m === "weather") return toggleSky();
     if (m === "risk") return toggleRisk();
+    if (m === "inmet") return toggleInmet();
     if (m === "labels") labels = !labels;
     else {
       mode = m;

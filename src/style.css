@@ -530,7 +530,8 @@ footer .line button {
   letter-spacing: 0;
 }
 #weather,
-#risk {
+#risk,
+#inmet {
   position: absolute;
   top: 22px;
   left: 22px;
@@ -543,13 +544,15 @@ footer .line button {
   line-height: 15px;
 }
 #weather strong,
-#risk strong {
+#risk strong,
+#inmet strong {
   display: block;
   font-size: 13px;
   font-weight: 600;
   line-height: 17px;
 }
 #weather [role],
+#inmet [role],
 #risk [role] {
   color: #ffc861;
 }
@@ -571,9 +574,39 @@ footer .line button {
   margin-right: 6px;
 }
 #weather :is(small, a),
-#risk :is(small, a) {
+#risk :is(small, a),
+#inmet :is(small, a, button) {
   color: inherit;
   font: inherit;
+}
+#inmet small {
+  display: block;
+  white-space: pre-line;
+}
+#inmet small:empty {
+  display: none;
+}
+#inmet i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 0;
+  border-radius: 3px;
+}
+#inmet span {
+  display: inline-block;
+  margin-right: 6px;
+}
+#inmet button {
+  display: block;
+  margin: 5px 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #ffffff24;
+  font-weight: 600;
+}
+#inmet button[hidden] {
+  display: none;
 }
 #map .leaflet-weather-pane {
   z-index: 250;
@@ -588,12 +621,13 @@ body:not(.us) #map.plain .leaflet-weather-pane {
 }
 @media (max-width: 740px) {
   #weather,
-  #risk {
+  #risk,
+  #inmet {
     top: 12px;
     left: 12px;
     width: min(204px, calc(100% - 156px));
   }
-  #stage:has(#modes:not([hidden])) :is(#weather, #risk) {
+  #stage:has(#modes:not([hidden])) :is(#weather, #risk, #inmet) {
     visibility: hidden;
   }
 }
