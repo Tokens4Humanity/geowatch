@@ -11,7 +11,7 @@ Read the [community guidelines](https://github.com/Tokens4Humanity/.github/blob/
 1. Fork the repository and create a branch from `main`. Keep one issue per pull request.
 2. With Node.js 24, run `npm ci`, then `npm start`. Open the [local map](http://127.0.0.1:5182/).
 3. Run `npm test`. For deployment changes also run `npm run cf:check`. Describe anything you could not verify.
-4. Check relevant country and language combinations. For visible changes, include desktop and phone screenshots. Preserve source attribution, timestamps, public alert wording and missing-data behavior.
+4. Check relevant country and language combinations. **For visible changes to the map or interface, you must attach desktop and mobile screenshots of the result to the PR description.** For a standalone chart or diagram, attach the exported image. Changes with no visual output need no image. Preserve source attribution, timestamps, public alert wording and missing-data behavior.
 5. Link your issue and explain the result. Add your preferred credit to [CONTRIBUTORS.md](CONTRIBUTORS.md) if you like.
 
 The [Tokens4Humanity homepage](https://tokens4humanity.com/#contributors) highlights your latest merged pull request by default. Leave `Public credit` as is. To opt out across all projects, add `- [x] Keep me off the Tokens4Humanity homepage.` on its own line in the pull request description. Your GitHub activity remains public.
