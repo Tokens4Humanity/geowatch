@@ -1617,6 +1617,8 @@ test("HTML and plain text use the same signup links, keep raw URLs out of view, 
   for (const mail of [msg, followup, alert]) {
     const links = [...mail.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(links.length, 2);
+    for (const link of links)
+      assert.equal(new URL(link).origin, "https://geo.tokens4humanity.com");
     assert.ok(links.every((link) => mail.text.includes(link)));
     assert.ok(links[1].endsWith("#stop/" + removal));
     assert.doesNotMatch(mail.html, /<img|<script/);
@@ -1770,4 +1772,18 @@ test("outage mail skips rural reports, generic labels, and distant incidents in 
     ).length,
     1,
   );
+});
+
+test("legacy Geowatch links keep their path and query on the canonical HTTPS host", async () => {
+  const { default: redirect } = await import("../cloudflare/redirect.mjs");
+  const home = "https://geo.tokens4humanity.com";
+  for (const path of ["/", "/?country=US", "/a%20b?x=%2F&x=2", "//example.org/", "/api/signup/stop/test"]) {
+    const req = new Request("http://geowatch.tokens4humanity.com" + path, {
+      method: path.startsWith("/api/") ? "POST" : "GET",
+    });
+    const res = redirect.fetch(req);
+    assert.equal(res.status, 308);
+    assert.equal(res.headers.get("location"), home + path);
+  }
+  assert.equal(redirect.fetch(new Request(home)).status, 404);
 });

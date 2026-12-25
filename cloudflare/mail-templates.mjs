@@ -1,4 +1,4 @@
-const home = "https://geowatch.tokens4humanity.com/";
+const home = "https://geo.tokens4humanity.com/";
 const escape = (value) =>
   String(value)
     .replaceAll("&", "&amp;")

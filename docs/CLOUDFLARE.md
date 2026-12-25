@@ -40,7 +40,7 @@ Generate the ignored production configuration with the actual D1 ID. Only the op
 
 ```sh
 export GEOWATCH_DATABASE_ID='replace-with-real-d1-uuid'
-export GEOWATCH_HOST='geowatch.tokens4humanity.com'
+export GEOWATCH_HOST='geo.tokens4humanity.com'
 npm run cf:config
 npm run build
 npx wrangler d1 migrations apply geowatch --remote --config wrangler.production.jsonc
@@ -49,6 +49,14 @@ npx wrangler deploy --config wrangler.production.jsonc
 ```
 
 Keep credentials in the CLI keychain or CI secrets. The site has no admin endpoint. After propagation verify the certificate, R2 writes, queue backlog and D1 last_ok values over two cycles. If delivery fails, inspect Worker logs and the last_error field before retrying. Roll back a code regression with the previous Worker version. Keep D1 migrations backward compatible. Pause a failing adapter by setting enabled to 0 in D1. Re-enable with enabled set to 1 and due set to 0.
+
+### Production domain redirect
+
+The canonical map and email links use `https://geo.tokens4humanity.com`. The production config keeps the old custom domain attached for DNS and TLS. A separate [Worker route](../wrangler.redirect.jsonc) takes precedence on that hostname and returns HTTP 308 to the same path and query on the new host. The browser carries over fragments such as confirmation and unsubscribe links. Never log those links.
+
+Only the Tokens4Humanity operator should deploy this route. After verifying the new hostname, run `npx wrangler deploy --config wrangler.redirect.jsonc` once and whenever the redirect changes. Check `curl -I 'https://geowatch.tokens4humanity.com/?country=US'` for a single redirect to `https://geo.tokens4humanity.com/?country=US`. Forks should skip this step.
+
+The subscription records stay in the same D1 database. Browser storage belongs to each hostname, so someone who verified on the old site may need to verify again to manage alerts on the new one. Existing alerts continue.
 
 ## How updates work
 
