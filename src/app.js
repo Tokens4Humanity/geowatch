@@ -1894,6 +1894,38 @@
     }
     top();
   }
+  let smokeAttempt = 0,
+    smoke = null,
+    smokeOn = false;
+  async function toggleSmoke() {
+    smokeOn = !smokeOn;
+    $("#modes").hidden = true;
+    if (!smokeOn) smoke = smoke?.remove();
+    try {
+      if (smokeOn && !window.geowatchSmoke)
+        await import("/smoke.js" + (smokeAttempt ? "?retry=" + smokeAttempt : ""));
+      if (smokeOn && !smoke) smoke = window.geowatchSmoke(map, { t });
+    } catch {
+      smokeOn = false;
+      smokeAttempt++;
+      dialog(
+        t("Fumaça indisponível", "Smoke unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar a camada de fumaça.",
+            "The smoke overlay could not load.",
+          ) +
+          '</p><button class="primary" id="retrySmoke">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retrySmoke").onclick = () => {
+        $("#dialog").close();
+        toggleSmoke();
+      };
+    }
+    top();
+  }
   let wavesAttempt = 0,
     waves = null,
     wavesOn = false;
@@ -4081,6 +4113,16 @@
           (inmetOn ? icon("check", 17) : "") +
           "</button>",
       );
+    if (!us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="smoke" aria-pressed="' +
+          smokeOn +
+          '">' +
+          t("Fumaça (satélite)", "Smoke (satellite)") +
+          (smokeOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     $("#modes").insertAdjacentHTML(
       "beforeend",
       '<button data-mode="waves" aria-pressed="' +
@@ -4093,10 +4135,11 @@
     sky?.render();
     risk?.render();
     inmet?.render();
+    smoke?.render();
     waves?.render();
     // Collect only newly mounted panels. Reattaching existing ones resets focus.
     for (const panel of document.querySelectorAll(
-      "#stage > :is(#weather, #risk, #inmet, #waves)",
+      "#stage > :is(#weather, #risk, #inmet, #smoke, #waves)",
     )) {
       if (!$("#legends"))
         $("#mapTools").insertAdjacentHTML("beforebegin", '<div id="legends"></div>');
@@ -4852,9 +4895,14 @@
       : "<p>" +
         ext(
           "https://nasa-gibs.github.io/gibs-api-docs/",
-          t("Nuvens (satélite)", "Clouds (satellite)"),
+          t("Nuvens e fumaça (satélite)", "Clouds and smoke (satellite)"),
         ) +
-        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p><p>" +
+        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). " +
+        t(
+          "A fumaça é a espessura óptica de aerossóis do algoritmo Deep Blue, medida uma vez por dia, no começo da tarde, por cada um dos satélites NOAA-20 e NOAA-21. Inclui poeira e poluição e não mede o ar perto do chão.",
+          "Smoke is the aerosol optical depth of the Deep Blue algorithm, measured once a day, in the early afternoon, by each of the NOAA-20 and NOAA-21 satellites. It includes dust and pollution and does not measure the air near the ground.",
+        ) +
+        "</p><p>" +
         ext(
           "https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer",
           t("Áreas de risco geológico", "Geological risk areas"),
@@ -5838,6 +5886,7 @@
     if (m === "weather") return toggleSky();
     if (m === "risk") return toggleRisk();
     if (m === "inmet") return toggleInmet();
+    if (m === "smoke") return toggleSmoke();
     if (m === "waves") return toggleWaves();
     if (m === "labels") labels = !labels;
     else {
