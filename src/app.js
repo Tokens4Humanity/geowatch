@@ -188,10 +188,12 @@
       ? ["fire", "river", "power", "alert", "quake"]
       : ["fire", "river", "sp", "ce", "rj", "copel", "cpfl", "alert"],
     power = us ? ["power"] : feeds.slice(2, 7);
+  if (!us) feeds.splice(2, 0, "rain");
   const title = (k) =>
     ({
       fire: t("Queimadas", "Wildfires"),
       river: t("Nível dos rios", "River levels"),
+      rain: t("Chuva", "Rain"),
       power: t("Falta de energia", "Power outages"),
       tornado: t("Tornados", "Tornadoes"),
       alert: t("Alertas públicos", "Public alerts"),
@@ -221,6 +223,7 @@
           }[k]
         : {
             fire: t("Focos de calor · 24 h", "Hotspots · 24h"),
+            rain: rainGauges(data.rain) + " · CEMADEN",
             power: t("8 distribuidoras", "8 utilities"),
             alert: "Defesa Civil",
           }[k];
@@ -2053,7 +2056,9 @@
               ? eventName(a.event)
               : a.k === "quake"
                 ? magnitude(a) + " · " + stamp(a.t)
-                : title("city");
+                : a.k === "rain"
+                  ? rainSummary(a)
+                  : title("city");
   function normalize() {
     let out = [];
     for (const key of feeds) {
@@ -2096,6 +2101,8 @@
             a.lng = cities[r.id][2];
           }
         } else if (k === "river") a.name = nice(a.name.replace(/ - \d+$/, ""));
+        else if (k === "rain")
+          a.name = nice(a.city) + ", " + a.uf + " · " + a.name;
         else a.name = a.name.split(",")[0].replace("/", ", ");
         a.score =
           k === "river"
@@ -2109,6 +2116,7 @@
               : k === "power"
                 ? Math.log10(1 + a.n) * 15
                 : Math.log10(1 + a.n) * 18;
+        if (k === "rain") a.score = rainScore(a);
         out.push(a);
       }
     }
@@ -2194,6 +2202,9 @@
         shown(x) &&
         !late(x.key) &&
         inAlert(a, x.lat, x.lng),
+    );
+    marks = marks.filter(
+      (x, i) => x.k !== "rain" || i === marks.findIndex((y) => y.k === "rain"),
     );
     let total = 0;
     if (enabled.has("fire") && !late("fire") && data.fire?.rows) {
@@ -2392,6 +2403,245 @@
           "</p>"
         : "")
     );
+  }
+  const rainTotal = (v) =>
+    v.toLocaleString(locale(), { maximumFractionDigits: 1 }) + " mm";
+  function rainGauges(feed, near = () => true) {
+    const count =
+      (feed?.rows || []).filter((r) => near([r.lat, r.lng])).length +
+      (feed?.dry || []).filter(near).length;
+    return (
+      num(count) +
+      (count === 1
+        ? t(" pluviômetro", " rain gauge")
+        : t(" pluviômetros", " rain gauges"))
+    );
+  }
+  const rainScore = (a) =>
+    a.h1 > 0
+      ? 20 + (70 * a.h1) / 305
+      : (a.h1 === 0 ? 10 : 0) + (9 * a.h3) / 1144;
+  const rainAge = (a) => Math.floor((Date.now() - a.t) / 60000);
+  let rainKept = true;
+  // The layer joins the interface with the first published reading and leaves it when the source is switched off.
+  function rainLayer() {
+    const at = types.indexOf("rain"),
+      { rows, off } = data.rain;
+    if (at < 0 && rows && !off) {
+      types.splice(types.indexOf("river") + 1, 0, "rain");
+      if (rainKept === "alone" || (rainKept && enabled.size))
+        enabled.add("rain");
+    } else if (off || at < 0) {
+      if (at >= 0)
+        rainKept =
+          !enabled.size ||
+          (enabled.has("rain") && (enabled.size > 1 || "alone"));
+      delete data.rain;
+      enabled.delete("rain");
+      if (at >= 0) types.splice(at, 1);
+    }
+  }
+  function rainSummary(a) {
+    if (!a.h3)
+      return t("Leitura fora dos totais", "Reading left out of totals");
+    const aside = a.odd
+      ? t(" · há leitura fora dos totais", " · a reading is left out")
+      : "";
+    if (a.h1 > 0) return rainTotal(a.h1) + t(" em 1 h", " in 1h") + aside;
+    const minutes = rainAge(a);
+    return (
+      rainTotal(a.h3) +
+      t(" em 3 h", " in 3h") +
+      (a.h1 == null
+        ? t(
+            " · leitura há " + minutes + " min",
+            " · read " + minutes + " min ago",
+          )
+        : "") +
+      aside
+    );
+  }
+  function rainFailed(all) {
+    const missing = data.rain?.failed || [];
+    return !missing.length
+      ? ""
+      : missing.length > 5 && !all
+        ? t(
+            missing.length + " estados sem pluviômetro ativo · ver Fontes",
+            missing.length + " states without a live gauge · see Sources",
+          )
+        : t("Sem pluviômetro ativo: ", "No live gauge: ") + missing.join(", ");
+  }
+  function rainInfo(a) {
+    const minutes = rainAge(a);
+    return (
+      "<p>" +
+      t("Leitura · ", "Reading · ") +
+      stamp(a.t) +
+      " · " +
+      t("há " + minutes + " min", minutes + " min ago") +
+      "</p>" +
+      [1, 3]
+        .map(
+          (hours) =>
+            '<p class="line">' +
+            t("Total em " + hours + " h", hours + "h total") +
+            "<b>" +
+            (a["h" + hours] != null
+              ? rainTotal(a["h" + hours])
+              : a.odd
+                ? t(
+                    "sem leitura somada na última hora",
+                    "no reading added in the last hour",
+                  )
+                : t(
+                    "sem leitura na última hora",
+                    "no reading in the last hour",
+                  )) +
+            "</b></p>",
+        )
+        .join("") +
+      (a.odd
+        ? "<p>" +
+          t(
+            "Fora dos totais: " +
+              rainTotal(a.odd) +
+              " em leituras com código de qualidade que o CEMADEN não documenta.",
+            "Not in the totals: " +
+              rainTotal(a.odd) +
+              " in readings with a quality code CEMADEN does not document.",
+          ) +
+          "</p>"
+        : "") +
+      '<p class="explain">' +
+      t(
+        "Dados da Rede Observacional do CEMADEN/MCTIC. Os totais somam as leituras deste pluviômetro na última hora e nas últimas 3 horas. A chuva varia em poucos quilômetros. O total não confirma alagamento.",
+        "Dados da Rede Observacional do CEMADEN/MCTIC. The totals add this gauge’s readings over the last hour and the last 3 hours. Rain varies over short distances. A total cannot establish flooding.",
+      ) +
+      "</p>"
+    );
+  }
+  function rainNear(a) {
+    if (!data.rain?.dry || late("rain") || !enabled.has("rain")) return "";
+    const near = (p) => map.distance([a.lat, a.lng], p) <= 10000;
+    const wet = items.filter((x) => x.k === "rain" && near([x.lat, x.lng]));
+    return (
+      '<h2 class="near">' +
+      t("Chuva em até 10 km", "Rain within 10 km") +
+      "</h2><p>" +
+      (data.rain.failed?.includes(state(a.id))
+        ? t(
+            "Nenhum pluviômetro deste estado tem leitura recente. Sem informação para o município.",
+            "No gauge in this state has a recent reading. No information for this municipality.",
+          )
+        : rainGauges(data.rain, near) +
+          t(" com leitura recente · ", " with a recent reading · ") +
+          num(wet.filter((x) => x.h3).length) +
+          t(
+            " com chuva em 3 h. Sem pluviômetro não há informação.",
+            " recorded rain in 3h. No gauge means no information.",
+          )) +
+      " Dados da Rede Observacional do CEMADEN/MCTIC.</p>" +
+      wet
+        .slice(0, 3)
+        .map((x) => row(x))
+        .join("")
+    );
+  }
+  const rainRadius = (h1) => Math.max(4, 20 * Math.sqrt(Math.min(h1, 60) / 60));
+  let rainOver;
+  function drawRain(inView, z) {
+    if (!data.rain?.rows || late("rain")) return;
+    const cells = new Set();
+    let group, icons;
+    const mark = (gauge, radius, style) => {
+      if (!inView(gauge.lat, gauge.lng)) return;
+      const p = map.latLngToContainerPoint([gauge.lat, gauge.lng]),
+        cell = Math.floor(p.x / 10) + "/" + Math.floor(p.y / 10),
+        sel = gauge.uid && selected?.uid === gauge.uid;
+      if (z < 9 && !sel && cells.has(cell)) return;
+      cells.add(cell);
+      group ??= L.featureGroup()
+        .addTo(markers)
+        .bindTooltip(({ options: { gauge } }) =>
+          gauge.name
+            ? esc(gauge.name + " · " + rainSummary(gauge) + " · CEMADEN/MCTIC")
+            : t(
+                "Pluviômetro CEMADEN/MCTIC · sem chuva registrada em 3 h",
+                "CEMADEN/MCTIC gauge · no rain recorded in 3h",
+              ),
+        )
+        .on("click", ({ layer: { options } }) => {
+          if (options.gauge.name) pick(options.gauge, z < 8);
+        });
+      L.circleMarker([gauge.lat, gauge.lng], {
+        gauge,
+        radius,
+        weight: sel ? 3.5 : 1.5,
+        color: "#fff",
+        fillColor: "#2f6fe4",
+        fillOpacity: 0.85,
+        ...style,
+      }).addTo(group);
+      if (!(gauge.h1 >= 30)) return;
+      if (!rainOver) {
+        const pane = map.createPane("rain");
+        pane.style.zIndex = 620;
+        pane.style.pointerEvents = "none";
+        rainOver = L.svg({ pane: "rain" });
+      }
+      if (!icons) {
+        icons = [];
+        const origin = map.getContainer().getBoundingClientRect();
+        markers.eachLayer((other) => {
+          const width = other.options?.icon?.options.iconSize?.[0];
+          if (!width) return;
+          const q = map.latLngToContainerPoint(other.getLatLng());
+          icons.push([q.x, q.y, width / 2, width / 2]);
+          const caption = other
+            .getElement()
+            ?.querySelector(".map-value")
+            ?.getBoundingClientRect();
+          if (caption)
+            icons.push([
+              caption.left - origin.left + caption.width / 2,
+              caption.top - origin.top + caption.height / 2,
+              caption.width / 2,
+              caption.height / 2,
+            ]);
+        });
+      }
+      // The copy above the icons takes no clicks and is only a ring where it would hide one or its caption.
+      const ring = icons.some(
+        ([x, y, w, h]) =>
+          Math.hypot(
+            Math.max(Math.abs(x - p.x) - w, 0),
+            Math.max(Math.abs(y - p.y) - h, 0),
+          ) <
+          radius + 3,
+      );
+      L.circleMarker([gauge.lat, gauge.lng], {
+        raised: gauge,
+        renderer: rainOver,
+        interactive: false,
+        radius,
+        weight: sel ? 3.5 : 2.5,
+        color: ring ? "#2f6fe4" : "#fff",
+        fill: !ring,
+        fillColor: "#2f6fe4",
+        fillOpacity: 1,
+      }).addTo(markers);
+    };
+    for (const a of items)
+      if (a.k === "rain" && (a.h1 || z >= 7 || selected?.uid === a.uid))
+        mark(
+          a,
+          a.h1 ? rainRadius(a.h1) : 4,
+          a.h1 ? {} : { fillColor: "#a9c4f7" },
+        );
+    if (z >= 9)
+      for (const [lat, lng] of data.rain.dry || [])
+        mark({ lat, lng }, 3, { color: "#2f6fe4", fillColor: "#fff" });
   }
   function outageShare(a) {
     return a.n > 0 && a.total >= a.n && Number.isFinite(a.total)
@@ -2875,7 +3125,7 @@
                 (a.lat !== selected.lat || a.lng !== selected.lng)),
           ),
         ];
-      visible = visible.filter((a) => a.k !== "quake");
+      visible = visible.filter((a) => a.k !== "quake" && a.k !== "rain");
       const layout = reserveIcons(
         visible,
         selected,
@@ -3060,6 +3310,7 @@
         if (z < 6 || a.k !== "fire") dot(a, point(a.lat, a.lng));
     }
     paintQuakes(size);
+    if (!plantMode && !gridMode && enabled.has("rain")) drawRain(inView, z);
     if (labels && mode === "sat") {
       let placed = [];
       const label = (txt, lat, lng, country = false) => {
@@ -3766,7 +4017,9 @@
           ? "https://idapfile.mdr.gov.br/idap/api/rss/cap"
           : a.k === "fire"
             ? "https://data.inpe.br/queimadas/dados-abertos/"
-            : directory.find((r) => r[3] === a.key)?.[2];
+            : a.k === "rain"
+              ? "https://ped.cemaden.gov.br/"
+              : directory.find((r) => r[3] === a.key)?.[2];
   const err = (k) => !!data[k]?.error,
     late = (k) =>
       k === "river"
@@ -3776,7 +4029,7 @@
             (data[k]?.rows?.[0]?.t && power.includes(k)
               ? data[k].rows[0].t
               : data[k]?.at) >
-            (k === "fire" ? 3 : 1.5) * 3600000;
+            (k === "fire" ? 3 : k === "rain" ? 1 / 3 : 1.5) * 3600000;
   const condition = (k) =>
     data[k]?.archived
       ? t("Arquivo", "Archive")
@@ -4029,12 +4282,16 @@
     )
       .map((k) => items.find((a) => a.k === k && shown(a)))
       .filter(Boolean);
+    const soaked = items.find((a) => a.k === "rain" && a.h1 && shown(a));
+    if (soaked) featured.splice(1, 0, soaked);
     $("#main").innerHTML =
       '<div class="line"><h2>' +
       t("Camadas", "Layers") +
       '</h2><button class="text" id="toggle">' +
       (on ? t("Ocultar todas", "Hide all") : t("Mostrar todas", "Show all")) +
-      '</button></div><div class="layers">' +
+      '</button></div><div class="layers' +
+      (types.includes("rain") ? " five" : "") +
+      '">' +
       types
         .map((k) => {
           let keys = k === "power" ? power : [k === "tornado" ? "alert" : k],
@@ -4048,6 +4305,11 @@
                     ? t("Parcial", "Partial")
                     : sub(k);
           if (k === "river" && data.river?.rows) state = gaugeLabel(data.river);
+          if (k === "rain" && data.rain.rows)
+            state =
+              late("rain") || data.rain.archived
+                ? t("Leitura desatualizada", "Reading out of date")
+                : rainFailed() || state;
           if (us && k === "power" && data.power?.delayed)
             state = t("Informações em atraso", "Delayed reports");
           if (
@@ -4134,6 +4396,7 @@
         placeOf(a),
         {
           river: 12,
+          rain: 11,
           power: mobile() ? 9.1 : 10,
           fire: 10,
           city: 9,
@@ -4274,6 +4537,7 @@
     if (a.k !== "city") {
       body = "<b>" + esc(summary(a)) + "</b>";
       if (a.k === "river") body += us ? usRiverInfo(a) : measure(a);
+      if (a.k === "rain") body += rainInfo(a);
       if (a.k === "fire")
         body += us
           ? usFireInfo(a)
@@ -4359,6 +4623,12 @@
       ])
       .filter(([x, d]) => d <= 50)
       .sort((a, b) => a[1] - b[1]);
+    if (!us && a.k !== "rain")
+      nearby = nearby.filter(
+        ([x], i) =>
+          x.k !== "rain" ||
+          (a.k !== "city" && i === nearby.findIndex(([y]) => y.k === "rain")),
+      );
     let near = [
       ...new Set([
         ...types
@@ -4414,6 +4684,7 @@
             esc(x.company) +
             "</button>";
     }
+    if (!us && a.k === "city") body += rainNear(a);
     if (late(a.key))
       header +=
         '<p class="archive">' +
@@ -4650,6 +4921,10 @@
                 "Estações em atenção ou acima",
                 "Gauges at action stage or above",
               ),
+              rain: t(
+                "Pluviômetros com chuva ou leitura fora dos totais em 3 h",
+                "Gauges with rain or a reading left out in 3h",
+              ),
               alert: t("Alertas vigentes", "Active alerts"),
               quake: t(
                 "Terremotos no dia anterior",
@@ -4841,6 +5116,38 @@
           "Up to 5 km either side of a gauge at alert stage or above its preceding 7-day mean. The line does not show flood extent.",
         ) +
         "</p>" +
+        (data.rain
+          ? line(
+              "Centro Nacional de Monitoramento e Alertas de Desastres Naturais - CEMADEN/MCTI",
+              "rain",
+              "https://www.gov.br/cemaden/",
+            ) +
+            "<p>" +
+            (rainFailed(1) ? rainFailed(1) + ". " : "") +
+            (data.rain.dry
+              ? rainGauges(data.rain) +
+                t(
+                  " com leitura nas últimas 2 horas · ",
+                  " with a reading in the last 2 hours · ",
+                ) +
+                num(data.rain.dropped || 0) +
+                t(
+                  " ficaram fora por leitura antiga ou inválida · leituras fora dos totais por código de qualidade não documentado: ",
+                  " were left out for an old or invalid reading · readings left out of the totals for an undocumented quality code: ",
+                ) +
+                num(data.rain.flagged || 0) +
+                ". "
+              : "") +
+            t(
+              "Dados da Rede Observacional do CEMADEN/MCTIC, lidos da Plataforma de Entrega de Dados a cada 5 a 6 minutos com a conta do operador. A área do círculo acompanha o total da última hora. Círculos a partir de 30 mm em uma hora ficam acima dos outros ícones, só com o contorno onde cobririam um deles. Ao aproximar o mapa, pontos claros tiveram chuva em 3 h, mas nenhuma, ou nenhuma leitura, na última hora, e pontos vazados não registraram chuva em 3 h. No mapa nacional esses pluviômetros não aparecem. Os que tiveram chuva em 3 h estão em Ver lista. Um pluviômetro com relógio adiantado tem a hora contada até sua última leitura. Se parte da rede para, os totais ali podem ficar baixos por até cerca de 95 minutos antes de a fonte aparecer como parcial. A fonte usa UTC e o mapa mostra BRT. Sem pluviômetro não há informação. ",
+              "Dados da Rede Observacional do CEMADEN/MCTIC, read from its data delivery platform every 5 to 6 minutes with the operator’s account. Circle area follows the last hour’s total. Circles from 30 mm in an hour stay above other icons, as an outline where they would cover one. Closer in, pale dots had rain in 3h but none, or no reading, in the last hour, and hollow dots recorded no rain in 3h. The national map does not show those gauges. The ones with rain in 3h are in View list. A gauge whose clock runs ahead has its hour counted up to its last reading. If part of the network stops, totals there can be too low for up to about 95 minutes before the source is shown as partial. The source uses UTC and the map shows BRT. No gauge means no information. ",
+            ) +
+            ext(
+              "https://ped.cemaden.gov.br/",
+              t("Plataforma de Entrega de Dados", "CEMADEN data platform"),
+            ) +
+            "</p>"
+          : "") +
         line(
           "Defesa Civil · CAP",
           "alert",
@@ -6056,6 +6363,7 @@
         } catch {
           data[k] = { error: true };
         }
+        if (k === "rain") rainLayer();
         normalize();
         if (gridMode && grid && k === "fire") {
           main();

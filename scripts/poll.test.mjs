@@ -458,8 +458,11 @@ test("rain gauges ship disabled, then poll every five minutes and expire after f
     [row().interval_s, row().max_age_s, row().enabled],
     [300, 900, 0],
   );
-  assert.equal(await snapshot(env, "rain", t), null);
+  const off = { off: true, rows: [] };
+  assert.deepEqual(await snapshot(env, "rain", t), off);
+  assert.equal(await snapshot(env, "fire", t), null);
   db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
+  assert.deepEqual(await snapshot(env, "rain", t), off);
   const due = async () => {
     await schedule(env, t);
     return batches.at(-1).find((j) => j.id === "rain");
@@ -513,7 +516,14 @@ test("rain gauges ship disabled, then poll every five minutes and expire after f
   assert.equal(feed.delayed, undefined);
   assert.equal((await snapshot(env, "rain", t + 391)).delayed, true);
   assert.notEqual(await snapshot(env, "rain", t + 899), null);
-  assert.equal(await snapshot(env, "rain", t + 900), null);
+  assert.deepEqual(await snapshot(env, "rain", t + 900), {
+    archived: true,
+    at: t * 1000,
+    rows: [],
+  });
+  db.exec("UPDATE sources SET enabled=0 WHERE id='rain'");
+  assert.deepEqual(await snapshot(env, "rain", t), off);
+  db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
   assert.equal((await history(env, false, t)).series.rain.at(-1), 2);
   assert.equal((await history(env, true, t)).series.rain, undefined);
   for (const [message, saved, wait] of [
@@ -605,13 +615,32 @@ test("the Worker reads CEMADEN only when the source is enabled and both secrets 
   try {
     Object.assign(env, secrets);
     assert.equal((await deliver()).job, false);
+    assert.deepEqual(await (await api()).json(), { off: true, rows: [] });
+    // A disabled row answers the same when the cache throws. When the database does, nobody knows, so it is an outage.
+    const lost = async () => {
+      throw Error("down");
+    };
+    const { match } = globalThis.caches.default,
+      { DB } = env;
+    globalThis.caches.default.match = lost;
+    assert.deepEqual(await (await api()).json(), { off: true, rows: [] });
+    db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
     assert.equal((await api()).status, 503);
+    db.exec("UPDATE sources SET enabled=0 WHERE id='rain'");
+    globalThis.caches.default.match = match;
+    env.DB = {
+      prepare() {
+        throw Error("down");
+      },
+    };
+    assert.equal((await api()).status, 503);
+    env.DB = DB;
     db.exec("UPDATE sources SET enabled=1 WHERE id='rain'");
     for (const missing of ["PED_EMAIL", "PED_PASSWORD"]) {
       Object.assign(env, secrets, { [missing]: undefined });
       assert.equal((await deliver()).last_error, "CEMADEN setup");
     }
-    assert.equal((await api()).status, 503);
+    assert.deepEqual(await (await api()).json(), { off: true, rows: [] });
     assert.deepEqual([sent.length, [...store.keys()]], [0, []]);
     Object.assign(env, secrets);
     assert.deepEqual(await deliver(), {

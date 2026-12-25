@@ -1504,6 +1504,24 @@ legend {
   background-image: url(/river.webp?v=5);
   --loop: 2.1s;
 }
+.rain {
+  --tone: #2f6fe4;
+  --soft: #e8f0ff;
+  --mark: #2f6fe4;
+}
+.rain-art {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 6c7.5 10 12 16.8 12 23a12 12 0 0 1-24 0c0-6.2 4.5-13 12-23Z' fill='%232f6fe4' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M18 30a6 6 0 0 0 4.5 5.8' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' opacity='.8'/%3E%3C/svg%3E")
+    center / 78% no-repeat;
+  animation: none;
+}
+@media (max-width: 740px) {
+  body:not(.expanded) .five .layer {
+    width: 20%;
+  }
+  body:not(.expanded) .layers.five {
+    margin-inline: -9px;
+  }
+}
 .power-art {
   background-image: url(/power.webp);
   --loop: 1.7s;
