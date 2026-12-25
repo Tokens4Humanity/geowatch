@@ -3929,6 +3929,14 @@
     risk?.render();
     inmet?.render();
     waves?.render();
+    // Collect only newly mounted panels. Reattaching existing ones resets focus.
+    for (const panel of document.querySelectorAll(
+      "#stage > :is(#weather, #risk, #inmet, #waves)",
+    )) {
+      if (!$("#legends"))
+        $("#mapTools").insertAdjacentHTML("beforebegin", '<div id="legends"></div>');
+      $("#legends").append(panel);
+    }
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>

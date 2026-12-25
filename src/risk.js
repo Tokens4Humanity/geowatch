@@ -561,13 +561,7 @@
       stop = new AbortController(),
       group = L.layerGroup().addTo(map),
       node = document.createElement("div");
-    let timer, beside, picked;
-    const place = () => {
-      node.style.top = beside?.isConnected
-        ? beside.offsetTop + beside.offsetHeight + 8 + "px"
-        : "";
-    };
-    const sizes = new ResizeObserver(place);
+    let timer, picked;
     node.id = "risk";
     node.innerHTML =
       '<strong></strong><strong role="status"></strong><small></small><small></small><small></small><small></small>';
@@ -727,13 +721,6 @@
           )
           .join(" · ");
       if (credit.links !== links) credit.innerHTML = credit.links = links;
-      const above = document.querySelector("#weather");
-      if (above !== beside) {
-        sizes.disconnect();
-        beside = above;
-        if (above) sizes.observe(above);
-      }
-      place();
     }
     map.on("moveend", render);
     document.addEventListener("visibilitychange", render);
@@ -743,7 +730,6 @@
       remove() {
         stop.abort();
         clearTimeout(timer);
-        sizes.disconnect();
         map.off("moveend", render);
         document.removeEventListener("visibilitychange", render);
         group.remove();

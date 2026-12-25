@@ -483,7 +483,8 @@ footer .line button {
   padding: 0 15px;
 }
 #modes {
-  width: 188px;
+  width: 212px;
+  max-height: min(46dvh, calc(100dvh - var(--panel, 0px) - 194px));
 }
 #modes button {
   justify-content: space-between;
@@ -529,13 +530,26 @@ footer .line button {
   font-weight: 430;
   letter-spacing: 0;
 }
-#weather,
-#risk,
-#inmet {
+#legends {
   position: absolute;
   top: 22px;
   left: 22px;
-  width: 236px;
+  width: min(236px, calc(100% - 186px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100% - 88px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#legends > div {
+  flex: none;
+  overflow-wrap: anywhere;
+}
+#weather,
+#risk,
+#inmet {
   padding: 8px 11px;
   border-radius: 12px;
   background: #0b1c2be0;
@@ -620,22 +634,16 @@ body:not(.us) #map.plain .leaflet-weather-pane {
   height: var(--tile) !important;
 }
 @media (max-width: 740px) {
-  #weather,
-  #risk,
-  #inmet {
+  #legends {
     top: 12px;
     left: 12px;
     width: min(204px, calc(100% - 156px));
   }
-  #stage:has(#modes:not([hidden])) :is(#weather, #risk, #inmet) {
+  #stage:has(#modes:not([hidden])) #legends {
     visibility: hidden;
   }
 }
 #waves {
-  position: absolute;
-  top: 22px;
-  left: 22px;
-  width: 236px;
   padding: 9px 12px;
   border-radius: 12px;
   background: #0b1c2bc7;
@@ -985,16 +993,8 @@ body:not(.us) #map.plain .leaflet-weather-pane {
   white-space: normal;
 }
 @media (max-width: 740px) {
-  #waves {
-    top: 12px;
-    left: 12px;
-    width: min(204px, calc(100% - 156px));
-  }
   .wave-periods:not(:empty) {
     max-height: 146px;
-  }
-  #stage:has(#modes:not([hidden])) #waves {
-    visibility: hidden;
   }
 }
 dialog {

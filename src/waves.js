@@ -980,8 +980,7 @@ void main() {
       node = document.createElement("div");
     let picked = null,
       busy = false,
-      drawn = "",
-      beside;
+      drawn = "";
     pane.style.zIndex = 620;
     (map.getPane("wavearea") || map.createPane("wavearea")).style.zIndex = 450;
     node.id = "waves";
@@ -996,12 +995,6 @@ void main() {
       drawn = "";
       render();
     };
-    const place = () => {
-      node.style.top = beside?.isConnected
-        ? beside.offsetTop + beside.offsetHeight + 8 + "px"
-        : "";
-    };
-    const sizes = new ResizeObserver(place);
     async function load() {
       busy = true;
       try {
@@ -1433,15 +1426,6 @@ void main() {
               "Open-Meteo · Météo-France",
             );
       }
-      const above = [
-        ...document.querySelectorAll("#weather, #risk, #inmet"),
-      ].sort((a, b) => b.offsetTop - a.offsetTop)[0];
-      if (above !== beside) {
-        sizes.disconnect();
-        beside = above;
-        if (above) sizes.observe(above);
-      }
-      place();
     }
     const timer = setInterval(render, 10000);
     map.on("moveend resize", render);
@@ -1452,7 +1436,6 @@ void main() {
       remove() {
         stop.abort();
         clearInterval(timer);
-        sizes.disconnect();
         map.off("moveend resize", render);
         document.removeEventListener("visibilitychange", render);
         water?.remove();

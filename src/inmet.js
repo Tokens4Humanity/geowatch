@@ -150,7 +150,6 @@
       fails = 0,
       pending = false,
       picked = null,
-      beside = null,
       drawn = "";
     pane.style.zIndex = 350;
     pane.style.pointerEvents = "none";
@@ -160,12 +159,6 @@
       site +
       '" target="_blank" rel="noopener"><u>INMET</u></a>';
     document.querySelector("#mapTools").before(node);
-    const place = () => {
-        node.style.top = beside?.isConnected
-          ? beside.offsetTop + beside.offsetHeight + 8 + "px"
-          : "";
-      },
-      sizes = new ResizeObserver(place);
     const current = (now) => data.rows.filter((row) => phase(row, now)),
       chosen = (now) =>
         current(now).filter(
@@ -254,13 +247,6 @@
         ) +
           (time ? t(" Lido às ", " Read at ") + stamp(time, false) + "." : ""),
       );
-      const above = document.querySelector("#weather");
-      if (above !== beside) {
-        sizes.disconnect();
-        beside = above;
-        if (above) sizes.observe(above);
-      }
-      place();
     }
     async function load() {
       pending = true;
@@ -326,7 +312,6 @@
       remove() {
         stop.abort();
         clearInterval(timer);
-        sizes.disconnect();
         map.off("click", pick);
         document.removeEventListener("visibilitychange", tick);
         group.remove();
