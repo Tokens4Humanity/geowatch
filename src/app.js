@@ -2550,101 +2550,6 @@
         .join("")
     );
   }
-  const rainRadius = (h1) => Math.max(4, 20 * Math.sqrt(Math.min(h1, 60) / 60));
-  let rainOver;
-  function drawRain(inView, z) {
-    if (!data.rain?.rows || late("rain")) return;
-    const cells = new Set();
-    let group, icons;
-    const mark = (gauge, radius, style) => {
-      if (!inView(gauge.lat, gauge.lng)) return;
-      const p = map.latLngToContainerPoint([gauge.lat, gauge.lng]),
-        cell = Math.floor(p.x / 10) + "/" + Math.floor(p.y / 10),
-        sel = gauge.uid && selected?.uid === gauge.uid;
-      if (z < 9 && !sel && cells.has(cell)) return;
-      cells.add(cell);
-      group ??= L.featureGroup()
-        .addTo(markers)
-        .bindTooltip(({ options: { gauge } }) =>
-          gauge.name
-            ? esc(gauge.name + " · " + rainSummary(gauge) + " · CEMADEN/MCTIC")
-            : t(
-                "Pluviômetro CEMADEN/MCTIC · sem chuva registrada em 3 h",
-                "CEMADEN/MCTIC gauge · no rain recorded in 3h",
-              ),
-        )
-        .on("click", ({ layer: { options } }) => {
-          if (options.gauge.name) pick(options.gauge, z < 8);
-        });
-      L.circleMarker([gauge.lat, gauge.lng], {
-        gauge,
-        radius,
-        weight: sel ? 3.5 : 1.5,
-        color: "#fff",
-        fillColor: "#2f6fe4",
-        fillOpacity: gauge.h1 ? 0.96 : 0.85,
-        ...style,
-      }).addTo(group);
-      if (!(gauge.h1 >= 30)) return;
-      if (!rainOver) {
-        const pane = map.createPane("rain");
-        pane.style.zIndex = 620;
-        pane.style.pointerEvents = "none";
-        rainOver = L.svg({ pane: "rain" });
-      }
-      if (!icons) {
-        icons = [];
-        const origin = map.getContainer().getBoundingClientRect();
-        markers.eachLayer((other) => {
-          const width = other.options?.icon?.options.iconSize?.[0];
-          if (!width) return;
-          const q = map.latLngToContainerPoint(other.getLatLng());
-          icons.push([q.x, q.y, width / 2, width / 2]);
-          const caption = other
-            .getElement()
-            ?.querySelector(".map-value")
-            ?.getBoundingClientRect();
-          if (caption)
-            icons.push([
-              caption.left - origin.left + caption.width / 2,
-              caption.top - origin.top + caption.height / 2,
-              caption.width / 2,
-              caption.height / 2,
-            ]);
-        });
-      }
-      // The copy above the icons takes no clicks and is only a ring where it would hide one or its caption.
-      const ring = icons.some(
-        ([x, y, w, h]) =>
-          Math.hypot(
-            Math.max(Math.abs(x - p.x) - w, 0),
-            Math.max(Math.abs(y - p.y) - h, 0),
-          ) <
-          radius + 3,
-      );
-      L.circleMarker([gauge.lat, gauge.lng], {
-        raised: gauge,
-        renderer: rainOver,
-        interactive: false,
-        radius,
-        weight: sel ? 3.5 : 2.5,
-        color: ring ? "#2f6fe4" : "#fff",
-        fill: !ring,
-        fillColor: "#2f6fe4",
-        fillOpacity: 1,
-      }).addTo(markers);
-    };
-    for (const a of items)
-      if (a.k === "rain" && (a.h1 || z >= 7 || selected?.uid === a.uid))
-        mark(
-          a,
-          a.h1 ? rainRadius(a.h1) : 4,
-          a.h1 ? {} : { fillColor: "#a9c4f7" },
-        );
-    if (z >= 9)
-      for (const [lat, lng] of data.rain.dry || [])
-        mark({ lat, lng }, 3, { color: "#2f6fe4", fillColor: "#fff" });
-  }
   function outageShare(a) {
     return a.n > 0 && a.total >= a.n && Number.isFinite(a.total)
       ? a.n / a.total
@@ -3127,8 +3032,7 @@
                 (a.lat !== selected.lat || a.lng !== selected.lng)),
           ),
         ];
-      // Animate only rain measured in the last hour. Quiet gauges retain
-      // their separate measured-zero and missing-reading symbols.
+      // Only gauges with a positive last-hour total get a rain icon.
       visible = visible.filter(
         (a) => a.k !== "quake" &&
           (a.k !== "rain" || (a.h1 > 0 && !late("rain"))),
@@ -3317,7 +3221,6 @@
         if (a.k !== "rain" && (z < 6 || a.k !== "fire")) dot(a, point(a.lat, a.lng));
     }
     paintQuakes(size);
-    if (!plantMode && !gridMode && enabled.has("rain")) drawRain(inView, z);
     if (labels && mode === "sat") {
       const waveLabels = us && waves ? waves.labels() : [];
       let placed = [];
@@ -5148,8 +5051,8 @@
                 ". "
               : "") +
             t(
-              "Dados da Rede Observacional do CEMADEN/MCTIC, lidos da Plataforma de Entrega de Dados a cada 5 a 6 minutos com a conta do operador. A área do círculo acompanha o total da última hora. Círculos a partir de 30 mm em uma hora ficam acima dos outros ícones, só com o contorno onde cobririam um deles. Ao aproximar o mapa, pontos claros tiveram chuva em 3 h, mas nenhuma, ou nenhuma leitura, na última hora, e pontos vazados não registraram chuva em 3 h. No mapa nacional esses pluviômetros não aparecem. Os que tiveram chuva em 3 h estão em Ver lista. Um pluviômetro com relógio adiantado tem a hora contada até sua última leitura. Se parte da rede para, os totais ali podem ficar baixos por até cerca de 95 minutos antes de a fonte aparecer como parcial. A fonte usa UTC e o mapa mostra BRT. Sem pluviômetro não há informação. ",
-              "Dados da Rede Observacional do CEMADEN/MCTIC, read from its data delivery platform every 5 to 6 minutes with the operator’s account. Circle area follows the last hour’s total. Circles from 30 mm in an hour stay above other icons, as an outline where they would cover one. Closer in, pale dots had rain in 3h but none, or no reading, in the last hour, and hollow dots recorded no rain in 3h. The national map does not show those gauges. The ones with rain in 3h are in View list. A gauge whose clock runs ahead has its hour counted up to its last reading. If part of the network stops, totals there can be too low for up to about 95 minutes before the source is shown as partial. The source uses UTC and the map shows BRT. No gauge means no information. ",
+              "Dados da Rede Observacional do CEMADEN/MCTIC, lidos da Plataforma de Entrega de Dados a cada 5 a 6 minutos com a conta do operador. As gotas indicam chuva registrada na última hora. Aproxime o mapa para ver mais pluviômetros ou abra a lista para consultar as últimas 3 horas. Um pluviômetro com relógio adiantado tem a hora contada até sua última leitura. Se parte da rede para, os totais ali podem ficar baixos por até cerca de 95 minutos antes de a fonte aparecer como parcial. A fonte usa UTC e o mapa mostra BRT. Sem pluviômetro não há informação. ",
+              "Dados da Rede Observacional do CEMADEN/MCTIC, read from its data delivery platform every 5 to 6 minutes with the operator’s account. Raindrops show rainfall recorded in the past hour. Zoom in for more gauges or open the list for three-hour totals. A gauge whose clock runs ahead has its hour counted up to its last reading. If part of the network stops, totals there can be too low for up to about 95 minutes before the source is shown as partial. The source uses UTC and the map shows BRT. No gauge means no information. ",
             ) +
             ext(
               "https://ped.cemaden.gov.br/",

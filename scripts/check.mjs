@@ -3131,19 +3131,9 @@ test("the standalone server never reads CEMADEN, even with an account in its env
       else process.env[key] = kept[i];
   }
 });
-test("rain panel separates a measured zero, a silent gauge and a set-aside reading, and keeps heavy rain on top", async () => {
+test("rain panel separates a measured zero, a silent gauge and a set-aside reading", async () => {
   const code = await fs.readFile("src/app.js", "utf8");
   const now = Date.UTC(2026, 11, 24, 2, 32);
-  const drawn = [],
-    projected = [],
-    picked = [],
-    others = [],
-    panes = {};
-  const group = {
-    addTo: () => group,
-    bindTooltip: (label) => ((group.label = label), group),
-    on: (type, click) => ((group.click = click), group),
-  };
   const view = {
     data: { rain: { rows: [], dry: [[-23.55, -46.64]], failed: [] } },
     items: [
@@ -3175,25 +3165,8 @@ test("rain panel separates a measured zero, a silent gauge and a set-aside readi
     state: (id) => ({ 35: "SP" })[String(id).slice(0, 2)],
     row: (a) => "<" + a.name + ">",
     esc: (text) => text.replaceAll("<", "&lt;"),
-    markers: { eachLayer: (each) => others.forEach(each) },
-    pick: (a) => picked.push(a.uid),
     map: {
-      createPane: (name) => (panes[name] = { style: {} }),
-      getContainer: () => ({
-        getBoundingClientRect: () => ({ left: 380, top: 50 }),
-      }),
       distance: (a, b) => 111320 * Math.hypot(a[0] - b[0], a[1] - b[1]),
-      latLngToContainerPoint: (p) => {
-        projected.push(p);
-        return { x: (p[1] + 47) * 400, y: (-p[0] - 23) * 400 };
-      },
-    },
-    L: {
-      featureGroup: () => group,
-      svg: (options) => ({ over: options.pane }),
-      circleMarker: (at, options) => ({
-        addTo: () => drawn.push({ at, options }),
-      }),
     },
   };
   view.data.rain.rows = view.items.filter((a) => a.k === "rain");
@@ -3203,7 +3176,7 @@ test("rain panel separates a measured zero, a silent gauge and a set-aside readi
         code.indexOf("const rainTotal ="),
         code.indexOf("function outageShare("),
       ) +
-        ";({rainGauges,rainSummary,rainInfo,rainRadius,rainNear,drawRain,rainScore,rainFailed})",
+        ";({rainGauges,rainSummary,rainInfo,rainNear,rainScore,rainFailed})",
       {
         locale: () => (en ? "en-US" : "pt-BR"),
         num: String,
@@ -3308,116 +3281,6 @@ test("rain panel separates a measured zero, a silent gauge and a set-aside readi
     "silent/25.6",
     "aside/0",
   ]);
-  for (const h1 of [3, 15, 30, 60])
-    assert.ok(Math.abs((en.rainRadius(h1) / 20) ** 2 - h1 / 60) < 1e-10);
-  assert.equal(en.rainRadius(0.2), 4);
-  assert.equal(en.rainRadius(180), 20);
-
-  const inView = (lat) => lat < -20;
-  const split = () => [
-    drawn.filter((m) => m.options.gauge),
-    drawn.filter((m) => m.options.raised),
-  ];
-  en.drawRain(inView, 4);
-  let [disks, raised] = split();
-  assert.deepEqual(
-    disks.map((m) => m.options.radius),
-    [en.rainRadius(39.4)],
-  );
-  assert.equal(projected.length, 2);
-  assert.equal(group.label(disks[0]), "A · 39.4 mm in 1h · CEMADEN/MCTIC");
-  assert.match(
-    group.label({ options: { gauge: { name: "<img>", h1: 1, h3: 1 } } }),
-    /^&lt;img> · 1 mm in 1h/,
-  );
-  // The raised copy takes no pointer events and has the size of the disk below the icons.
-  const { renderer, interactive, radius, fill, color } = raised[0].options;
-  assert.deepEqual(
-    [raised.length, renderer, interactive, radius, fill, color],
-    [1, { over: "rain" }, false, en.rainRadius(39.4), true, "#fff"],
-  );
-  assert.deepEqual(
-    [panes.rain.style.zIndex, panes.rain.style.pointerEvents],
-    [620, "none"],
-  );
-  drawn.length = 0;
-  en.drawRain(inView, 9);
-  [disks, raised] = split();
-  assert.deepEqual(
-    disks.map((m) => m.options.radius),
-    [en.rainRadius(39.4), 4, 4, 3],
-  );
-  assert.deepEqual(
-    disks.map((m) => m.options.fillColor),
-    ["#2f6fe4", "#2f6fe4", "#a9c4f7", "#fff"],
-  );
-  assert.equal(
-    group.label(disks[3]),
-    "CEMADEN/MCTIC gauge · no rain recorded in 3h",
-  );
-  for (const layer of disks) group.click({ layer });
-  assert.deepEqual(picked, ["a", "b", "c"]);
-  assert.equal(raised.length, 1);
-  // Only gauges from 30 mm in an hour go above other layers' icons.
-  const crowd = [29, 28, 27, 26, 25, 24, 30, 29.9, 58].map((h1, i) => ({
-    k: "rain",
-    uid: "t" + i,
-    name: "T" + h1,
-    lat: -22 - i / 10,
-    lng: -46,
-    h1,
-    h3: 60,
-  }));
-  view.items.unshift(...crowd);
-  drawn.length = 0;
-  en.drawRain(inView, 4);
-  [disks, raised] = split();
-  assert.equal(disks.length, 10);
-  assert.deepEqual(
-    raised.map((m) => m.options.raised.name),
-    ["T30", "T58", "A"],
-  );
-  // Where it would touch another layer's icon it is a ring. T30 is at 400,-160 with a radius of 14.
-  const icon = (x, y, size, caption) => ({
-    options: { icon: { options: { iconSize: [size, size] } } },
-    getElement: () => ({
-      querySelector: (selector) =>
-        selector === ".map-value" && caption
-          ? {
-              getBoundingClientRect: () => ({
-                left: caption[0] + 380,
-                top: caption[1] + 50,
-                width: caption[2],
-                height: caption[3],
-              }),
-            }
-          : null,
-    }),
-    getLatLng: () => [-y / 400 - 23, x / 400 - 47],
-  });
-  for (const [other, ring] of [
-    [icon(400, -160, 8), true],
-    [icon(400 + 14 + 24, -160, 48), true],
-    [icon(400 + 14 + 2 + 24, -160, 48), true],
-    [icon(400 + 14 + 4 + 24, -160, 48), false],
-    [icon(400 + 14 + 22, -160 + 14 + 22, 48), true],
-    [icon(400 + 14 + 24, -160 + 14 + 24, 48), false],
-    [icon(400, -160, 0), false],
-    [{ options: {} }, false],
-    // The caption of a selected icon lies outside its square.
-    [icon(400, -240, 48, [380, -196, 40, 24]), true],
-    [icon(400, -240, 48, [380, -206, 40, 24]), false],
-  ]) {
-    others.splice(0, 1, other);
-    drawn.length = 0;
-    en.drawRain(inView, 4);
-    const [first] = split()[1];
-    assert.deepEqual(
-      [first.options.fill, first.options.color],
-      ring ? [false, "#2f6fe4"] : [true, "#fff"],
-    );
-  }
-  view.items.splice(0, crowd.length);
   assert.equal(en.rainFailed(), "");
   const city = { k: "city", id: "3550308", lat: -23.5, lng: -46.6 };
   assert.match(
@@ -3595,8 +3458,21 @@ async function rainPage({
   const L = loose({
     map: () => map,
     circleMarker: (at, options) => {
-      if (!options.raised) marks.push(options.gauge?.name ?? "dry");
+      marks.push("unexpected circle");
       return layer(options);
+    },
+    marker: (at, options) => {
+      const icon = options.icon.options;
+      const pin = layer(options);
+      if (icon.className.includes("scene rain")) {
+        assert.match(icon.html, /sculpt rain-art/);
+        pin.getElement = () => ({
+          setAttribute(key, value) {
+            if (key === "aria-label") marks.push(value.split(" · ").slice(0, 2).join(" · "));
+          },
+        });
+      }
+      return pin;
     },
     point: (x, y) => ({
       x, y,
@@ -3766,7 +3642,7 @@ test("the rain layer appears only after a first reading, never for the US and ne
     "Recife, PE · Porto",
     "São Paulo, SP · Centro",
   ]);
-  // Hourly rain gets animated artwork in addition to the measured disks.
+  // Rain uses only the animated drops, including on heavy readings.
   assert.ok(live.icons.length > 0);
   assert.equal(
     live.icons.some((name) => /scene rain/.test(name)),
@@ -3801,14 +3677,12 @@ test("the rain layer appears only after a first reading, never for the US and ne
     live.html("#dialog"),
     /href="https:\/\/www\.gov\.br\/cemaden\/"/,
   );
-  const near = await rainPage({ rain: feed(), zoom: 9 });
-  assert.deepEqual(near.marks(), [
-    "Manaus, AM · Leste",
-    "Recife, PE · Porto",
-    "São Paulo, SP · Centro",
-    "dry",
-  ]);
-  // Hiding the layer removes its disks, and showing it again brings them back.
+  for (const zoom of [7, 9, 13]) {
+    const near = await rainPage({ rain: feed(), zoom });
+    assert.deepEqual(near.marks(), ["Recife, PE · Porto", "São Paulo, SP · Centro"]);
+    assert.ok(!near.icons.some(name => /dot rain/.test(name)));
+  }
+  // The same switch controls the icons at every zoom.
   const hidden = await rainPage({ rain: feed() });
   hidden.marks();
   hidden.press("k", "rain");
