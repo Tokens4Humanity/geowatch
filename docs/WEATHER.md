@@ -92,7 +92,9 @@ The link is real but loose, which is why the label says that the overlay does no
 | Correlation with measured PM2.5 | 0.33 | 0.61 |
 | Days above 50 µg/m³ found, when 20% of the days up to 15 µg/m³ are flagged too | 65 of 89 | 85 of 89 |
 
-CAMS follows the air near the ground better. Its values are far too low, though: on 92 station-days above 50 µg/m³ it exceeded 50 on 4, so it cannot be shown as a concentration without a correction. These are archived values, and a forecast for a later day can be worse. This overlay is an observation of where smoke is, and a corrected forecast could complement it.
+CAMS follows the air near the ground better. Its values are far too low, though: on 92 station-days above 50 µg/m³ it exceeded 50 on 4, so it cannot be shown as a concentration without a correction. These are archived values, and a forecast for a later day can be worse. This overlay is an observation of where smoke is.
+
+**A corrected forecast was tested and is not recommended.** The test used 48,202 station-days from 11 states, August 2022 to December 2025, with 2025 kept for the final check. Outside Minas Gerais in 2025, national corrections found none of the 32 station-days above 50 µg/m³, some of which look like sensor faults. Days flagged as worse than usual for the place were in the station's worst quarter 50% of the time, against 48% when picking days by the station's monthly average. It did better in the smoke season of 2024. The satellite was not part of this longer test.
 
 **Limits**
 
