@@ -10,7 +10,7 @@ import {
   activeCount,
   retrySeconds,
 } from "../cloudflare/poll.mjs";
-import { origins, usOrigins } from "../worker/cloud.mjs";
+import { collect, origins, usOrigins } from "../worker/cloud.mjs";
 
 function harness() {
   const db = new DatabaseSync(":memory:");
@@ -18,6 +18,7 @@ function harness() {
     "0001_sources",
     "0007_feed_history",
     "0008_fire_perimeters",
+    "0009_earthquakes",
   ])
     db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
   const batches = [],
@@ -132,6 +133,58 @@ test("history counts events, not every station or unaffected town", () => {
   assert.equal(activeCount("river", [{ rank: 0 }, { rank: 1 }, { rank: 2 }]), 1);
   assert.equal(activeCount("sp", [{ n: 0 }, { n: 7 }]), 1);
   assert.equal(activeCount("alert", [{}, {}]), 2);
+  const day = [{ t: 86400001 }, { t: 86400000 }, { t: 1 }];
+  assert.equal(activeCount("usquake", day, 172800), 1);
+});
+test("the earthquake poll reads one USGS feed and stores a day count beside the full list", async () => {
+  const { db, env, batches } = harness();
+  const feed = JSON.parse(
+    readFileSync("scripts/fixtures/usquake.json", "utf8"),
+  );
+  const shift = Date.now() - feed.metadata.generated;
+  feed.metadata.generated += shift;
+  for (const f of feed.features) f.properties.time += shift;
+  for (const [id, lat] of [
+    ["south270", 16.47],
+    ["south330", 15.93],
+  ]) {
+    const f = structuredClone(feed.features[0]);
+    f.id = id;
+    f.geometry.coordinates = [-155.68, lat, 10];
+    feed.features.push(f);
+    feed.metadata.count++;
+  }
+  const seen = [],
+    { fetch } = globalThis;
+  globalThis.fetch = async (url) => {
+    seen.push(url);
+    return new Response(JSON.stringify(feed));
+  };
+  try {
+    const now = Math.floor(Date.now() / 1000) + 21600;
+    await schedule(env, now);
+    const job = batches.flat().find((j) => j.id === "usquake");
+    assert.equal(await pollOne(env, job, collect, () => now), "published");
+    const { rows } = await snapshot(env, "usquake", now);
+    assert.equal(rows.length, 9);
+    assert.ok(rows.some((r) => r.id === "south270"));
+    const recent = rows.filter((r) => r.t > (now - 86400) * 1000).length;
+    assert.ok(recent && recent < 9);
+    assert.equal(
+      db.prepare("SELECT n FROM feed_history WHERE source='usquake'").get().n,
+      recent,
+    );
+  } finally {
+    globalThis.fetch = fetch;
+  }
+  assert.equal(
+    seen.join(),
+    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
+  );
+  const row = db
+    .prepare("SELECT interval_s,max_age_s FROM sources WHERE id='usquake'")
+    .get();
+  assert.equal(row.interval_s + "/" + row.max_age_s, "300/900");
 });
 test("perimeter outlines are published without a history count", async () => {
   const { env, db, batches } = harness();

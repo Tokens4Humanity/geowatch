@@ -303,6 +303,11 @@ small,
   --soft: #f1eaff;
   --mark: #9154f4;
 }
+.quake {
+  --tone: #8d4a1f;
+  --soft: #f7ebe1;
+  --mark: #b85c26;
+}
 .badge {
   width: 41px;
   height: 41px;
@@ -1085,6 +1090,20 @@ legend {
   background-image: url(/alert.webp?v=5);
   --loop: 2.1s;
 }
+.quake-art {
+  background: radial-gradient(
+    closest-side,
+    var(--mark) 22%,
+    #fff 24% 30%,
+    color-mix(in srgb, var(--mark) 62%, white) 32% 62%,
+    transparent 64%
+  );
+  animation: none;
+}
+.leaflet-quakes-pane {
+  z-index: 550;
+  pointer-events: none;
+}
 .badge .sculpt {
   width: 103%;
   height: 103%;
@@ -1541,6 +1560,9 @@ main p.explain {
   }
   .us:not(.expanded) .layers .layer {
     justify-content: flex-start;
+  }
+  .us:not(.expanded) .layers .layer:nth-child(6) {
+    visibility: hidden;
   }
   .us:not(.expanded) main {
     padding-inline: 9px;

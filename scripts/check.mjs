@@ -2049,6 +2049,7 @@ test("country choices isolate all startup assets and polling endpoints", async (
           "/api/usriver",
           "/api/usrivermore",
           "/api/uspower",
+          "/api/usquake",
           "/api/usalert",
         ]
       : [
@@ -2260,6 +2261,764 @@ test("tornado watches and warnings remain separate from public notices", async (
     at,
   );
   assert.equal(gauges.rows[0].flood, null);
+});
+async function quakeFixture() {
+  const [parse, near] = vm.runInNewContext(
+    (await fs.readFile("src/feeds.mjs", "utf8")).split("export {")[0] +
+      ";[usQuakes, nearOutline]",
+  );
+  const feed = JSON.parse(
+    await fs.readFile("scripts/fixtures/usquake.json", "utf8"),
+  );
+  const outline = JSON.parse(await fs.readFile("src/usoutline.json", "utf8"));
+  const at = feed.metadata.generated + 45000;
+  const list = (change = () => {}, now = at) => {
+    const copy = structuredClone(feed);
+    change(copy);
+    return parse(JSON.stringify(copy), now, near(outline, 300));
+  };
+  return { list, at, near };
+}
+test("USGS earthquakes keep listed events within 300 km of the United States, across the antimeridian", async () => {
+  const { list, near } = await quakeFixture();
+  const { rows, partial } = list();
+  const row = (id) => rows.find((r) => r.id === id);
+  assert.equal(partial, false);
+  assert.equal(
+    rows
+      .map((r) => r.id)
+      .sort()
+      .join(" "),
+    "aka2026zgqqow av94561343 ci41379495 ci41379551 ci41591784 nc75482216 us7000u7p3 us7000u7qu",
+  );
+  assert.equal(
+    JSON.stringify(row("us7000u7qu")),
+    JSON.stringify({
+      id: "us7000u7qu",
+      name: "54 km W of Atka, Alaska",
+      mag: 5.5,
+      magType: "mb",
+      depth: 118.503,
+      t: 1797886024311,
+      status: "reviewed",
+      lat: 52.2169,
+      lng: -174.9995,
+      tsunami: 1,
+    }),
+  );
+  assert.equal(row("ci41379551").status, "automatic");
+  assert.equal("tsunami" in row("ci41379551"), false);
+  assert.equal(row("av94561343").depth, -0.46);
+  assert.equal(row("aka2026zgqqow").lng, 179.989);
+  assert.equal(row("ci41379495").mag, 2.45);
+  assert.equal(JSON.stringify(rows).includes("http"), false);
+  const square = [
+    [-179.5, 50],
+    [-179, 50],
+    [-179, 51],
+    [-179.5, 51],
+    [-179.5, 50],
+  ];
+  const within = (km, lat, lng) =>
+    near({ features: [{ geometry: { coordinates: [[square]] } }] }, km)(
+      lat,
+      lng,
+    );
+  assert.equal(within(110, 50.5, 179), true);
+  assert.equal(within(100, 50.5, 179), false);
+  assert.equal(within(1, 50.5, -179.25), true);
+  const slope = [
+    [-150, 60],
+    [-140, 65],
+    [-150, 60.01],
+    [-150, 60],
+  ];
+  const beside = near(
+    { features: [{ geometry: { coordinates: [[slope]] } }] },
+    100,
+  );
+  assert.equal(beside(61.2, -144), false);
+  assert.equal(beside(62.4, -144), true);
+  assert.equal(within(100, 52, -178), false);
+  assert.equal(within(140, 52, -178), true);
+});
+test("an empty, stale, malformed or repeated earthquake list never reads as a quiet week", async () => {
+  const { list, at } = await quakeFixture();
+  const each = (edit) => (d) => d.features.forEach((f) => edit(f.properties));
+  for (const broken of [
+    () => list((d) => (d.features = [])),
+    () => list((d) => delete d.features),
+    () => list((d) => delete d.metadata),
+    () => list(undefined, at + 900000),
+    () => list(undefined, at - 300000),
+    () => list((d) => (d.features = d.features.slice(-3))),
+    () => list(each((p) => (p.status = p.status.toUpperCase()))),
+    () => list(each((p) => (p.time = new Date(p.time).toISOString()))),
+    () => list(each((p) => (p.type = "Earthquake"))),
+  ])
+    assert.throws(broken);
+  const after = (edit) => list((d) => edit(d.features[0], d));
+  const kept = (edit) => after(edit).rows.filter((r) => r.id === "us7000u7qu");
+  assert.equal(kept((f, d) => d.features.push(f)).length, 1);
+  assert.equal(list((d) => d.metadata.count++).partial, true);
+  assert.equal(list((d) => d.features.push(null, {})).rows.length, 8);
+  for (const [edit, partial] of [
+    [(f) => (f.properties.status = "deleted"), false],
+    [(f) => (f.properties.type = "quarry blast"), false],
+    [(f) => (f.properties.time = at - 7 * 86400000), false],
+    [(f) => (f.geometry = null), false],
+    [(f) => (f.geometry.coordinates = 5), false],
+    [(f) => (f.geometry.coordinates[0] = 185.0005), false],
+    [(f) => (f.geometry.coordinates[1] = "52.2169"), false],
+    [(f) => (f.properties.status = "REVIEWED"), true],
+    [(f) => (f.properties.mag = null), true],
+    [(f) => (f.properties.mag = "5.5"), true],
+    [(f) => (f.properties.time = at + 1), true],
+    [(f) => (f.properties.time = null), true],
+    [(f) => (f.properties.time = "1"), true],
+    [(f) => (f.properties.time = String(f.properties.time)), true],
+    [(f) => delete f.id, true],
+    [(f) => (f.id = "us7000/u7qu"), true],
+    [(f) => (f.properties.mag = 2.44), true],
+    [(f) => (f.properties.mag = 10.1), true],
+  ]) {
+    const result = after(edit);
+    assert.equal(result.rows.length, 7);
+    assert.equal(result.partial, partial);
+    assert.equal(JSON.stringify(result.rows).includes("undefined"), false);
+  }
+  const [odd] = kept((f) =>
+    Object.assign(f.properties, {
+      place: null,
+      magType: 5,
+      tsunami: 2,
+      sig: 600,
+    }),
+  );
+  assert.equal(odd.name, "52.22, -175.00");
+  assert.equal(odd.magType, "");
+  for (const key of ["tsunami", "sig"]) assert.equal(key in odd, false);
+  for (const [depth, expected] of [
+    [700, 700],
+    [1001, null],
+    ["8", null],
+    [undefined, null],
+  ])
+    assert.equal(
+      kept((f) => (f.geometry.coordinates[2] = depth))[0].depth,
+      expected,
+    );
+  for (const sig of [3001, 700.5])
+    assert.equal("sig" in kept((f) => (f.properties.sig = sig))[0], false);
+  const [long] = kept((f) =>
+    Object.assign(f.properties, {
+      place: "x".repeat(300),
+      magType: "y".repeat(300),
+      sig: 601,
+    }),
+  );
+  assert.equal(long.magType.length, 12);
+  assert.equal(long.name.length, 120);
+  assert.equal(long.sig, 601);
+});
+test("earthquake details give status, significance and the tsunami caveat in both languages", async () => {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const part = code.slice(
+    code.indexOf("const magnitude = (a) =>"),
+    code.indexOf("const usaLink = (a) =>"),
+  );
+  for (const en of [true, false]) {
+    const lang = en ? "en-US" : "pt-BR";
+    const [info, radius, label] = vm.runInNewContext(
+      part + ";[quakeInfo, quakeRadius, magnitude]",
+      {
+        t: (p, e) => (en ? e : p),
+        locale: () => lang,
+        num: (n) => Number(n).toLocaleString(lang),
+        esc: String,
+        stamp: (time) => new Date(time).toISOString(),
+        ext: (url, text) => url + " " + text,
+        map: { on() {} },
+        mobile: () => !en,
+        $: () => ({ addEventListener() {} }),
+      },
+    );
+    const full = info({
+      mag: 5.46,
+      magType: "mww",
+      depth: 118.503,
+      t: 0,
+      status: "automatic",
+      tsunami: 1,
+      sig: 956,
+    });
+    for (const text of (en
+      ? "5.5 mww|118.5 km|Automatic, not reviewed|USGS significance (above 600)<b>956|does not indicate that a tsunami occurred or will occur|Do not rely on Geowatch for tsunami warnings"
+      : "5,5 mww|118,5 km|Automático, sem revisão|Significância USGS (acima de 600)<b>956|não confirma que um tsunami ocorreu ou vai ocorrer|Não conte com o Geowatch para avisos de tsunami"
+    ).split("|"))
+      assert.ok(full.includes(text), text);
+    assert.ok(full.includes("https://www.tsunami.gov/"));
+    assert.equal(/public alerts|alertas públicos/.test(full), false);
+    const shallow = info({ mag: 2.6, depth: -0.03, t: 0, status: "reviewed" });
+    assert.ok(shallow.includes("<b>0 km</b>"));
+    const plain = info({ mag: 2.5, depth: null, t: 0, status: "reviewed" });
+    assert.ok(plain.includes(en ? "Reviewed" : "Revisado"));
+    for (const absent of ["tsunami.gov", "600", " km", "NaN"])
+      assert.equal(plain.includes(absent), false);
+    assert.equal(label({ mag: 4.31 }), en ? "M 4.3" : "M 4,3");
+    assert.equal(
+      [2.5, 4.5, 7.4].map((mag) => radius({ mag }).toFixed(2)).join(),
+      en ? "8.64,16.32,24.00" : "7.02,13.26,19.50",
+    );
+  }
+  const node = { dataset: { trend: "quake" } };
+  await vm.runInNewContext(
+    code.slice(
+      code.indexOf("  function trendLines("),
+      code.indexOf("  function sources("),
+    ) + ";loadTrends",
+    {
+      us: true,
+      all: () => [node],
+      get: async () => ({ series: { usquake: [28, 31] } }),
+      power: ["power"],
+      t: (p, e) => e,
+      num: String,
+      esc: String,
+    },
+  )();
+  assert.match(
+    node.innerHTML,
+    /Earthquakes in the previous day · 24 h · latest 31 · max 31/,
+  );
+});
+async function drawMap(feeds, [lat0, lng0, scale, zoom]) {
+  const code = await fs.readFile("src/app.js", "utf8");
+  const marks = [],
+    arcs = [],
+    strokes = [],
+    zooms = [],
+    opens = [],
+    nodes = {},
+    toggle = { dataset: { k: "quake" } },
+    handlers = {},
+    frames = [],
+    moves = [],
+    zoomsOnDouble = { on: true },
+    size = { x: 1440, y: 900, multiplyBy: (n) => at(1440 * n, 900 * n) },
+    now = Date.now();
+  const at = (x, y) => ({
+    x,
+    y,
+    distanceTo: (o) => Math.hypot(o.x - x, o.y - y),
+    add: ([dx, dy]) => at(x + dx, y + dy),
+    subtract: (o) => at(x - o.x, y - o.y),
+  });
+  const layer = {
+    addTo: () => layer,
+    clearLayers: () => (marks.length = 0),
+  };
+  const element = {
+    className: "",
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+  };
+  for (const key of [
+    "remove",
+    "insertAdjacentHTML",
+    "setAttribute",
+    "addEventListener",
+    "replaceChildren",
+    "blur",
+  ])
+    element[key] = () => {};
+  const panel = { ...element };
+  const canvas = {
+    style: {},
+    set width(value) {
+      arcs.length = strokes.length = 0;
+      canvas.pixels = value;
+    },
+    getContext: () => ({
+      arc: (x, y, r) => arcs.push([x, y, r]),
+      beginPath() {},
+      fill() {},
+      stroke() {
+        strokes.push(this.lineWidth);
+      },
+      scale: (...by) => (canvas.scaled = by),
+    }),
+  };
+  const project = ([lat, lng]) =>
+    at(size.x / 2 + (lng - lng0) * scale, size.y / 2 - (lat - lat0) * scale);
+  const map = {
+    fitBounds() {},
+    setView: (place, level) => (moves.push(place[1]), zooms.push(level)),
+    doubleClickZoom: {
+      enable: () => (zoomsOnDouble.on = true),
+      disable: () => (zoomsOnDouble.on = false),
+    },
+    mouseEventToContainerPoint: ({ x, y }) => at(x, y),
+    createPane() {},
+    getPane: () => ({}),
+    getContainer: () => element,
+    containerPointToLayerPoint: ([x, y]) => [x - 30, y + 50],
+    on: (type, run) => (handlers[type] = run),
+    getZoom: () => zoom,
+    getZoomScale: (to, from) => 2 ** (to - from),
+    getCenter: () => ({ lat: lat0, lng: lng0 }),
+    latLngToLayerPoint: ({ lat, lng }) => project([lat, lng]),
+    getSize: () => size,
+    distance: () => 30000,
+    getBounds: () => ({
+      getSouth: () => lat0 - size.y / 2 / scale,
+      getNorth: () => lat0 + size.y / 2 / scale,
+      getWest: () => lng0 - size.x / 2 / scale,
+      getEast: () => lng0 + size.x / 2 / scale,
+      pad: () => ({ intersects: () => false }),
+    }),
+    latLngToContainerPoint: project,
+    containerPointToLatLng: (p) => ({
+      lat: lat0 - ((p.y ?? p[1]) - size.y / 2) / scale,
+      lng: lng0 + ((p.x ?? p[0]) - size.x / 2) / scale,
+    }),
+  };
+  const L = {
+    map: () => map,
+    point: at,
+    divIcon: (o) => o,
+    latLngBounds: ([south, west], [north, east]) => ({
+      getSouth: () => south,
+      getNorth: () => north,
+      getWest: () => west,
+      getEast: () => east,
+    }),
+    DomUtil: {
+      create: () => canvas,
+      setPosition: (_, corner) => (canvas.corner = corner),
+      setTransform: (_, { x, y }, scale) => (canvas.moved = [x, y, scale]),
+    },
+    marker([lat, lng], { icon, bubblingMouseEvents }) {
+      const mark = { kind: icon.className, lat, lng, text: icon.html };
+      marks.push(mark);
+      const handle = {
+        addTo: () => handle,
+        bindTooltip: () => handle,
+        on: (_, run) => (opens.push([mark, run, bubblingMouseEvents]), handle),
+        getElement: () => ({ setAttribute: (_, v) => (mark.label = v) }),
+      };
+      return handle;
+    },
+  };
+  for (const key of "layerGroup svg polygon geoJSON polyline circleMarker".split(
+    " ",
+  ))
+    L[key] = () => layer;
+  const fetch = async (path) => ({
+    ok: true,
+    json: async () =>
+      path === "/api/country"
+        ? { country: "US" }
+        : path.includes("outline")
+          ? { features: [{ geometry: { coordinates: [] } }] }
+          : path.startsWith("/api/")
+            ? { at: now, rows: feeds[path.slice(7)] || [] }
+            : (path === "/usplaces.json" && feeds.places) || [],
+  });
+  await vm.runInNewContext(code, {
+    document: {
+      body: element,
+      documentElement: element,
+      querySelector: (query) =>
+        query === "#main"
+          ? panel
+          : (nodes[query] ??= {
+              ...element,
+              style: {},
+              addEventListener(type, run) {
+                this[type] = run;
+              },
+            }),
+      querySelectorAll: (query) => (query === "[data-k]" ? [toggle] : []),
+      addEventListener() {},
+    },
+    fetch,
+    L,
+    window: {
+      devicePixelRatio: 2,
+      geowatchSatellite: () => layer,
+      addEventListener() {},
+    },
+    matchMedia: () => ({ matches: false }),
+    MutationObserver: class {
+      observe() {}
+    },
+    ResizeObserver: class {
+      observe() {}
+    },
+    AbortController,
+    URLSearchParams,
+    location: { search: "", hash: "" },
+    navigator: { languages: ["en"] },
+    setInterval() {},
+    clearTimeout,
+    setTimeout,
+    requestAnimationFrame: (run) => frames.push(run),
+    cancelAnimationFrame: (id) => (frames[id - 1] = null),
+  });
+  await wait(30);
+  const rings = () => {
+    const list = [];
+    for (let i = 0; i < arcs.length; i += 4) {
+      const [x, y, r] = arcs[i],
+        chosen = arcs[i + 4]?.[2] === 30 && arcs[i + 4][0] === x;
+      list.push({ x, y, r, chosen });
+      if (chosen) i += 2;
+    }
+    return list;
+  };
+  return {
+    marks: JSON.stringify(marks),
+    panel: () => panel.innerHTML,
+    heading: () => panel.innerHTML.match(/<h1>([^<]*)/)?.[1],
+    canvas,
+    strokes,
+    zooms,
+    open(name) {
+      const [mark, run, bubbles] = opens.findLast(([{ label }]) =>
+        label?.startsWith(name),
+      );
+      run();
+      const { x, y } = project([mark.lat, mark.lng]);
+      if (bubbles) this.click(x, y);
+    },
+    toggle,
+    nodes,
+    rings,
+    spot: (lat, lng) => project([lat, lng]),
+    click: (x, y) => handlers.click({ containerPoint: at(x, y) }),
+    doubleZooms: () => zoomsOnDouble.on,
+    hover(x, y, { buttons = 0, icon = null } = {}) {
+      nodes["#map"].onmousemove({
+        ...{ x, y, buttons },
+        target: { closest: () => icon },
+      });
+      frames.splice(0).forEach((run) => run?.());
+      return nodes["#map"].style.cursor;
+    },
+    moves,
+    moveTo(lng, redraw = true) {
+      lng0 = lng;
+      if (redraw) handlers.moveend();
+    },
+    zoomTo(level) {
+      zoom = level;
+      handlers.zoom();
+      return canvas.moved.join();
+    },
+  };
+}
+test("earthquakes are rings sized and stacked by magnitude on one canvas that moves no marker or label", async () => {
+  const now = Date.now(),
+    view = [38, -96, 25, 5];
+  const gauge = (id, name, lat, lng, rank) => ({
+    id,
+    name,
+    stage: 20,
+    rank,
+    t: now,
+    lat,
+    lng,
+  });
+  const quake = (name, mag, days, lat, lng, sig) => ({
+    id: name,
+    name,
+    mag,
+    t: now - days * 86400000,
+    status: "reviewed",
+    lat,
+    lng,
+    sig,
+  });
+  const others = {
+    places: [
+      ["Phoenix, AZ", 33.45, -112.07, 96],
+      ["Denver, CO", 39.74, -104.99, 80],
+      ["San Jose, CA", 37.3, -121.85, 90],
+    ],
+    fire: [
+      { id: "f1", name: "Fire, CO", acres: 900, t: now, lat: 39, lng: -105 },
+      { id: "f2", name: "Fire, ID", acres: 80, t: now, lat: 44, lng: -114 },
+    ],
+    river: [
+      gauge("conejo", "Conejo Creek · Highway 101 · CA", 34.24, -119.04, 6),
+      gauge("aravaipa", "Aravaipa Creek · AZ", 32.84, -110.6, 4),
+      gauge("plain", "Quiet River · KS", 38.5, -98, 0),
+    ],
+  };
+  const quakes = [
+    quake("8 km ESE of Lopez Point, CA", 3.92, 5.4, 35.9955, -121.48),
+    quake("Mainshock on the fire icon", 7.1, 6.5, 39, -105, 2000),
+    quake("Fresh and strong beside a gauge", 6.24, 0, 32.9, -110.5),
+    quake("Alone in open country", 2.6, 1, 46, -100),
+    ...Array.from({ length: 2000 }, (_, i) =>
+      quake(
+        "Aftershock " + i,
+        2.5 + (i % 10) / 10,
+        i / 400,
+        39 + Math.sin(i) / 4,
+        -105 + Math.cos(i * 1.7) / 3,
+      ),
+    ),
+  ];
+  const off = await drawMap(others, view),
+    on = await drawMap({ ...others, quake: quakes }, view);
+  assert.equal(JSON.parse(off.marks).filter((m) => m.label).length, 5);
+  assert.equal(
+    JSON.parse(off.marks).filter((m) => m.kind === "town").length,
+    3,
+  );
+  assert.equal(on.marks, off.marks);
+  assert.equal(off.rings().length, 0);
+  const rings = on.rings();
+  assert.equal(rings.length, quakes.length);
+  assert.ok(rings.every((ring, i) => !i || ring.r >= rings[i - 1].r));
+  assert.ok(rings.every((ring) => ring.r >= 8.64 && ring.r <= 24));
+  const main = on.spot(39, -105);
+  assert.equal(
+    JSON.stringify(rings.at(-1)),
+    JSON.stringify({ x: main.x, y: main.y, r: 24, chosen: false }),
+  );
+  assert.equal(on.strokes.filter((width) => width === 3.6).length, 1);
+  assert.ok(on.panel().includes("Mainshock on the fire icon"));
+  assert.equal(on.panel().includes("Fresh and strong beside a gauge"), false);
+  assert.ok(on.panel().includes("2,004 in 7 days · M 2.5+"));
+  on.click(main.x + 9, main.y - 6);
+  assert.equal(
+    JSON.stringify(on.rings().at(-1)),
+    JSON.stringify({ x: main.x, y: main.y, r: 24, chosen: true }),
+  );
+  const alone = on.spot(46, -100);
+  on.click(alone.x + 9.8, alone.y);
+  assert.equal(on.zooms.join(), "8,8");
+  assert.ok(on.panel().includes("<b>2.6</b>"));
+  assert.ok(on.panel().includes("M 2.6 · "));
+  assert.ok(
+    on
+      .panel()
+      .includes(
+        "https://earthquake.usgs.gov/earthquakes/eventpage/Alone%20in%20open%20country",
+      ),
+  );
+  const picked = on.rings().at(-1);
+  assert.equal(picked.x + "," + picked.y, alone.x + "," + alone.y);
+  assert.equal(picked.chosen, true);
+  assert.equal(on.rings().length, quakes.length);
+  on.toggle.onclick();
+  assert.equal(on.rings().length, 0);
+  assert.equal(on.canvas.hidden, true);
+  on.toggle.onclick();
+  assert.equal(on.rings().length, quakes.length);
+  assert.equal(on.canvas.hidden, false);
+  for (const tab of ["#generation", "#transmission"]) {
+    on.nodes[tab].onclick();
+    assert.equal(on.rings().length, 0);
+    assert.equal(on.canvas.hidden, true);
+    assert.equal(on.hover(main.x, main.y), "");
+    const zooms = on.zooms.length;
+    on.click(main.x, main.y);
+    assert.equal(on.zooms.length, zooms);
+    on.nodes["#alertsView"].onclick();
+    assert.equal(on.rings().length, quakes.length);
+    assert.equal(on.hover(main.x, main.y), "pointer");
+  }
+  for (const [strong, days, first] of [
+    [4, 6, "Fresh"],
+    [5, 6, "Strong"],
+  ]) {
+    const { panel } = await drawMap(
+      {
+        quake: [
+          quake("Strong", strong, days, 39, -98),
+          quake("Fresh", 3.5, 0, 39, -99),
+        ],
+      },
+      view,
+    );
+    assert.equal(panel().match(/Strong|Fresh/)[0], first);
+  }
+  const css = await fs.readFile("src/style.css", "utf8");
+  const pane = css.match(/\.leaflet-quakes-pane \{([^}]*)\}/)[1];
+  const level = +pane.match(/z-index: (\d+)/)[1];
+  assert.ok(level > 400 && level < 600);
+  assert.match(pane, /pointer-events: none;/);
+  assert.match(
+    css,
+    /\.us:not\(\.expanded\) \.layers \.layer:nth-child\(6\) \{\s*visibility: hidden;/,
+  );
+});
+test("one click opens the largest ring where it is now and leaves icons and double-click zoom alone", async () => {
+  const now = Date.now();
+  const at = (name, lat, lng) => ({ id: name, name, t: now, lat, lng });
+  const view = await drawMap(
+    {
+      fire: [{ ...at("Ridge Fire", 39, -97.2), acres: 900 }],
+      quake: [
+        { ...at("Small", 39, -98), mag: 3 },
+        { ...at("Large", 39, -97.2), mag: 6 },
+        { ...at("Edge", 38, -96 - 744 / 25), mag: 7.1 },
+        { ...at("Outside", 38, -96 - 760 / 25), mag: 7.1 },
+      ],
+    },
+    [38, -96, 25, 5],
+  );
+  assert.equal(view.rings().length, 3);
+  const { x, y } = view.spot(39, -98);
+  view.click(x - 9.5, y);
+  assert.equal(view.heading(), "Small");
+  view.click(x, y);
+  assert.equal(view.heading(), "Large");
+  view.open("Ridge Fire");
+  assert.equal(view.heading(), "Ridge Fire");
+  view.moveTo(-92, false);
+  view.click(x - 9.5, y);
+  assert.equal(view.heading(), "Ridge Fire");
+  const moved = view.spot(39, -98);
+  view.click(moved.x - 9.5, moved.y);
+  assert.equal(view.heading(), "Small");
+  assert.equal(view.doubleZooms(), true);
+});
+test("the pointer cursor marks a ring only for a free pointer", async () => {
+  const view = await drawMap(
+    {
+      quake: [
+        { id: "one", name: "Lone", mag: 4, t: Date.now(), lat: 39, lng: -98 },
+      ],
+    },
+    [38, -96, 25, 5],
+  );
+  const { x, y } = view.spot(39, -98);
+  assert.equal(view.hover(x + 9, y), "pointer");
+  assert.equal(view.hover(x + 20, y), "");
+  assert.equal(view.hover(x, y, { buttons: 1 }), "");
+  assert.equal(view.hover(x, y, { icon: {} }), "");
+  view.moveTo(-92, false);
+  assert.equal(view.hover(x, y), "");
+  const now = view.spot(39, -98);
+  assert.equal(view.hover(now.x, now.y), "pointer");
+  view.nodes["#map"].onmouseleave();
+  assert.equal(view.nodes["#map"].style.cursor, "");
+  view.hover(now.x, now.y);
+  view.toggle.onclick();
+  assert.equal(view.nodes["#map"].style.cursor, "");
+  assert.equal(view.hover(now.x, now.y), "");
+});
+test("rings keep their place during a pinch and a click zooms only from a wide view", async () => {
+  const view = await drawMap(
+    {
+      quake: [
+        { id: "one", name: "Lone", mag: 4, t: Date.now(), lat: 39, lng: -98 },
+      ],
+    },
+    [38, -96, 25, 5],
+  );
+  const { x, y } = view.spot(39, -98);
+  view.click(x, y);
+  assert.equal(view.zoomTo(6), "-720,-450,2");
+  view.zoomTo(8);
+  view.click(x, y);
+  assert.equal(view.zooms.join(), "8");
+  view.zoomTo(7.9);
+  view.click(x, y);
+  assert.equal(view.zooms.join(), "8,8");
+  assert.equal(view.canvas.pixels, 2880);
+  assert.equal(view.canvas.scaled.join(), "2,2");
+  assert.equal(view.canvas.corner.join(), "-30,50");
+});
+test("details of other layers never list earthquakes, and earthquake details list both", async () => {
+  const now = Date.now();
+  const at = (name, lat, lng) => ({ id: name, name, t: now, lat, lng });
+  const view = await drawMap(
+    {
+      fire: [{ ...at("Ridge Fire", 39, -98), acres: 900 }],
+      quake: [
+        { ...at("First shock", 39.5, -98), mag: 5 },
+        { ...at("Second shock", 39.6, -98.1), mag: 4 },
+      ],
+      alert: [
+        {
+          ...at("Storm zone", 40, -92),
+          event: "Flood Warning",
+          text: "",
+          end: now + 3600000,
+          paths: [
+            [
+              [30, -110],
+              [50, -110],
+              [50, -80],
+              [30, -80],
+              [30, -110],
+            ],
+          ],
+        },
+      ],
+    },
+    [38, -96, 25, 5],
+  );
+  view.open("Ridge Fire");
+  assert.ok(view.panel().includes("900 acres"));
+  assert.equal(view.panel().includes("shock"), false);
+  view.open("Storm zone");
+  assert.ok(view.panel().includes("Inside the warning area"));
+  assert.ok(view.panel().includes("Ridge Fire"));
+  assert.equal(view.panel().includes("shock"), false);
+  const { x, y } = view.spot(39.5, -98);
+  view.click(x, y);
+  for (const name of ["First shock", "Second shock", "Ridge Fire"])
+    assert.ok(view.panel().includes(name));
+});
+test("earthquakes on both sides of the 180° meridian are drawn without moving other layers", async () => {
+  const now = Date.now();
+  const at = (name, lat, lng) => ({ id: name, name, t: now, lat, lng });
+  const others = {
+    fire: [
+      { ...at("Fire east", 53, 179), acres: 5 },
+      { ...at("Fire west", 54, -178), acres: 5 },
+    ],
+    places: [
+      ["Adak, AK", 50, -178.2, 1],
+      ["Attu, AK", 50, 177, 1],
+    ],
+  };
+  const quake = [
+    { ...at("Rat Islands", 51.7, 179.5), mag: 4 },
+    { ...at("Atka", 52.7, -176), mag: 5 },
+  ];
+  for (const [center, rings, fire, moves] of [
+    [-177.5, "540,810", "Fire west", "-180.5,-176"],
+    [179.5, "720,990", "Fire east", "179.5,184"],
+  ]) {
+    const off = await drawMap(others, [51.7, center, 60, 7]),
+      on = await drawMap({ ...others, quake }, [51.7, center, 60, 7]);
+    assert.equal(on.marks, off.marks);
+    assert.equal(
+      JSON.parse(on.marks)
+        .filter((m) => m.label)
+        .map((m) => m.label.split(" · ")[0])
+        .join(),
+      fire,
+    );
+    const xs = on
+      .rings()
+      .map((ring) => ring.x)
+      .sort((a, b) => a - b);
+    assert.equal(xs.join(), rings);
+    for (const [i, name] of ["Rat Islands", "Atka"].entries()) {
+      on.click(xs[i], [450, 390][i]);
+      assert.equal(on.heading(), name);
+    }
+    assert.equal(on.moves.join(), moves);
+  }
 });
 test("county estimates never sum overlapping feeds or convert missing reports to zero", async () => {
   const parse = vm.runInNewContext(

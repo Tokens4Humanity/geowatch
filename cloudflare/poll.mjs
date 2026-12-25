@@ -28,13 +28,15 @@ const STEP = 1800,
   SLOTS = 48;
 // Gauge feeds list every station and some outage feeds list unaffected towns.
 // Count only gauges at action stage or above and places with customers out.
-export const activeCount = (id, rows) =>
+export const activeCount = (id, rows, now = seconds()) =>
   rows.filter((r) =>
     ["river", "usriver", "usrivermore"].includes(id)
       ? r.rank >= 2
       : ["sp", "ce", "rj", "copel", "cpfl", "uspower"].includes(id)
         ? r.n > 0
-        : true,
+        : id === "usquake"
+          ? r.t > (now - 86400) * 1000
+          : true,
   ).length;
 // The first poll in each half hour fills the slot. Later ones write nothing.
 async function record(env, id, rows, now) {
@@ -45,7 +47,7 @@ async function record(env, id, rows, now) {
     ON CONFLICT(source,slot) DO UPDATE SET at=excluded.at,n=excluded.n
     WHERE excluded.at>feed_history.at`,
   )
-    .bind(id, (at / STEP) % SLOTS, at, activeCount(id, rows))
+    .bind(id, (at / STEP) % SLOTS, at, activeCount(id, rows, now))
     .run();
 }
 // Missed half hours stay null so an outage cannot look like zero events.
