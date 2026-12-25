@@ -3578,6 +3578,7 @@ async function rainPage({
       getEast: () => -30,
     }),
     latLngToContainerPoint: (p) => ({
+      distanceTo(q) { return Math.hypot(q.x - this.x, q.y - this.y); },
       x: 450 + ((p.lng ?? p[1]) + 52) * 24,
       y: 370 - ((p.lat ?? p[0]) + 15) * 24,
     }),
@@ -3597,6 +3598,10 @@ async function rainPage({
       if (!options.raised) marks.push(options.gauge?.name ?? "dry");
       return layer(options);
     },
+    point: (x, y) => ({
+      x, y,
+      distanceTo(q) { return Math.hypot(q.x - x, q.y - y); },
+    }),
     divIcon: (options) => {
       icons.push(options.className);
       return layer(options);
@@ -3761,18 +3766,18 @@ test("the rain layer appears only after a first reading, never for the US and ne
     "Recife, PE · Porto",
     "São Paulo, SP · Centro",
   ]);
-  // Gauges are drawn as disks only. No layer icon is reserved for them.
+  // Hourly rain gets animated artwork in addition to the measured disks.
   assert.ok(live.icons.length > 0);
   assert.equal(
-    live.icons.some((name) => /rain/.test(name)),
-    false,
+    live.icons.some((name) => /scene rain/.test(name)),
+    true,
   );
   // Highlights names the largest hourly total, not the first row of the feed.
   assert.match(
     live.text("#main"),
-    /\|Rain\|4 rain gauges · CEMADEN\|.*\|Highlights\|.*\|São Paulo, SP · Centro\|41\.2 mm in 1h\|/,
+    /\|Rain\|4 rain gauges\|.*\|Highlights\|.*\|São Paulo, SP · Centro\|41\.2 mm in 1h\|/,
   );
-  assert.doesNotMatch(live.text("#main"), /Recife/);
+  assert.doesNotMatch(live.text("#main"), /Recife|CEMADEN/);
   assert.match(live.html("#main"), /class="layers five"/);
   assert.doesNotMatch(live.text("#refresh"), /Partial data/);
   const uid = /data-id="(rain[^"]+)"/.exec(live.html("#main"))[1];
@@ -4386,6 +4391,9 @@ async function quakeFixture() {
   );
   const outline = JSON.parse(await fs.readFile("src/usoutline.json", "utf8"));
   const at = feed.metadata.generated + 45000;
+  // Compress the week-long archive into a day to exercise the same geographic cases.
+  for (const f of feed.features)
+    f.properties.time = at - Math.round((at - f.properties.time) / 7);
   const list = (change = () => {}, now = at) => {
     const copy = structuredClone(feed);
     change(copy);
@@ -4394,7 +4402,7 @@ async function quakeFixture() {
   return { list, at, near };
 }
 test("USGS earthquakes keep listed events within 300 km of the United States, across the antimeridian", async () => {
-  const { list, near } = await quakeFixture();
+  const { list, near, at } = await quakeFixture();
   const { rows, partial } = list();
   const row = (id) => rows.find((r) => r.id === id);
   assert.equal(partial, false);
@@ -4413,7 +4421,7 @@ test("USGS earthquakes keep listed events within 300 km of the United States, ac
       mag: 5.5,
       magType: "mb",
       depth: 118.503,
-      t: 1797886024311,
+      t: at - Math.round((at - 1797886024311) / 7),
       status: "reviewed",
       lat: 52.2169,
       lng: -174.9995,
@@ -4456,7 +4464,7 @@ test("USGS earthquakes keep listed events within 300 km of the United States, ac
   assert.equal(within(100, 52, -178), false);
   assert.equal(within(140, 52, -178), true);
 });
-test("an empty, stale, malformed or repeated earthquake list never reads as a quiet week", async () => {
+test("an empty, stale, malformed or repeated earthquake list never reads as a quiet day", async () => {
   const { list, at } = await quakeFixture();
   const each = (edit) => (d) => d.features.forEach((f) => edit(f.properties));
   for (const broken of [
@@ -4474,12 +4482,16 @@ test("an empty, stale, malformed or repeated earthquake list never reads as a qu
   const after = (edit) => list((d) => edit(d.features[0], d));
   const kept = (edit) => after(edit).rows.filter((r) => r.id === "us7000u7qu");
   assert.equal(kept((f, d) => d.features.push(f)).length, 1);
+  assert.equal(kept((f) => (f.properties.time = at - 86400000 + 1)).length, 1);
+  const abroad = list(d => d.features.forEach(f => f.geometry.coordinates = [10, 40, 5]));
+  assert.equal(abroad.rows.length, 0);
+  assert.equal(abroad.partial, false);
   assert.equal(list((d) => d.metadata.count++).partial, true);
   assert.equal(list((d) => d.features.push(null, {})).rows.length, 8);
   for (const [edit, partial] of [
     [(f) => (f.properties.status = "deleted"), false],
     [(f) => (f.properties.type = "quarry blast"), false],
-    [(f) => (f.properties.time = at - 7 * 86400000), false],
+    [(f) => (f.properties.time = at - 86400000), false],
     [(f) => (f.geometry = null), false],
     [(f) => (f.geometry.coordinates = 5), false],
     [(f) => (f.geometry.coordinates[0] = 185.0005), false],
@@ -4871,15 +4883,15 @@ test("earthquakes are rings sized and stacked by magnitude on one canvas that mo
     ],
   };
   const quakes = [
-    quake("8 km ESE of Lopez Point, CA", 3.92, 5.4, 35.9955, -121.48),
-    quake("Mainshock on the fire icon", 7.1, 6.5, 39, -105, 2000),
+    quake("8 km ESE of Lopez Point, CA", 3.92, 0.77, 35.9955, -121.48),
+    quake("Mainshock on the fire icon", 7.1, 0.93, 39, -105, 2000),
     quake("Fresh and strong beside a gauge", 6.24, 0, 32.9, -110.5),
-    quake("Alone in open country", 2.6, 1, 46, -100),
+    quake("Alone in open country", 2.6, 0.14, 46, -100),
     ...Array.from({ length: 2000 }, (_, i) =>
       quake(
         "Aftershock " + i,
         2.5 + (i % 10) / 10,
-        i / 400,
+        i / 2800,
         39 + Math.sin(i) / 4,
         -105 + Math.cos(i * 1.7) / 3,
       ),
@@ -4906,7 +4918,7 @@ test("earthquakes are rings sized and stacked by magnitude on one canvas that mo
   assert.equal(on.strokes.filter((width) => width === 3.6).length, 1);
   assert.ok(on.panel().includes("Mainshock on the fire icon"));
   assert.equal(on.panel().includes("Fresh and strong beside a gauge"), false);
-  assert.ok(on.panel().includes("2,004 in 7 days · M 2.5+"));
+  assert.ok(on.panel().includes("2,004 in 24h · M 2.5+"));
   on.click(main.x + 9, main.y - 6);
   assert.equal(
     JSON.stringify(on.rings().at(-1)),
@@ -4947,8 +4959,8 @@ test("earthquakes are rings sized and stacked by magnitude on one canvas that mo
     assert.equal(on.hover(main.x, main.y), "pointer");
   }
   for (const [strong, days, first] of [
-    [4, 6, "Fresh"],
-    [5, 6, "Strong"],
+    [4, 0.86, "Fresh"],
+    [5, 0.86, "Strong"],
   ]) {
     const { panel } = await drawMap(
       {
@@ -7103,6 +7115,21 @@ const waveAnswer = (points, height = () => 1.2, count = 78) =>
 const plainWaves = (value) => JSON.parse(JSON.stringify(value)),
   enWave = (_, e) => e,
   ptWave = (p) => p;
+test("US wave forecasts use independent ocean samples and no Brazilian alert thresholds", async () => {
+  const w = await wavesModule(), sites = w.usPoints;
+  const url = new URL(w.forecastAddress(sites));
+  assert.equal(url.searchParams.get("latitude"), sites.map(s => s[1]).join());
+  assert.equal(url.searchParams.get("longitude"), sites.map(s => s[2]).join());
+  assert.equal(new Set(sites.map(s => s[0])).size, sites.length);
+  const {rows} = w.parseForecast(waveAnswer(sites, () => 4.2), null, sites);
+  assert.deepEqual([...new Set(rows.map(r => r.basin))], ["Pacific", "Gulf", "Atlantic", "Alaska", "island"]);
+  for (const row of rows) {
+    assert.equal(w.peak(row, wavesNow).height, 4.2);
+    assert.equal(w.spells(row, wavesNow).length, 0);
+    assert.match(w.describePoint(row, wavesNow, enWave).join(" "), /peak 4.2 m, .* UTC/);
+  }
+  assert.throws(() => w.parseForecast(waveAnswer(w.points, () => 2), null, sites));
+});
 test("wave forecast uses the published Navy limits and the highest hour of the next 72", async () => {
   const w = await wavesModule(),
     grades = [null, 0, 2.5, 2.6, 2.9, 3, 5].map(w.grade);

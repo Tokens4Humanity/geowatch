@@ -1510,9 +1510,18 @@ legend {
   --mark: #2f6fe4;
 }
 .rain-art {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 6c7.5 10 12 16.8 12 23a12 12 0 0 1-24 0c0-6.2 4.5-13 12-23Z' fill='%232f6fe4' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M18 30a6 6 0 0 0 4.5 5.8' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' opacity='.8'/%3E%3C/svg%3E")
-    center / 78% no-repeat;
-  animation: none;
+  background-image: url(/rain.webp);
+  --loop: 1.45s;
+}
+.scene.rain .sculpt {
+  transform: translateY(-44%);
+  filter: drop-shadow(0 1px 2px #001c60) drop-shadow(0 0 1px #e1fbff);
+}
+.scene.rain:after {
+  display: none;
+}
+.badge .rain-art {
+  animation-play-state: running;
 }
 @media (max-width: 740px) {
   body:not(.expanded) .five .layer {
@@ -2676,4 +2685,36 @@ dialog button.secondary {
   #subscriptionNotice:not(:empty) {
     top: 124px;
   }
+}
+
+.wave-sample {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #8beaff;
+  border-radius: 50%;
+  box-shadow: 0 0 2px #052d47;
+}
+.wave-point.forecast:not(.dot) .wave {
+  background: #063653eb;
+  border: 1px solid #7cdafa;
+  border-radius: 9px;
+  padding: 1px 3px;
+  box-sizing: border-box;
+  stroke: #8beaff;
+  stroke-width: 2;
+}
+#map .wave-point.forecast:not(.dot) b {
+  top: 16px;
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  color: white;
+  padding: 1px 4px;
+  font-size: 11px;
+  background: #052d47ed;
+  border-radius: 5px;
+}
+.wave-point.forecast.dot {
+  background: #7cdafa;
 }

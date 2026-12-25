@@ -17,7 +17,7 @@
     territories = /^(AS|FM|GU|MH|MP|PR|PW|VI)/,
     memory = {};
   let folded = null;
-  const points = [
+  const brPoints = [
     ["Oiapoque, AP", 4.6, -50.9],
     ["Amapá, AP", 2.1, -49.9],
     ["Salinópolis, PA", -0.45, -47.3],
@@ -66,6 +66,77 @@
     ["Santa Vitória do Palmar, RS", -33.6, -53.0],
     ["Fernando de Noronha, PE", -3.77, -32.25],
   ];
+  // Keep the basins separate when interpolating between offshore samples.
+  const usPoints = [
+    ["Cape Flattery, WA", 48.32, -124.94, "Pacific"],
+    ["Westport, WA", 46.9, -124.38, "Pacific"],
+    ["Cannon Beach, OR", 45.9, -124.18, "Pacific"],
+    ["Newport, OR", 44.6, -124.33, "Pacific"],
+    ["Coos Bay, OR", 43.3, -124.62, "Pacific"],
+    ["Cape Blanco, OR", 42.8, -124.79, "Pacific"],
+    ["Crescent City, CA", 41.7, -124.49, "Pacific"],
+    ["Cape Mendocino, CA", 40.4, -124.68, "Pacific"],
+    ["Point Arena, CA", 38.9, -123.98, "Pacific"],
+    ["San Francisco, CA", 37.76, -122.81, "Pacific"],
+    ["Monterey, CA", 36.6, -122.17, "Pacific"],
+    ["Morro Bay, CA", 35.36, -121.18, "Pacific"],
+    ["Point Conception, CA", 34.25, -120.66, "Pacific"],
+    ["Ventura, CA", 34.13, -119.46, "Pacific"],
+    ["Los Angeles, CA", 33.78, -118.64, "Pacific"],
+    ["San Diego, CA", 32.68, -117.48, "Pacific"],
+    ["South Padre Island, TX", 26.1, -96.92, "Gulf"],
+    ["Corpus Christi, TX", 27.64, -96.85, "Gulf"],
+    ["Matagorda, TX", 28.36, -95.84, "Gulf"],
+    ["Galveston, TX", 29.08, -94.66, "Gulf"],
+    ["Cameron, LA", 29.46, -93.32, "Gulf"],
+    ["Vermilion Bay, LA", 29.22, -92.12, "Gulf"],
+    ["Grand Isle, LA", 29, -90, "Gulf"],
+    ["Venice, LA", 28.83, -89, "Gulf"],
+    ["Gulfport, MS", 29.87, -88.92, "Gulf"],
+    ["Gulf Shores, AL", 30.02, -87.7, "Gulf"],
+    ["Destin, FL", 30.14, -86.44, "Gulf"],
+    ["Cape San Blas, FL", 29.44, -85.42, "Gulf"],
+    ["Cedar Key, FL", 28.88, -83.36, "Gulf"],
+    ["Clearwater, FL", 27.97, -83.14, "Gulf"],
+    ["Fort Myers, FL", 26.36, -82.28, "Gulf"],
+    ["Key West, FL", 24.36, -81.8, "Gulf"],
+    ["Key Largo, FL", 24.96, -80.15, "Atlantic"],
+    ["Miami, FL", 25.76, -79.89, "Atlantic"],
+    ["Fort Pierce, FL", 27.45, -80.04, "Atlantic"],
+    ["Cape Canaveral, FL", 28.5, -80.28, "Atlantic"],
+    ["Jacksonville, FL", 30.3, -81.1, "Atlantic"],
+    ["Savannah, GA", 31.84, -80.56, "Atlantic"],
+    ["Charleston, SC", 32.6, -79.65, "Atlantic"],
+    ["Myrtle Beach, SC", 33.46, -78.58, "Atlantic"],
+    ["Cape Lookout, NC", 34.4, -76.42, "Atlantic"],
+    ["Cape Hatteras, NC", 35.19, -75.23, "Atlantic"],
+    ["Virginia Beach, VA", 36.83, -75.68, "Atlantic"],
+    ["Ocean City, MD", 38.34, -74.8, "Atlantic"],
+    ["Rehoboth Beach, DE", 38.68, -74.81, "Atlantic"],
+    ["Atlantic City, NJ", 39.27, -74.13, "Atlantic"],
+    ["New York, NY", 40.32, -73.77, "Atlantic"],
+    ["Montauk, NY", 40.86, -71.85, "Atlantic"],
+    ["Block Island, RI", 41, -71.45, "Atlantic"],
+    ["Nantucket, MA", 41.04, -69.9, "Atlantic"],
+    ["Cape Cod, MA", 42, -69.63, "Atlantic"],
+    ["Portsmouth, NH", 42.9, -70.36, "Atlantic"],
+    ["Portland, ME", 43.46, -69.97, "Atlantic"],
+    ["Bar Harbor, ME", 44.11, -68.1, "Atlantic"],
+    ["Ketchikan, AK", 54.96, -133.37, "Alaska"],
+    ["Sitka, AK", 56.95, -135.81, "Alaska"],
+    ["Yakutat, AK", 59.26, -139.98, "Alaska"],
+    ["Cordova, AK", 60, -145.6, "Alaska"],
+    ["Seward, AK", 59.53, -149.16, "Alaska"],
+    ["Kodiak, AK", 57.51, -151.99, "Alaska"],
+    ["Sand Point, AK", 54.95, -160.4, "Alaska"],
+    ["Unalaska, AK", 53.39, -166.4, "Alaska"],
+    ["Kauaʻi, HI", 22.42, -159.49, "island"],
+    ["North Shore, HI", 21.86, -158.06, "island"],
+    ["Honolulu, HI", 21.1, -157.92, "island"],
+    ["Maui, HI", 21.1, -156.24, "island"],
+    ["Hilo, HI", 19.82, -154.82, "island"],
+    ["Kona, HI", 19.62, -156.24, "island"],
+  ];
   const islands = ["Fernando de Noronha, PE"];
   const wait = (n) => Math.min(2 ** (n - 1), 15) * minute;
   const read = async (url, signal, accept) => {
@@ -78,7 +149,7 @@
     if (!response.ok) throw Error("HTTP " + response.status);
     return response.json();
   };
-  const forecastAddress = () =>
+  const forecastAddress = (points = brPoints) =>
     marine +
     "v1/marine?" +
     new URLSearchParams({
@@ -91,13 +162,13 @@
       timeformat: "unixtime",
       forecast_hours: ahead + 6,
     });
-  const parseForecast = (body, meta) => {
+  const parseForecast = (body, meta, points = brPoints) => {
     if (!Array.isArray(body) || body.length !== points.length)
       throw Error("Unexpected forecast");
     const run = meta?.last_run_initialisation_time * 1000;
     return {
       run: Number.isFinite(run) ? run : null,
-      rows: points.map(([name, lat, lng], i) => {
+      rows: points.map(([name, lat, lng, basin], i) => {
         const { latitude, longitude, hourly } = body[i] || {},
           near =
             Math.abs(latitude - lat) < 0.25 && Math.abs(longitude - lng) < 0.25,
@@ -107,6 +178,7 @@
           name,
           lat,
           lng,
+          basin,
           hours:
             Array.isArray(heights) && Array.isArray(times)
               ? times
@@ -151,6 +223,7 @@
           ? "surge"
           : "below";
   const spells = (row, now) => {
+    if (row.basin) return []; // Brazilian Navy thresholds only apply in Brazil.
     const found = [],
       hours = upcoming(row, now),
       last = hours.at(-1)?.[0];
@@ -239,19 +312,20 @@
     };
   };
   const sources = {
-    BR: {
+    forecast: {
       every: hour,
-      async load(signal) {
+      async load(signal, before, country) {
+        const locations = country === "US" ? usPoints : brPoints;
         const [body, meta] = await Promise.all([
-          read(forecastAddress(), signal),
+          read(forecastAddress(locations), signal),
           read(marine + "data/" + model + "/static/meta.json", signal).catch(
             () => null,
           ),
         ]);
-        return parseForecast(body, meta);
+        return parseForecast(body, meta, locations);
       },
     },
-    US: {
+    notices: {
       every: 5 * minute,
       async load(signal, before) {
         const [body, shapes] = await Promise.all([
@@ -381,7 +455,10 @@
             t("pico ", "peak ") +
               meters(height, t) +
               " m, " +
-              clock(time, t, "America/Sao_Paulo").join(" "),
+              clock(time, t, row.basin ? "UTC" : "America/Sao_Paulo").join(
+                " ",
+              ) +
+              (row.basin ? " UTC" : ""),
           ]),
     ];
   };
@@ -541,7 +618,11 @@
       begin = [[0, 0, 0]],
       chain = spots.filter((spot) => !spot.island),
       legs = [
-        ...chain.slice(1).map((spot, i) => [chain[i], spot]),
+        ...chain
+          .slice(1)
+          .flatMap((spot, i) =>
+            chain[i].basin === spot.basin ? [[chain[i], spot]] : [],
+          ),
         ...spots.filter((spot) => spot.island).map((spot) => [spot, spot]),
       ];
     for (let i = 1; i < live.length; i++) {
@@ -595,7 +676,8 @@
           leg = next;
           part = held;
           over =
-            (raw < 0 && p === chain[0]) || (raw > 1 && q === chain.at(-1))
+            (raw < 0 && (p === chain[0] || (p.basin && p.start))) ||
+            (raw > 1 && (q === chain.at(-1) || (q.basin && q.end)))
               ? Math.abs(raw - held) * Math.sqrt(size)
               : 0;
         }
@@ -938,23 +1020,26 @@ void main() {
       " " +
       floor +
       '" aria-hidden="true">' +
-      spells(row, now)
-        .map(
-          ({ start, end }) =>
-            '<rect x="' +
-            x(start) +
-            '" y="0" width="' +
-            Math.max(2, x(end) - x(start)) +
-            '" height="' +
-            floor +
-            '"/>',
-        )
-        .join("") +
-      '<path class="limit" d="M0 ' +
-      y(2.5) +
-      "H" +
-      width +
-      '"/><path d="' +
+      (row.basin
+        ? ""
+        : spells(row, now)
+            .map(
+              ({ start, end }) =>
+                '<rect x="' +
+                x(start) +
+                '" y="0" width="' +
+                Math.max(2, x(end) - x(start)) +
+                '" height="' +
+                floor +
+                '"/>',
+            )
+            .join("") +
+          '<path class="limit" d="M0 ' +
+          y(2.5) +
+          "H" +
+          width +
+          '"/>') +
+      '<path d="' +
       line +
       '"/></svg>'
     );
@@ -967,19 +1052,23 @@ void main() {
     "</u></a>";
   window.geowatchWaves = (
     map,
-    { t, esc, num, stamp, country, alerts, land },
+    { t, esc, num, stamp, country, alerts, land, redraw },
   ) => {
     const us = country === "US",
-      source = sources[country],
-      slot = (memory[country] ||= { data: null, due: 0, fails: 0 }),
+      cached = (key) => (memory[key] ||= { data: null, due: 0, fails: 0 }),
+      forecast = cached(country + "-forecast"),
+      slot = us ? cached("US-notices") : forecast,
+      jobs = [[forecast, sources.forecast]],
+      busy = new Set(),
+      taken = [],
       stop = new AbortController(),
       size = matchMedia("(min-width: 741px)"),
       pane = map.getPane("waves") || map.createPane("waves"),
       group = L.layerGroup().addTo(map),
-      water = us ? null : sea(map),
+      water = sea(map),
       node = document.createElement("div");
+    if (us) jobs.push([slot, sources.notices]);
     let picked = null,
-      busy = false,
       drawn = "";
     pane.style.zIndex = 620;
     (map.getPane("wavearea") || map.createPane("wavearea")).style.zIndex = 450;
@@ -987,7 +1076,7 @@ void main() {
     node.innerHTML =
       '<button class="wave-fold"><strong class="wave-title"></strong><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><small class="wave-status" role="status"></small><div class="wave-periods"></div><div class="wave-legend"></div><small class="wave-urgent"></small><small class="wave-note"></small><small class="wave-links"></small><details><summary class="wave-summary"></summary><small class="wave-more"></small><small class="wave-credits"></small></details>';
     document.querySelector("#mapTools").before(node);
-    const isFolded = () => folded ?? !size.matches;
+    const isFolded = () => folded ?? (us || !size.matches);
     node.querySelector(".wave-fold").onclick = () => {
       const isExpanded = node.classList.contains("open") || !isFolded();
       folded = isExpanded;
@@ -995,35 +1084,50 @@ void main() {
       drawn = "";
       render();
     };
-    async function load() {
-      busy = true;
+    async function load(target, source) {
+      busy.add(target);
       try {
-        slot.data = await source.load(stop.signal, slot.data);
-        slot.fails = 0;
-        slot.due =
+        const result = await source.load(stop.signal, target.data, country);
+        if (stop.signal.aborted) return;
+        target.data = result;
+        target.fails = 0;
+        target.due =
           Date.now() +
-          (us && slot.data.rows.some((row) => !row.rings.length)
+          (source === sources.notices &&
+          result.rows.some((row) => !row.rings.length)
             ? minute
             : source.every);
         drawn = "";
       } catch {
         if (stop.signal.aborted) return;
-        slot.due = Date.now() + wait(++slot.fails);
+        target.due = Date.now() + wait(++target.fails);
       } finally {
-        busy = false;
+        busy.delete(target);
       }
       render();
+      if (us) redraw();
     }
     function choose(row) {
-      picked = row ? (us ? row.id : row.name) : null;
+      picked = row ? (row.id ?? row.name) : null;
       drawn = "";
       render();
     }
     function mark(list) {
-      const taken = [],
-        view = map.getSize();
+      const view = map.getSize();
       list.forEach(({ row, at, kind, height, hour, value, about, card }, i) => {
         const p = map.latLngToContainerPoint(at),
+          modelPoint = us && !!row.hours,
+          overview = modelPoint && map.getZoom() < 6,
+          // Shift labels out to sea at low zoom. A small dot stays on the sample.
+          shift = { Pacific: -22, Atlantic: 24 }[row.basin] || 0,
+          dx =
+            overview && p.x >= 0 && p.x <= view.x
+              ? Math.round(
+                  Math.max(19 - p.x, Math.min(view.x - 19 - p.x, shift)),
+                )
+              : 0,
+          dy = overview && row.basin === "Gulf" ? 16 : 0,
+          label = { x: p.x + dx, y: p.y + dy },
           room =
             p.x > -40 &&
             p.y > -40 &&
@@ -1031,10 +1135,20 @@ void main() {
             p.y < view.y + 40 &&
             !taken.some(
               (q) =>
-                Math.abs(q.x - p.x) < (card ? (us ? 208 : 76) : 32) &&
-                Math.abs(q.y - p.y) < (card ? (us ? 48 : 40) : 24),
+                Math.abs(q.x - label.x) <
+                  (modelPoint
+                    ? card
+                      ? 104
+                      : 54
+                    : card
+                      ? us
+                        ? 208
+                        : 76
+                      : 32) &&
+                Math.abs(q.y - label.y) <
+                  (modelPoint ? 34 : card ? (us ? 48 : 40) : 24),
             );
-        if (room) taken.push(p);
+        if (room) taken.push(label);
         const marker = L.marker(at, {
           pane: "waves",
           zIndexOffset: (room ? 1000 : 0) + list.length - i,
@@ -1042,13 +1156,18 @@ void main() {
             className:
               "wave-point " +
               kind +
+              (modelPoint ? " forecast" : "") +
               (room ? "" : " dot") +
-              (picked === (us ? row.id : row.name) ? " picked" : ""),
+              (picked === (row.id ?? row.name) ? " picked" : ""),
             iconSize: room ? [28, 16] : [5, 5],
+            iconAnchor: room ? [14 - dx, 8 - dy] : [2, 2],
             html:
+              (room && (dx || dy)
+                ? `<i class="wave-sample" style="left:${12 - dx}px;top:${6 - dy}px"></i>`
+                : "") +
               (!room
                 ? ""
-                : moving(hour)
+                : !modelPoint && moving(hour)
                   ? '<i class="wave-dot"></i>'
                   : wave(kind, height)) +
               (room && value
@@ -1067,7 +1186,7 @@ void main() {
           })
           .addTo(group);
         marker.getElement().setAttribute("aria-label", about().join(". "));
-        marker.getElement().dataset.row = us ? row.id : row.name;
+        marker.getElement().dataset.row = row.id ?? row.name;
         if (!room || !card)
           marker.bindTooltip(() => about().map(esc).join("<br>"), {
             className: "wave-tip",
@@ -1076,32 +1195,35 @@ void main() {
     }
     function drawPoints(now) {
       water.draw(
-        slot.data.rows.map((row) => ({
+        forecast.data.rows.map((row, i, rows) => ({
+          basin: row.basin,
+          start: row.basin !== rows[i - 1]?.basin,
+          end: row.basin !== rows[i + 1]?.basin,
           ...map.latLngToContainerPoint([row.lat, row.lng]),
-          kind: grade(peak(row, now).height),
+          kind: us ? "below" : grade(peak(row, now).height),
           hour: upcoming(row, now)[0],
-          island: islands.includes(row.name),
+          island: row.basin === "island" || islands.includes(row.name),
         })),
         land(),
       );
       const close = map.getZoom() >= 6,
         full = map.getZoom() >= 8 && size.matches;
       mark(
-        slot.data.rows
+        forecast.data.rows
           .map((row) => ({ row, ...peak(row, now) }))
           .sort((a, b) => (b.height ?? 9) - (a.height ?? 9))
           .map(({ row, height }) => ({
             row,
             at: [row.lat, row.lng],
-            kind: grade(height),
+            kind: us && height != null ? "below" : grade(height),
             height,
             hour: upcoming(row, now)[0],
             value:
               height == null
                 ? "?"
-                : close || height > 2.5
+                : us || close || height > 2.5
                   ? meters(height, t) +
-                    (close ? " m" : "") +
+                    (us || close ? " m" : "") +
                     (map.getZoom() >= 8 && moving(upcoming(row, now)[0])
                       ? "<small>" +
                         Math.round(upcoming(row, now)[0][2]) +
@@ -1187,21 +1309,24 @@ void main() {
         slot.data?.rows.filter((row) => row.end > now).length,
         t("pt", "en"),
         map.getContainer().classList.contains("plain"),
-        !us && land().length,
+        land().length,
       ].join();
       if (key === drawn) return;
       drawn = key;
       group.clearLayers();
-      if (slot.data) (us ? drawSurf : drawPoints)(now);
+      taken.length = 0;
+      if (us && slot.data) drawSurf(now);
+      if (forecast.data) drawPoints(now);
     }
     const tidy = (line) => esc(line).replace(/(\d) (?=m\b)/g, "$1&nbsp;");
     function detail(now) {
-      const row = slot.data?.rows.find(
-        (r) => picked === (us ? r.id : r.name) && !(r.end <= now),
-      );
+      if (!picked) return "";
+      const row =
+        forecast.data?.rows.find((r) => picked === r.name) ||
+        slot.data?.rows.find((r) => picked === r.id && r.end > now);
       if (!row) return "";
       const [name, ...lines] = (
-        us ? describeSurf(row, now, t) : describePoint(row, now, t)
+        row.hours ? describePoint(row, now, t) : describeSurf(row, now, t)
       ).filter(Boolean);
       return (
         '<button class="wave-back">' +
@@ -1211,7 +1336,7 @@ void main() {
         "</button><strong>" +
         esc(name) +
         "</strong>" +
-        (!us && row.hours.length ? chart(row, now) : "") +
+        (row.hours?.length ? chart(row, now) : "") +
         lines.map((line) => "<p>" + tidy(line) + "</p>").join("")
       );
     }
@@ -1279,7 +1404,7 @@ void main() {
         about = detail(now),
         html = about || list(found);
       node.classList.toggle("open", !!about);
-      node.classList.toggle("small", about ? !size.matches : isFolded());
+      node.classList.toggle("small", about ? us || !size.matches : isFolded());
       node
         .querySelector(".wave-fold")
         .setAttribute("aria-expanded", !!about || !isFolded());
@@ -1312,7 +1437,8 @@ void main() {
         "<span>" + wave(kind, height, "key") + text + "</span>";
       return us
         ? key("rough", 3.4, t("Perigo (warning)", "Warning")) +
-            key("surge", 2.6, t("Atenção (advisory)", "Advisory"))
+            key("surge", 2.6, t("Atenção (advisory)", "Advisory")) +
+            key("below", 1, t("Pico previsto em 72 h", "72h forecast peak"))
         : key(
             "rough",
             3.4,
@@ -1337,19 +1463,26 @@ void main() {
       if (us)
         return {
           note: isSmall
-            ? t(
-                "Sem aviso não quer dizer mar seguro.",
-                "No alert does not mean a safe sea.",
-              )
+            ? t("Azul · pico previsto em 72 h", "Blue · 72h forecast peak")
             : t(
                 "Avisos oficiais do NWS, com o texto original em inglês. Sem aviso não quer dizer mar seguro.",
                 "Official NWS alerts. No alert does not mean a safe sea.",
               ),
-          urgent: "",
+          urgent: !forecast.data
+            ? forecast.fails
+              ? t("Previsão indisponível", "Forecast unavailable")
+              : t("Carregando previsão…", "Loading forecast…")
+            : forecast.fails
+              ? t("Falha ao atualizar previsão", "Forecast update failed")
+              : forecast.data.run && now - forecast.data.run > 36 * hour
+                ? t("Previsão atrasada", "Forecast delayed")
+                : forecast.data.rows.some((r) => peak(r, now).short)
+                  ? t("Previsão incompleta", "Incomplete forecast")
+                  : "",
           links: link("https://www.weather.gov/marine/", "NOAA · NWS"),
           more: t(
-            "O critério de altura varia por região.",
-            "The height criterion varies by region.",
+            "O critério de altura varia por região. Azul indica previsão de modelo em metros. Horários da previsão em UTC.",
+            "The height criterion varies by region. Blue shows model forecasts in meters. Forecast times are UTC.",
           ),
         };
       const run = slot.data?.run,
@@ -1388,7 +1521,9 @@ void main() {
     function render() {
       if (!node.isConnected) return;
       const now = Date.now();
-      if (!document.hidden && !busy && now >= slot.due) load();
+      if (!document.hidden)
+        for (const [target, source] of jobs)
+          if (!busy.has(target) && now >= target.due) load(target, source);
       draw(now);
       panel(now);
       const part = (name) => node.querySelector("." + name),
@@ -1400,11 +1535,12 @@ void main() {
       write("wave-title", t("Ondas na costa", "Coastal waves"));
       write(
         "wave-status",
-        status(
-          { country, data: slot.data, failed: slot.fails > 0, now },
-          t,
-          num,
-        ),
+        (us && !slot.data ? t("Avisos oficiais: ", "Official alerts: ") : "") +
+          status(
+            { country, data: slot.data, failed: slot.fails > 0, now },
+            t,
+            num,
+          ),
       );
       write("wave-note", note);
       write("wave-urgent", urgent);
@@ -1418,7 +1554,12 @@ void main() {
           "Criteria and sources",
         );
         part("wave-credits").innerHTML = us
-          ? link(directive, "NWSI 10-320")
+          ? link(directive, "NWSI 10-320") +
+            " · " +
+            link(
+              "https://open-meteo.com/en/docs/marine-weather-api",
+              "Open-Meteo · Météo-France",
+            )
           : link(criteria, t("Critérios da Marinha", "Navy criteria")) +
             " · " +
             link(
@@ -1433,6 +1574,10 @@ void main() {
     render();
     return {
       render,
+      labels() {
+        draw(Date.now());
+        return taken;
+      },
       remove() {
         stop.abort();
         clearInterval(timer);
@@ -1455,7 +1600,8 @@ void main() {
     parseForecast,
     parseSurf,
     peak,
-    points,
+    points: brPoints,
+    usPoints,
     spells,
     spellText,
     status,

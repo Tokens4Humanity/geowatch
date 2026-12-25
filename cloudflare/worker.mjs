@@ -119,6 +119,9 @@ export default {
       return subscriptions(request, env, cities());
     if (request.method !== "GET") return new Response(null, { status: 405 });
     const id = url.pathname.slice(5);
+    // A fork with no PED account needs neither D1 nor cached rain data here.
+    if (id === "rain" && (!env.PED_EMAIL || !env.PED_PASSWORD))
+      return Response.json({ off: true, rows: [] });
     if (id === "country")
       return Response.json(
         { country: request.cf?.country === "US" ? "US" : "BR" },
@@ -156,6 +159,8 @@ export default {
         console.warn({ event: "feed_unavailable", source: id });
         return unavailable();
       }
+      if (id === "usquake")
+        item.rows = item.rows.filter((row) => row.t > Date.now() - 86400000);
       if (delta) item.rows = compactAlerts(item.rows);
       // Snapshots may predate the rural breakdown during a rolling release.
       if (id === "cpfl" || id === "copel") item.rows.forEach(scopePower);

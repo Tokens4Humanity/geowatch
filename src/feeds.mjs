@@ -1115,7 +1115,7 @@ function pomTimestamp(page, at) {
   return t;
 }
 usOrigins.usquake =
-  "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson";
+  "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson";
 function nearOutline(outline, km) {
   const turn = (d) => ((d + 540) % 360) - 180;
   const rings = outline.features[0].geometry.coordinates.map(([ring]) => {
@@ -1185,7 +1185,7 @@ function usQuakes(str, at, near) {
       !near(lat, lng) ||
       (typeof p?.type === "string" && p.type !== "earthquake") ||
       p?.status === "deleted" ||
-      (Number.isFinite(p?.time) && p.time <= at - 7 * 86400000) ||
+      (Number.isFinite(p?.time) && p.time <= at - 86400000) ||
       seen.has(f.id)
     )
       continue;
@@ -1223,7 +1223,13 @@ function usQuakes(str, at, near) {
     if (p.tsunami === 1) row.tsunami = 1;
     rows.push(row);
   }
-  if (!rows.length) throw Error("No earthquakes kept");
+  // A complete global bulletin can legitimately have no nearby earthquakes.
+  if (!rows.length && (dropped || d.metadata.count !== d.features.length ||
+      !d.features.some(f => f?.properties?.type === "earthquake" &&
+        Number.isFinite(f.properties.time) && f.properties.time > at - 86400000 &&
+        f.properties.time <= at && Number.isFinite(f.geometry?.coordinates?.[0]) &&
+        Number.isFinite(f.geometry?.coordinates?.[1]))))
+    throw Error("No valid earthquake bulletin");
   return {
     at,
     rows,

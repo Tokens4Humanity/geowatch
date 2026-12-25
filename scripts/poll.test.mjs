@@ -144,7 +144,7 @@ test("history counts events, not every station or unaffected town", () => {
   const day = [{ t: 86400001 }, { t: 86400000 }, { t: 1 }];
   assert.equal(activeCount("usquake", day, 172800), 1);
 });
-test("the earthquake poll reads one USGS feed and stores a day count beside the full list", async () => {
+test("the earthquake poll reads one USGS feed and stores a rolling 24-hour list and day count", async () => {
   const { db, env, batches } = harness();
   const feed = JSON.parse(
     readFileSync("scripts/fixtures/usquake.json", "utf8"),
@@ -156,7 +156,7 @@ test("the earthquake poll reads one USGS feed and stores a day count beside the 
     ["south270", 16.47],
     ["south330", 15.93],
   ]) {
-    const f = structuredClone(feed.features[0]);
+    const f = structuredClone(feed.features[2]);
     f.id = id;
     f.geometry.coordinates = [-155.68, lat, 10];
     feed.features.push(f);
@@ -174,10 +174,10 @@ test("the earthquake poll reads one USGS feed and stores a day count beside the 
     const job = batches.flat().find((j) => j.id === "usquake");
     assert.equal(await pollOne(env, job, collect, () => now), "published");
     const { rows } = await snapshot(env, "usquake", now);
-    assert.equal(rows.length, 9);
+    assert.equal(rows.length, 4);
     assert.ok(rows.some((r) => r.id === "south270"));
     const recent = rows.filter((r) => r.t > (now - 86400) * 1000).length;
-    assert.ok(recent && recent < 9);
+    assert.equal(recent, 3);
     assert.equal(
       db.prepare("SELECT n FROM feed_history WHERE source='usquake'").get().n,
       recent,
@@ -187,7 +187,7 @@ test("the earthquake poll reads one USGS feed and stores a day count beside the 
   }
   assert.equal(
     seen.join(),
-    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
+    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson",
   );
   const row = db
     .prepare("SELECT interval_s,max_age_s FROM sources WHERE id='usquake'")
@@ -613,6 +613,11 @@ test("the Worker reads CEMADEN only when the source is enabled and both secrets 
   };
   const secrets = { PED_EMAIL: "ops@example.org", PED_PASSWORD: "pw" };
   try {
+    for (const setup of [{}, {PED_EMAIL: "ops@example.org"}, {PED_PASSWORD: "pw"}]) {
+      const response = await worker.fetch(new Request("https://geowatch.local/api/rain"), setup, {});
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { off: true, rows: [] });
+    }
     Object.assign(env, secrets);
     assert.equal((await deliver()).job, false);
     assert.deepEqual(await (await api()).json(), { off: true, rows: [] });

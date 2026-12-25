@@ -219,11 +219,11 @@
             tornado: t("Vigilância e alertas", "Watches & warnings"),
             power: t("Por condado · parcial", "County reports · partial"),
             alert: "National Weather Service",
-            quake: t("M 2,5+ · 7 dias · USGS", "M 2.5+ · 7 days · USGS"),
+            quake: t("M 2,5+ · 24 h · USGS", "M 2.5+ · 24h · USGS"),
           }[k]
         : {
             fire: t("Focos de calor · 24 h", "Hotspots · 24h"),
-            rain: rainGauges(data.rain) + " · CEMADEN",
+            rain: rainGauges(data.rain),
             power: t("8 distribuidoras", "8 utilities"),
             alert: "Defesa Civil",
           }[k];
@@ -1870,14 +1870,14 @@
     if (!inmetOn) inmet = inmet?.remove();
     try {
       if (inmetOn && !window.geowatchInmet)
-        await import("/inmet.js" + (inmetAttempt ? "?retry=" + inmetAttempt : ""));
+        await import("/inmet.js?v=2" + (inmetAttempt ? "&retry=" + inmetAttempt : ""));
       if (inmetOn && !inmet)
         inmet = window.geowatchInmet(map, { t, esc, stamp, dialog });
     } catch {
       inmetOn = false;
       inmetAttempt++;
       dialog(
-        t("Avisos do INMET indisponíveis", "INMET warnings unavailable"),
+        t("Avisos meteorológicos indisponíveis", "Weather warnings unavailable"),
         "<p>" +
           t(
             "Não foi possível carregar os avisos.",
@@ -1903,7 +1903,7 @@
     if (!wavesOn) waves = waves?.remove();
     try {
       if (wavesOn && !window.geowatchWaves)
-        await import("/waves.js" + (wavesAttempt ? "?retry=" + wavesAttempt : ""));
+        await import("/waves.js?v=2" + (wavesAttempt ? "&retry=" + wavesAttempt : ""));
       if (wavesOn && !waves)
         waves = window.geowatchWaves(map, {
           t,
@@ -1911,6 +1911,7 @@
           num,
           stamp,
           country,
+          redraw: draw,
           alerts: () => data.alert,
           land: () => bounds?.features[0].geometry.coordinates || [],
         });
@@ -1934,6 +1935,7 @@
       };
     }
     top();
+    if (us) draw();
   }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
@@ -2070,7 +2072,7 @@
           continue;
         let a = { ...r, k, key, at: d.at, uid: key + (r.q || r.id) };
         if (k === "quake") {
-          a.score = r.mag - (Date.now() - r.t) / 604800000 + (r.sig ? 10 : 0);
+          a.score = r.mag - (Date.now() - r.t) / 86400000 + (r.sig ? 10 : 0);
           out.push(a);
           continue;
         }
@@ -2580,7 +2582,7 @@
         weight: sel ? 3.5 : 1.5,
         color: "#fff",
         fillColor: "#2f6fe4",
-        fillOpacity: 0.85,
+        fillOpacity: gauge.h1 ? 0.96 : 0.85,
         ...style,
       }).addTo(group);
       if (!(gauge.h1 >= 30)) return;
@@ -3125,7 +3127,12 @@
                 (a.lat !== selected.lat || a.lng !== selected.lng)),
           ),
         ];
-      visible = visible.filter((a) => a.k !== "quake" && a.k !== "rain");
+      // Animate only rain measured in the last hour. Quiet gauges retain
+      // their separate measured-zero and missing-reading symbols.
+      visible = visible.filter(
+        (a) => a.k !== "quake" &&
+          (a.k !== "rain" || (a.h1 > 0 && !late("rain"))),
+      );
       const layout = reserveIcons(
         visible,
         selected,
@@ -3307,11 +3314,12 @@
               );
             }
       for (const a of rest)
-        if (z < 6 || a.k !== "fire") dot(a, point(a.lat, a.lng));
+        if (a.k !== "rain" && (z < 6 || a.k !== "fire")) dot(a, point(a.lat, a.lng));
     }
     paintQuakes(size);
     if (!plantMode && !gridMode && enabled.has("rain")) drawRain(inView, z);
     if (labels && mode === "sat") {
+      const waveLabels = us && waves ? waves.labels() : [];
       let placed = [];
       const label = (txt, lat, lng, country = false) => {
         let p = point(lat, lng);
@@ -3334,6 +3342,7 @@
           if (
             y < h ||
             y > size.y - h ||
+            waveLabels.some((v) => Math.abs(v.x - p.x) < w + 23 && Math.abs(v.y + 7 - y) < 28) ||
             dots.some((v) => Math.abs(v.x - p.x) < w && Math.abs(v.y - y) < 11)
           )
             continue;
@@ -3972,8 +3981,8 @@
         ) +
         "<p>" +
         t(
-          "Terremotos de magnitude 2,5 ou mais nos últimos 7 dias, a até cerca de 300 km do contorno generalizado dos 50 estados e do DC, conforme a lista do USGS. Porto Rico e outros territórios não são cobertos. Cada terremoto é um anel cujo tamanho cresce com a magnitude, com os maiores por cima, desenhado sob os ícones das outras camadas. Onde há sobreposição, o clique abre o ícone. Um terremoto sob um ícone pode ser aberto pela lista de registros. Eventos que o USGS classifica como significativos (significância acima de 600) têm contorno mais forte. Terremotos abaixo de magnitude 2,5 não são listados, e registros automáticos podem ser revisados ou removidos. Não conte com este mapa para avisos de tsunami.",
-          "Earthquakes of magnitude 2.5 or greater in the past 7 days within about 300 km of the generalized outline of the 50 states and DC, as listed by USGS. Puerto Rico and other territories are not covered. Each earthquake is a ring whose size grows with magnitude, larger ones on top, drawn beneath the icons of the other layers. Where they overlap, a click opens the icon. An earthquake under an icon can be opened from the records list. Events USGS rates significant (significance above 600) have a heavier outline. Earthquakes below magnitude 2.5 are not listed, and automatic entries can be revised or removed. Do not rely on this map for tsunami warnings.",
+          "Terremotos de magnitude 2,5 ou mais nas últimas 24 horas, a até cerca de 300 km do contorno generalizado dos 50 estados e do DC, conforme a lista do USGS. Porto Rico e outros territórios não são cobertos. Cada terremoto é um anel cujo tamanho cresce com a magnitude, com os maiores por cima, desenhado sob os ícones das outras camadas. Onde há sobreposição, o clique abre o ícone. Um terremoto sob um ícone pode ser aberto pela lista de registros. Eventos que o USGS classifica como significativos (significância acima de 600) têm contorno mais forte. Terremotos abaixo de magnitude 2,5 não são listados, e registros automáticos podem ser revisados ou removidos. Não conte com este mapa para avisos de tsunami.",
+          "Earthquakes of magnitude 2.5 or greater in the past 24 hours within about 300 km of the generalized outline of the 50 states and DC, as listed by USGS. Puerto Rico and other territories are not covered. Each earthquake is a ring whose size grows with magnitude, larger ones on top, drawn beneath the icons of the other layers. Where they overlap, a click opens the icon. An earthquake under an icon can be opened from the records list. Events USGS rates significant (significance above 600) have a heavier outline. Earthquakes below magnitude 2.5 are not listed, and automatic entries can be revised or removed. Do not rely on this map for tsunami warnings.",
         ) +
         "</p>" +
         line(title("power"), "power", pomUrl) +
@@ -3995,8 +4004,8 @@
         ) +
         ": " +
         t(
-          "avisos High Surf Warning e High Surf Advisory do NWS. O NWS emite o aviso quando a arrebentação ameaça vidas e bens na costa. O critério de altura varia por região.",
-          "NWS High Surf Warnings and Advisories, issued when breaking waves threaten life and property along the coast. The height criterion varies by region.",
+          "avisos High Surf Warning e High Surf Advisory do NWS. O NWS emite o aviso quando a arrebentação ameaça vidas e bens na costa. O critério de altura varia por região. As ondas em azul são previsões de 72 h do modelo Météo-France MFWAM via Open-Meteo (CC BY 4.0), com dados do E.U. Copernicus Marine Service.",
+          "NWS High Surf Warnings and Advisories, issued when breaking waves threaten life and property along the coast. The height criterion varies by region. Blue waves show 72-hour forecasts from Météo-France MFWAM via Open-Meteo (CC BY 4.0), generated using E.U. Copernicus Marine Service Information.",
         ) +
         "</p>" +
         ext(
@@ -4165,7 +4174,7 @@
         '<button data-mode="inmet" aria-pressed="' +
           inmetOn +
           '">' +
-          t("Avisos do INMET", "INMET warnings") +
+          t("Avisos meteorológicos", "Weather warnings") +
           (inmetOn ? icon("check", 17) : "") +
           "</button>",
       );
@@ -4323,7 +4332,7 @@
           if (k === "quake" && data.quake?.rows && !condition(k))
             state =
               num(data.quake.rows.length) +
-              t(" em 7 dias · M 2,5+", " in 7 days · M 2.5+");
+              t(" em 24 h · M 2,5+", " in 24h · M 2.5+");
           return (
             '<button class="layer" role="switch" aria-checked="' +
             enabled.has(k) +
@@ -4953,11 +4962,11 @@
           "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. In the city of São Paulo, sectors from the municipal civil defense published on GeoSampa. In 53 municipalities without an SGB sector, such as Rio de Janeiro, Belo Horizonte, Recife and Salvador, the 2018 map by IBGE and Cemaden, which marks blocks and states no grade. These two are copies from 24 December 2026. In 86 municipalities, sectors read live from state agencies in SP, RJ and ES and from the cities of Congonhas, Contagem, Juiz de Fora, Recife, Salvador, Suzano and Taboão da Serra, surveyed from 2005 to 2026 and some without a date. They are not alerts.",
         ) +
         "</p><p>" +
-        ext("https://avisos.inmet.gov.br/", t("Avisos do INMET", "INMET warnings")) +
+        ext("https://avisos.inmet.gov.br/", t("Avisos meteorológicos", "Weather warnings")) +
         ": " +
         t(
-          "avisos meteorológicos do Instituto Nacional de Meteorologia, lidos direto da fonte quando a camada está ligada. São previsões e não substituem os alertas da Defesa Civil.",
-          "weather warnings from Brazil's National Institute of Meteorology, read straight from the source while the overlay is on. They are forecasts and do not replace civil defense alerts.",
+          "avisos meteorológicos do Instituto Nacional de Meteorologia (INMET), lidos direto da fonte quando a camada está ligada. São previsões e não substituem os alertas da Defesa Civil.",
+          "weather warnings from Brazil's National Institute of Meteorology (INMET), read straight from the source while the overlay is on. They are forecasts and do not replace civil defense alerts.",
         ) +
         "</p><p>" +
         ext(
@@ -6351,6 +6360,8 @@
               : "/api/" + (us ? "us" : "") + k,
             "no-store",
           );
+          if (k === "quake")
+            data[k].rows = data[k].rows.filter((row) => row.t > Date.now() - 86400000);
           if (us && k === "alert") await usAlerts(data[k]);
           if (k === "alert" && !us)
             for (const row of data[k].rows)
@@ -6439,8 +6450,13 @@
           draw();
         }
       }
-      if (data.alert?.rows?.some((a) => a.end <= Date.now())) {
-        data.alert.rows = data.alert.rows.filter((a) => a.end > Date.now());
+      const now = Date.now(), cutoff = now - 86400000;
+      if (data.alert?.rows?.some((a) => a.end <= now) ||
+          data.quake?.rows?.some((a) => a.t <= cutoff)) {
+        if (data.alert?.rows)
+          data.alert.rows = data.alert.rows.filter((a) => a.end > now);
+        if (data.quake?.rows)
+          data.quake.rows = data.quake.rows.filter((a) => a.t > cutoff);
         normalize();
         if (plantMode || gridMode) return;
         if (!selected) document.body.classList.remove("detail");

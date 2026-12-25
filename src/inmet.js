@@ -157,7 +157,7 @@
     node.innerHTML =
       '<strong></strong><strong role="status"></strong><small></small><small></small><button type="button"></button><small></small><a href="' +
       site +
-      '" target="_blank" rel="noopener"><u>INMET</u></a>';
+      '" target="_blank" rel="noopener"><u></u></a>';
     document.querySelector("#mapTools").before(node);
     const current = (now) => data.rows.filter((row) => phase(row, now)),
       chosen = (now) =>
@@ -205,7 +205,8 @@
         write = (line, text) => {
           if (line.textContent !== text) line.textContent = text;
         };
-      write(title, t("Avisos do INMET", "INMET weather warnings"));
+      write(node.querySelector("u"), t("Fonte oficial", "Official source"));
+      write(title, t("Avisos meteorológicos", "Weather warnings"));
       write(state, label({ now, time, failed: fails > 0, ...data }, t));
       const keys = Object.entries(levels)
         .filter(([level]) => rows.some((row) => row.level === level))
@@ -276,7 +277,7 @@
       const now = Date.now(),
         official = t("", "Official text, in Portuguese.");
       dialog(
-        t("Avisos do INMET", "INMET weather warnings"),
+        t("Avisos meteorológicos", "Weather warnings"),
         (official && "<p>" + official + "</p>") +
           chosen(now)
             .map(
@@ -292,7 +293,7 @@
                 site +
                 encodeURIComponent(row.id) +
                 '" target="_blank" rel="noopener"><u>' +
-                t("Aviso no site do INMET", "Notice on the INMET site") +
+                t("Ver aviso oficial", "View official warning") +
                 "</u></a></p>",
             )
             .join(""),

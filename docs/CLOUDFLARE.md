@@ -75,6 +75,8 @@ SELECT id, records, partial, datetime(last_ok,'unixepoch') AS utc,
 FROM sources WHERE enabled=1 ORDER BY due;
 ```
 
+With either Worker secret missing, the rain route returns an empty disabled result before reading storage. The other layers work without credentials. Never commit an account or a temporary token. The Worker renews the token using the two secrets below.
+
 The [rain gauge row](../cloudflare/migrations/0010_rain.sql) is inserted with `enabled` set to 0: the scheduler never picks it, nothing is requested, `/api/rain` answers `{"off":true,"rows":[]}` and the map shows no rain layer. The layer appears after the first published reading and goes when the row is disabled. It reads CEMADEN’s data platform with a personal account, so turning it on is the operator’s decision. [SOURCES.md](SOURCES.md#cemaden-rain-gauges) has the terms and the open question about using one account for a public site. With this version deployed, to turn it on:
 
 ```sh
