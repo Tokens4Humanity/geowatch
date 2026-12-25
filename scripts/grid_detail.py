@@ -35,27 +35,36 @@ def us_routes(rows):
             yield f'{a["OBJECTID_1"]}.{i}', a["VOLTAGE"], int(a["STATUS"] == "NOT AVAILABLE"), [(y, x) for x, y in path]
 
 
+def br_levels(tag):
+    # Two circuits on one route carry two values. ONS already supplies 230 kV and above.
+    values = tag.replace(" ", "").split(";")
+    if not all(v.isdigit() for v in values) or max(map(int, values)) >= 230000:
+        return []
+    return sorted({int(v) / 1000 for v in values if int(v) >= 69000}, reverse=True)
+
+
 def br_routes(source):
     import osmium as osm
     # Keep only referenced nodes in memory, even with a country-sized extract.
     ways, ids = [], set()
-    lines = osm.FileProcessor(source, osm.osm.WAY).with_filter(osm.filter.TagFilter(("power", "line")))
+    lines = osm.FileProcessor(source, osm.osm.WAY).with_filter(osm.filter.TagFilter(("power", "line"), ("power", "cable")))
     for way in lines:
         if any(way.tags.get(k, "no") not in ("no", "false", "0") for k in
                ("proposed", "construction", "disused", "abandoned", "demolished", "removed")):
             continue
-        volts = way.tags.get("voltage", "").strip()
-        if not volts.isdigit() or not 69000 <= int(volts) < 230000:
+        levels = br_levels(way.tags.get("voltage", ""))
+        if not levels:
             continue
         refs = [n.ref for n in way.nodes]
         ids.update(refs)
-        ways.append((way.id, int(volts) / 1000, refs))
+        ways.append((way.id, levels, refs))
     print(len(ways), "ways,", len(ids), "nodes", flush=True)
     nodes = osm.FileProcessor(source, osm.osm.NODE).with_filter(osm.filter.IdFilter(list(ids)))
     coords = {node.id: (round(node.location.lat, 4), round(node.location.lon, 4)) for node in nodes}
-    for wid, kv, refs in ways:
+    for wid, levels, refs in ways:
         if all(n in coords for n in refs):
-            yield wid, int(kv) if kv.is_integer() else kv, 1, [coords[n] for n in refs]
+            for kv in levels:
+                yield wid, int(kv) if kv.is_integer() else kv, 1, [coords[n] for n in refs]
 
 
 def simplify(points):
@@ -100,7 +109,7 @@ def write(country, routes):
     def save(name, value):
         (SRC/(name+".json")).write_text(json.dumps(value, separators=(",", ":"))+"\n", encoding="utf-8")
     for cell, rows in cells.items():
-        save(prefix+"-"+cell, sorted(rows))
+        save(prefix+"-"+cell, sorted(rows, key=lambda row: (row[0], -row[1])))
     save(prefix, sorted(cells))
     print(country, len(cells), sum(counts.values()), sorted(counts.items()))
 
