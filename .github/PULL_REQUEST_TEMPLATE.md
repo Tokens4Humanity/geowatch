@@ -10,4 +10,6 @@ List tests and results. Include desktop and mobile screenshots for visual change
 
 Credit collaborators, disclose AI assistance and describe what you verified. Keep personal information and credentials out of the PR.
 
-- [ ] Keep me off the Tokens4Humanity homepage.
+Public credit
+
+<!-- Leave “Public credit” as is to use your GitHub profile. To opt out, replace it with this line: - [x] Keep me off the Tokens4Humanity homepage. -->
