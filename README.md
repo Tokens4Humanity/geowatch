@@ -73,6 +73,8 @@ With Brazil selected, the same menu offers **Weather warnings**: weather forecas
 
 **Smoke (satellite)**, also for Brazil only, shows how much smoke, dust and pollution two NOAA satellites saw in the air each day, with buttons to go back up to six days. It does not measure the air near the ground, gaps are missing data and not clean air, and it never triggers alerts or emails. See [the evaluation](docs/WEATHER.md#smoke-and-particles-in-brazil).
 
+**Mining dams on alert**, also for Brazil only, marks the mining dams that the [National Mining Agency](https://www.gov.br/anm/pt-br/assuntos/barragens) lists at an alert or emergency level. It is a dated copy, not a live reading. A dam that is not listed is not necessarily safe, and the overlay never triggers alerts or emails. See [the source notes](docs/SOURCES.md#mining-dams-on-alert-in-brazil).
+
 A coastal wave overlay sits in the same menu, also off by default. For Brazil it draws a 72 hour model forecast at 47 points off the coast and lists the periods above 2.5 m, one of the Brazilian Navy's warning criteria. It is a forecast and never an official warning. For the United States, blue waves show the 72-hour forecast peak at 68 offshore locations. Amber and red show official High Surf Advisories and Warnings from the National Weather Service. Expand Coastal waves to browse those notices. Zoom in for the height, period and direction of each point, and select one for its chart. The overlay never triggers alerts or emails. See [criteria, limits and sources](docs/SOURCES.md#coastal-waves).
 
 ## Animated map

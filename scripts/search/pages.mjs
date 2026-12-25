@@ -222,6 +222,7 @@ export function buildDirectory() {
             risk: "alert",
             inmet: "alert",
             smoke: "fire",
+            dams: "alert",
             quake: "globe",
           }[key] || key;
         make(

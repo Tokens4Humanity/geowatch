@@ -7395,6 +7395,141 @@ test("smoke loads on request, in Brazil only, and never feeds alerts", async () 
     "application/javascript; charset=UTF-8",
   );
 });
+const damsModule = async (extra = {}) => {
+  const env = { window: {}, Date, ...extra };
+  vm.runInNewContext(await fs.readFile("src/dams.js", "utf8"), env);
+  return env.window.geowatchDams;
+};
+test("the bundled mining dams are readable, translated and carry no operator", async () => {
+  const { describe, grades, levels, parse, words } = await damsModule(),
+    body = await (await request("dams-br.json")).json(),
+    { rows, time } = parse(body);
+  assert(rows.length > 0 && time > Date.parse("2026-12-01"));
+  for (const row of rows) {
+    assert.deepEqual(Object.keys(row).sort(), [
+      "city", "damage", "id", "lat", "level", "lng", "method", "name", "reason", "risk", "situation", "state",
+    ]);
+    const lines = describe(row, (_, e) => e);
+    assert.equal(lines[0], levels[row.level].en);
+    for (const grade of [row.risk, row.damage]) assert(grades[grade], grade);
+    for (const term of [row.situation, row.method, ...row.reason.split("; ")])
+      assert(!term || term === "Desconhecido" || words[term], term);
+  }
+  assert.throws(() => parse({}));
+  assert.throws(() => parse({ at: "2026-12-25", rows: [] }));
+  assert.throws(() => parse({ at: "2026-12-25", rows: [rows[0], rows[0]] }));
+  assert.throws(() => parse({ at: "2026-12-25", rows: [{ ...rows[0], level: "none" }] }));
+});
+test("the dam label always dates the copy and says when it is old or missing", async () => {
+  const { label } = await damsModule(),
+    en = (_, e) => e,
+    time = Date.parse("2026-12-25T12:00:00Z"),
+    rows = [{}, {}];
+  assert.equal(label({ now: time, time: 0, rows: [] }, en), "loading…");
+  assert.equal(label({ now: time, time: 0, rows: [], failed: true }, en), "unavailable");
+  assert.equal(label({ now: time, time, rows }, en), "2 dams · copy from Dec 25, 2026");
+  assert.match(label({ now: time + 31 * 86400000, time, rows }, en), /may be out of date$/);
+});
+test("the dam panel keeps its cautions, marks every level, escapes names and stops when removed", async () => {
+  const { caution, levels } = await damsModule();
+  assert.deepEqual(
+    Object.entries(levels).map(([key, { mark }]) => key + mark).join(),
+    "emergency33,emergency22,emergency11,alertA",
+  );
+  assert.match(caution((p) => p), /não ordem de evacuação\. Fora da lista não quer dizer segura\..*Defesa Civil \(199\)/);
+  assert.match(caution((_, e) => e), /not an evacuation order\. A dam not listed is not necessarily safe\..*civil defense \(199\)/);
+  const element = () => ({
+      children: Array.from({ length: 7 }, () => ({ textContent: "" })),
+      link: { textContent: "" },
+      classList: { toggle() {} },
+      isConnected: true,
+      querySelector() {
+        return this.link;
+      },
+      remove() {
+        this.isConnected = false;
+      },
+    }),
+    node = element(),
+    marks = [],
+    dialogs = [],
+    calls = [],
+    timers = [],
+    row = { id: 1, name: "<img src=x>", city: "Mariana", state: "MG", level: "alert", risk: "Alta", damage: "Alta", lat: -20, lng: -43 },
+    rows = [row, { ...row, id: 2, name: "Other", level: "emergency3" }],
+    group = { addTo: () => group, clearLayers() {}, remove() {} };
+  let fail = true;
+  const start = await damsModule({
+      AbortController,
+      AbortSignal,
+      setTimeout: (run, delay) => timers.push([run, delay]),
+      clearTimeout() {},
+      document: { createElement: () => node, querySelector: () => ({ before() {} }) },
+      fetch: async (url, options) => {
+        calls.push([url, options.signal]);
+        return { ok: !fail, status: 500, json: async () => ({ at: "2026-12-25", rows }) };
+      },
+      L: {
+        layerGroup: () => group,
+        divIcon: (options) => options,
+        marker: (_, options) => {
+          const mark = {
+            offset: options.zIndexOffset,
+            bindTooltip: (text) => ((mark.text = text), mark),
+            on: (_, run) => ((mark.click = run), mark),
+            addTo: () => mark,
+            getElement: () => null,
+            setZIndexOffset: (offset) => (mark.offset = offset),
+          };
+          marks.push(mark);
+          return mark;
+        },
+      },
+    }),
+    overlay = start(
+      { getPane: () => ({ style: {} }) },
+      {
+        t: (_, e) => e,
+        esc: (s) => String(s).replaceAll("<", "&lt;"),
+        dialog: (...parts) => dialogs.push(parts),
+        close() {},
+      },
+    ),
+    settle = () => new Promise((done) => setImmediate(done));
+  await settle();
+  assert.equal(node.children[1].textContent, "unavailable");
+  assert.equal(timers[0][1], 60000);
+  fail = false;
+  await timers[0][0]();
+  assert.equal(calls[1][0], "/dams-br.json");
+  assert.equal(node.children[5].textContent, caution((_, e) => e));
+  assert(marks[1].offset > marks[0].offset);
+  assert(!marks[0].text().includes("<img"));
+  marks[0].click();
+  assert(marks[0].offset > marks[1].offset);
+  assert.match(node.children[3].textContent, /Alert level\nMariana, MG/);
+  node.children[4].onclick();
+  assert(!dialogs[0][1].includes("<img") && dialogs[0][1].includes("&lt;img"));
+  overlay.remove();
+  assert.equal(calls[1][1].aborted, true);
+  assert.equal(node.isConnected, false);
+});
+test("mining dams load on request, in Brazil only, and never feed alerts", async () => {
+  const app = await fs.readFile("src/app.js", "utf8"),
+    code = await fs.readFile("src/dams.js", "utf8"),
+    html = await fs.readFile("src/index.html", "utf8");
+  assert(!html.includes("dams.js"));
+  assert.match(app, /if \(!us\)\s+\$\("#modes"\)\.insertAdjacentHTML\(\s+"beforeend",\s+'<button data-mode="dams"/);
+  assert.match(app, /damsOn = false;\s+async function toggleDams/);
+  assert.match(app, /dams:\s*toggleDams\b/);
+  assert(!code.includes("geo.anm.gov.br"));
+  for (const file of ["src/feeds.mjs", "cloudflare/notify.mjs", "cloudflare/poll.mjs"])
+    assert(!(await fs.readFile(file, "utf8")).includes("dams"));
+  assert.equal(
+    (await request("dams.js")).headers.get("content-type"),
+    "application/javascript; charset=UTF-8",
+  );
+});
 const wavesModule = async (extra = {}) => {
   const env = { window: {}, URLSearchParams, Date, ...extra };
   vm.runInNewContext(await fs.readFile("src/waves.js", "utf8"), env);
