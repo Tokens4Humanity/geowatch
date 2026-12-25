@@ -70,6 +70,8 @@ With the United States selected, the basemap menu also has an optional weather r
 
 With Brazil selected, the same menu offers **INMET warnings**: weather forecasts of danger by area from the [National Institute of Meteorology](https://avisos.inmet.gov.br/), such as storms, heat waves and low humidity. Select a point on the map to see its warnings and their official text. They are not civil defense alerts and never send emails. See [the source notes](docs/SOURCES.md#inmet-warnings).
 
+A coastal wave overlay sits in the same menu, also off by default. For Brazil it draws a 72 hour model forecast at 47 points off the coast and lists the periods above 2.5 m, one of the Brazilian Navy's warning criteria. It is a forecast and never an official warning. For the United States it draws the High Surf Warnings and Advisories issued by the NWS, which the public alerts layer omits because they come without a polygon. Zoom in for the height, period and direction of each point, and select one for its chart. The overlay never triggers alerts or emails. See [criteria, limits and sources](docs/SOURCES.md#coastal-waves).
+
 ## Animated map
 
 Six original 36-frame Blender animations are served as WebP sheets. The map staggers playback and respects reduced motion. Zooming in reveals individual INPE satellite detections when the feed provides coordinates. Overlapping markers are thinned for legibility.

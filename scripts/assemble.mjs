@@ -9,6 +9,7 @@ for (let file of [
   "weather.js",
   "risk.js",
   "inmet.js",
+  "waves.js",
   "style.css",
   "leaflet.css",
   "leaflet.js",
