@@ -103,5 +103,5 @@ fs.writeFileSync(
     JSON.stringify(stations) +
     ")\nexport const validGauge=q=>stations.has(q)\nexport const cityIndex=" +
     read("cities.json") +
-    "\nexport {usOrigins,compactAlerts,plantSnapshot}\n",
+    "\nexport {usOrigins,compactAlerts,fireKm,plantSnapshot}\n",
 );

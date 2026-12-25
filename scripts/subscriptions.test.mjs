@@ -12,8 +12,8 @@ import {
   followUp,
   openMailbox,
 } from "../cloudflare/subscriptions.mjs";
-import { deliverAlert } from "../cloudflare/email.mjs";
-import { matchEvents, notifyPage } from "../cloudflare/notify.mjs";
+import { deliverAlert, edgeCap } from "../cloudflare/email.mjs";
+import { matchEvents, notifyPage, rankPicks } from "../cloudflare/notify.mjs";
 
 const data = {
   country: "BR",
@@ -287,6 +287,1178 @@ test("only a current publication can mail, duplicate deliveries and unsubscribe 
     f.db.prepare("SELECT count(*) AS n FROM subscriptions").get().n,
     0,
   );
+});
+test("US fire mail uses the mapped perimeter with its date and keeps the origin rule without one", async () => {
+  const now = Date.now(),
+    hour = 3600000;
+  const s = {
+    ...data,
+    country: "US",
+    lang: "en",
+    topics: ["fire"],
+    lat: 40.15,
+    lng: -105.2,
+  };
+  const fire = {
+    id: "2026-COXXX-000001",
+    lat: 40.39,
+    lng: -105.2,
+    t: now - hour,
+    acres: 5000,
+  };
+  const outer = [
+    [39.9, -105.5],
+    [39.9, -104.9],
+    [40.4, -104.9],
+    [40.4, -105.5],
+  ];
+  const island = [
+    [40.05, -105.33],
+    [40.05, -105.07],
+    [40.25, -105.07],
+    [40.25, -105.33],
+  ];
+  const area = (extra = {}) => ({
+    t: now - 20 * hour,
+    edited: now - 19 * hour,
+    paths: [outer],
+    ...extra,
+  });
+  const events = (perimeter, sub = s, row = fire) =>
+    matchEvents(
+      "usfire",
+      {
+        at: now,
+        rows: [row],
+        perimeters: perimeter && new Map([[fire.id, perimeter]]),
+      },
+      sub,
+      now,
+    );
+  assert.equal((await events()).length, 0);
+  assert.equal((await events(area(), s, { ...fire, id: "other" })).length, 0);
+  const [inside] = await events(area());
+  assert.equal(inside.event, "Nearby wildfire");
+  assert.equal(inside.key, "edge-" + fire.id + "-" + (now - 20 * hour));
+  assert.equal(inside.once, true);
+  assert.equal(inside.cooldown, 21600);
+  assert.equal(inside.expires, now + hour / 2);
+  assert.match(
+    inside.detail,
+    /^NIFC · Your pin is inside the mapped perimeter/,
+  );
+  assert.match(
+    inside.detail,
+    /incident updated .+ UTC\. Perimeter as of .+ UTC/,
+  );
+  assert.match(inside.detail, /, before the incident update\./);
+  const shown = (time) =>
+    new Date(time).toLocaleString("en-US", {
+      timeZone: "UTC",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }) + " UTC";
+  assert.ok(inside.detail.includes("incident updated " + shown(now - hour)));
+  assert.ok(
+    inside.detail.includes("Perimeter as of " + shown(now - 20 * hour)),
+  );
+  assert.equal(inside.km, 0);
+  assert.equal(inside.incident, fire.id);
+  assert.match(
+    inside.detail,
+    /A mapped perimeter can lag the real fire edge\./,
+  );
+  assert.match(inside.detail, /Impact at your address is unconfirmed\.$/);
+  const [recent] = await events(area({ t: now - hour / 2 }));
+  assert.doesNotMatch(recent.detail, /before the incident update/);
+  for (const old of [
+    { t: now - 25 * hour - 1 },
+    { t: now - 144 * 24 * hour, edited: now - hour },
+    { t: null, edited: now - hour },
+    { t: undefined, edited: now - 2 * hour },
+    { t: NaN, edited: now - hour },
+    { t: now + hour, edited: now - hour },
+    { t: null, edited: null },
+  ])
+    assert.equal((await events(area(old))).length, 0);
+  for (const acres of [undefined, null, 0, -3])
+    assert.equal((await events(area(), s, { ...fire, acres })).length, 0);
+  assert.equal((await events(area(), s, { ...fire, acres: 0.1 })).length, 1);
+  assert.equal((await events(area({ t: now - 25 * hour }))).length, 1);
+  const quiet = { ...fire, t: now - 5.5 * hour };
+  assert.equal(
+    (await events(area({ t: now - 29 * hour }), s, quiet)).length,
+    1,
+  );
+  const south = (km) => ({ ...s, lat: 39.9 - km / 111.195 });
+  const [near] = await events(area(), south(3));
+  assert.match(near.detail, /^NIFC · 3\.0 km from the mapped perimeter · /);
+  assert.equal((await events(area(), south(4.9))).length, 1);
+  assert.equal((await events(area(), south(4.99))).length, 1);
+  assert.equal((await events(area(), south(5.01))).length, 0);
+  assert.equal((await events(area(), south(5.2))).length, 0);
+  assert.equal((await events(area(), south(60))).length, 0);
+  const east = (km) => ({ ...s, lng: -104.9 + km / 84.99 });
+  assert.equal((await events(area(), east(5.2))).length, 0);
+  const west = (km) => ({ ...s, lng: -105.5 - km / 84.99 });
+  assert.equal((await events(area(), west(5.2))).length, 0);
+  assert.equal((await events(area(), west(4.9))).length, 1);
+  const north = (km) => ({ ...s, lat: 40.4 + km / 111.195 });
+  const away = { ...fire, lat: 42 };
+  assert.equal((await events(area(), north(4.9), away)).length, 1);
+  assert.equal((await events(area(), north(5.2), away)).length, 0);
+  for (const side of [1, -1]) {
+    const dateline = area({
+      paths: [
+        [
+          [51.9, side * 179.5],
+          [51.9, side * 179.99],
+          [52.1, side * 179.99],
+          [52.1, side * 179.5],
+        ],
+      ],
+    });
+    const [across] = await events(
+      dateline,
+      { ...s, lat: 52, lng: side * -179.995 },
+      away,
+    );
+    assert.match(across.detail, /^NIFC · 1\.0 km from the mapped/);
+    const [within] = await events(
+      dateline,
+      { ...s, lat: 52, lng: side * 179.7 },
+      away,
+    );
+    assert.equal(within.km, 0);
+  }
+  const [byEdge] = await events(area(), east(4.9));
+  assert.match(byEdge.detail, /^NIFC · 4\.9 km from the mapped perimeter · /);
+  assert.equal(
+    (await events(area(), s, { ...fire, t: now - 6 * hour - 1 })).length,
+    0,
+  );
+  assert.equal((await events(area(), { ...s, topics: ["river"] })).length, 0);
+  const hollow = area({ paths: [outer, island] });
+  assert.equal((await events(hollow)).length, 0);
+  const [shore] = await events(hollow, { ...s, lat: 40.05 + 2 / 111.195 });
+  assert.match(shore.detail, /^NIFC · 2\.0 km from the mapped perimeter/);
+  const [local] = await events(area(), { ...s, lang: "pt" });
+  assert.equal(local.event, "Incêndio próximo");
+  assert.match(
+    local.detail,
+    /O ponto escolhido está dentro do perímetro mapeado/,
+  );
+  assert.match(
+    local.detail,
+    /Perímetro mapeado em .+, antes da atualização do incidente\./,
+  );
+  assert.match(
+    local.detail,
+    /pode estar atrasado em relação à frente real do fogo\./,
+  );
+  const origin = { ...s, lat: 40.39 + 3 / 111.195 };
+  const far = area({
+    paths: [outer.map(([lat, lng]) => [lat - 2, lng])],
+  });
+  for (const perimeter of [
+    undefined,
+    far,
+    area({ t: now - 100 * hour }),
+    area(),
+  ]) {
+    const [byOrigin] = await events(perimeter, origin);
+    assert.match(byOrigin.detail, /^NIFC · 3\.0 km from your pin · /);
+    assert.doesNotMatch(byOrigin.detail, /perimeter/);
+    assert.equal(byOrigin.key, "near");
+    assert.equal(byOrigin.once, undefined);
+  }
+  const second = {
+    id: "2026-COXXX-000002",
+    name: "Second, CO",
+    lat: 38,
+    lng: -105.2,
+    t: now - 2 * hour,
+    acres: 5000,
+  };
+  const offers = (rows, sub = s) =>
+    matchEvents(
+      "usfire",
+      {
+        at: now,
+        rows,
+        perimeters: new Map([
+          [
+            second.id,
+            area({
+              t: now - 3 * hour,
+              paths: [outer.map(([lat, lng]) => [lat - 0.27, lng])],
+            }),
+          ],
+          [fire.id, area()],
+        ]),
+      },
+      sub,
+      now,
+    );
+  const both = await offers([second, { ...fire, name: "First, CO" }]);
+  assert.deepEqual(
+    both.map((e) => [e.incident, +e.km.toFixed(1), e.once]),
+    [
+      [fire.id, 0, true],
+      [second.id, 2.2, true],
+    ],
+  );
+  assert.match(both[0].detail, /^NIFC · First, CO · Your pin is inside/);
+  assert.match(both[1].detail, /^NIFC · Second, CO · 2\.2 km from the/);
+  assert.notEqual(both[0].key, both[1].key);
+  assert.deepEqual(
+    (await offers([second, fire], origin)).map((e) => e.key),
+    ["near"],
+  );
+  const order = (picks, waiting) =>
+    rankPicks(picks, waiting)
+      .map((pick) => pick[5])
+      .join("");
+  const line = (who, where, km, extra = {}) => {
+    const { told = 0, used = 0, recent = 0, turn = "1" } = extra;
+    return [told, used, recent, km, turn, who, where];
+  };
+  assert.equal(
+    order([
+      line("e", "x", 3),
+      line("d", "x", 1, { turn: "2" }),
+      line("c", "x", 1),
+      line("f", "x", 0, { recent: 1 }),
+      line("g", "x", 0, { told: 1 }),
+    ]),
+    "cdef",
+  );
+  assert.equal(
+    order([
+      line("a", "x", 0),
+      line("b", "x", 0, { turn: "2" }),
+      line("c", "y", 2),
+      line("d", "y", 3),
+      line("e", "y", 1, { told: 1 }),
+      line("g", "z", 9, { told: 1 }),
+    ]),
+    "acbd",
+  );
+  const repeats = [
+    line("a", "x", 0, { told: 2 }),
+    line("b", "x", 5, { told: 1, recent: 1 }),
+    line("c", "y", 9, { told: 1, recent: 1 }),
+    line("d", "y", 1, { told: 1, recent: 2 }),
+  ];
+  assert.equal(order(repeats), "bcda");
+  assert.equal(order(repeats, true), "");
+  const crowd = (who, where, km, used) =>
+    Array.from({ length: 30 }, () => line(who, where, km, { used }));
+  const shares = (used) =>
+    ["a", "b", "c"].map(
+      (who) =>
+        order([
+          ...crowd("a", "x", 0, used),
+          ...crowd("b", "y", 0, used),
+          ...crowd("c", "z", 1.1, 0),
+        ]).split(who).length - 1,
+    );
+  assert.deepEqual(shares(0), [17, 17, 16]);
+  assert.deepEqual(shares(10), [14, 13, 23]);
+  assert.deepEqual(shares(20), [5, 5, 25]);
+  assert.equal(
+    (
+      await matchEvents(
+        "fire",
+        {
+          at: now,
+          rows: [{ id: fire.id, points: [[40.39, -105.2, now]] }],
+          perimeters: new Map([[fire.id, area()]]),
+        },
+        { ...s, country: "BR" },
+        now,
+      )
+    ).length,
+    0,
+  );
+});
+test("a missing, failing or late perimeter snapshot never widens fire mail and one mapped version mails once", async () => {
+  const { compactAlerts } = await import("../worker/cloud.mjs");
+  const f = fixture(),
+    us = {
+      ...data,
+      country: "US",
+      postal: "10001",
+      lang: "en",
+      topics: ["fire"],
+      lat: 40.748,
+      lng: -73.997,
+    };
+  await f.call("region", us);
+  const { id } = await f.call("start", us);
+  const code = f.sent.at(-1).text.match(/\b\d{4}\b/)[0];
+  await f.call("confirm", { id, code });
+  const now = Date.now(),
+    job = { id: "usfire", token: "test" },
+    mails = f.sent.length;
+  const incident = {
+    id: "2026-NYXXX-000001",
+    lat: 41.1,
+    lng: -73.997,
+    t: now,
+    acres: 5000,
+  };
+  let mapped = now - 7200000;
+  f.store.set("snapshots/usfire/test.json", {
+    at: now,
+    rows: [incident],
+  });
+  const point = (source, key, extra = "") => {
+    f.store.set("snapshots/usfireperimeter/test.json", {
+      at: now,
+      rows: compactAlerts([
+        {
+          id: "2026-NYXXX-000001",
+          t: mapped,
+          edited: now - 1000,
+          paths: [
+            [
+              [40.6, -74.2],
+              [40.6, -73.8],
+              [41.2, -73.8],
+              [41.2, -74.2],
+            ],
+          ],
+        },
+      ]),
+    });
+    f.db
+      .prepare(
+        "UPDATE sources SET object_key=?,last_ok=unixepoch()" +
+          extra +
+          " WHERE id=?",
+      )
+      .run(key, source);
+  };
+  point("usfire", "snapshots/usfire/test.json");
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails);
+  point(
+    "usfireperimeter",
+    "snapshots/usfireperimeter/test.json",
+    ",failures=1",
+  );
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails);
+  point(
+    "usfireperimeter",
+    "snapshots/usfireperimeter/test.json",
+    ",failures=0,enabled=0",
+  );
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails);
+  point(
+    "usfireperimeter",
+    "snapshots/usfireperimeter/test.json",
+    "-1800,enabled=1",
+  );
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails);
+  point("usfireperimeter", "snapshots/usfireperimeter/missing.json");
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails);
+  incident.acres = null;
+  point("usfireperimeter", "snapshots/usfireperimeter/test.json");
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails);
+  incident.acres = 5000;
+  point("usfireperimeter", "snapshots/usfireperimeter/test.json", "-1500");
+  await Promise.all([notifyPage(f.env, job), notifyPage(f.env, job)]);
+  assert.equal(f.sent.length, mails + 1);
+  const msg = f.sent.at(-1);
+  assert.equal(msg.to, us.email);
+  assert.match(msg.subject, /Nearby wildfire/);
+  for (const part of [msg.text, msg.html]) {
+    assert.match(part, /Your pin is inside the mapped perimeter/);
+    assert.match(part, /Perimeter as of .+ UTC, before the incident update\./);
+    assert.match(part, /A mapped perimeter can lag the real fire edge\./);
+  }
+  const later = () =>
+    f.db.prepare("UPDATE email_attempts SET created=created-25200").run();
+  for (let cycle = 0; cycle < 4; cycle++) {
+    later();
+    point("usfireperimeter", "snapshots/usfireperimeter/test.json");
+    await notifyPage(f.env, job);
+    assert.equal(f.sent.length, mails + 1);
+  }
+  mapped = now - 3600000;
+  point("usfireperimeter", "snapshots/usfireperimeter/test.json");
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails + 2);
+  mapped = now - 1800000;
+  point("usfireperimeter", "snapshots/usfireperimeter/test.json");
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails + 2);
+  later();
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails + 3);
+  mapped = null;
+  later();
+  point("usfireperimeter", "snapshots/usfireperimeter/test.json");
+  await notifyPage(f.env, job);
+  assert.equal(f.sent.length, mails + 3);
+});
+test("a second fire is announced, and a fire at its ceiling does not hide it", async () => {
+  const { compactAlerts } = await import("../worker/cloud.mjs");
+  const f = fixture(),
+    job = { id: "usfire", token: "test" },
+    now = Date.now();
+  const members = [];
+  for (const email of ["first@fixture.net", "second@fixture.net"]) {
+    const us = {
+      ...data,
+      email,
+      country: "US",
+      postal: "10001",
+      lang: "en",
+      topics: ["fire"],
+      lat: 40.748,
+      lng: -73.997,
+    };
+    await f.call("region", us);
+    const { id } = await f.call("start", us);
+    const code = f.sent.at(-1).text.match(/\b\d{4}\b/)[0];
+    await f.call("confirm", { id, code });
+    members.push(email);
+  }
+  const ids = f.db
+    .prepare("SELECT id FROM subscriptions ORDER BY id")
+    .all()
+    .map((r) => r.id);
+  assert.equal(ids.length, 2);
+  const place = (id, lat) =>
+    f.db
+      .prepare(
+        "UPDATE subscriptions SET settings=json_set(settings,'$.lat',?) WHERE id=?",
+      )
+      .run(lat, id);
+  const box = (south, north) => [
+    [south, -74.2],
+    [south, -73.8],
+    [north, -73.8],
+    [north, -74.2],
+  ];
+  const publish = (mapped, fires = ["Alpha", "Bravo"]) => {
+    f.store.set("snapshots/usfire/test.json", {
+      at: now,
+      rows: fires.map((name, i) => ({
+        id: "2026-NYXXX-00000" + i,
+        name: name + ", NY",
+        lat: 43 + i,
+        lng: -73.997,
+        t: now,
+        acres: 5000,
+      })),
+    });
+    f.store.set("snapshots/usfireperimeter/test.json", {
+      at: now,
+      rows: compactAlerts(
+        fires.map((name, i) => ({
+          id: "2026-NYXXX-00000" + i,
+          t: mapped,
+          edited: mapped,
+          paths: [i ? box(40.3, 40.6) : box(40.6, 41.2)],
+        })),
+      ),
+    });
+    for (const source of ["usfire", "usfireperimeter"])
+      f.db
+        .prepare(
+          "UPDATE sources SET object_key=?,last_ok=unixepoch() WHERE id=?",
+        )
+        .run("snapshots/" + source + "/test.json", source);
+  };
+  const later = () =>
+    f.db.prepare("UPDATE email_attempts SET created=created-25200").run();
+  const mails = () => f.sent.slice(2).map((m) => m.text);
+  const reads = async () => {
+    const { prepare } = f.env.DB;
+    let n = 0;
+    f.env.DB.prepare = (q) => {
+      n += q === "SELECT * FROM subscriptions WHERE id=?";
+      return prepare(q);
+    };
+    await notifyPage(f.env, job);
+    f.env.DB.prepare = prepare;
+    return n;
+  };
+  place(ids[0], 40.6 + 0.02);
+  place(ids[1], 40.6 + 0.02);
+  publish(now - 7200000);
+  assert.equal(await reads(), 2);
+  assert.equal(mails().length, 2);
+  assert.ok(
+    mails().every((text) => /Alpha, NY · Your pin is inside/.test(text)),
+  );
+  assert.equal(await reads(), 0);
+  assert.equal(mails().length, 2);
+  f.db.exec("UPDATE email_attempts SET created=created-600");
+  publish(now - 7100000, ["Alpha"]);
+  await notifyPage(f.env, job);
+  assert.equal(mails().length, 2);
+  publish(now - 7200000);
+  assert.equal(await reads(), 2);
+  assert.equal(mails().length, 4);
+  assert.ok(
+    mails()
+      .slice(2)
+      .every((text) => /Bravo, NY · 2\.2 km from the mapped/.test(text)),
+  );
+  later();
+  await notifyPage(f.env, job);
+  assert.equal(mails().length, 4);
+  const alpha = f.db
+    .prepare(
+      "SELECT delivery_id FROM email_attempts WHERE delivery_id GLOB '*-fire-edge-*' ORDER BY created",
+    )
+    .get()
+    .delivery_id.match(/-fire-edge-(.{12})/)[1];
+  f.db.exec("DELETE FROM email_attempts");
+  for (let i = 0; i < edgeCap.fire; i++)
+    f.db
+      .prepare(
+        "INSERT INTO email_attempts(delivery_id,created,cloudflare_at) VALUES(?,unixepoch(),unixepoch()-50000)",
+      )
+      .run("x".repeat(32) + "-fire-edge-" + alpha + i);
+  await notifyPage(f.env, job);
+  assert.equal(mails().length, 6);
+  assert.ok(
+    mails()
+      .slice(4)
+      .every((text) => /Bravo, NY/.test(text)),
+  );
+  later();
+  f.db.exec("DELETE FROM email_attempts WHERE delivery_id GLOB 'x*'");
+  publish(now - 3600000);
+  await notifyPage(f.env, job);
+  assert.equal(mails().length, 8);
+  assert.ok(
+    mails()
+      .slice(6)
+      .every((text) => /Alpha, NY/.test(text)),
+  );
+  later();
+  await notifyPage(f.env, job);
+  assert.equal(mails().length, 10);
+  assert.ok(
+    mails()
+      .slice(8)
+      .every((text) => /Bravo, NY/.test(text)),
+  );
+  assert.deepEqual(
+    f.sent
+      .slice(-2)
+      .map((m) => m.to)
+      .sort(),
+    [...members].sort(),
+  );
+});
+test("perimeter mail is shared across pages by need and distance and never exceeds its ceilings", async () => {
+  const { compactAlerts } = await import("../worker/cloud.mjs");
+  const f = fixture(),
+    now = Date.now(),
+    queue = [],
+    us = {
+      ...data,
+      country: "US",
+      postal: "10001",
+      lang: "en",
+      topics: ["fire"],
+      lat: 40.748,
+      lng: -73.997,
+    };
+  f.env.POLL = { send: async (m) => queue.push(JSON.stringify(m)) };
+  for (let i = 0; i < 85; i++) {
+    f.db.exec("DELETE FROM signup_limits;DELETE FROM email_attempts");
+    const member = { ...us, email: "member" + i + "@fixture.net" };
+    await f.call("region", member);
+    const { id } = await f.call("start", member);
+    const code = f.sent.at(-1).text.match(/\b\d{4}\b/)[0];
+    await f.call("confirm", { id, code });
+  }
+  const ids = f.db
+    .prepare("SELECT id FROM subscriptions ORDER BY id DESC")
+    .all()
+    .map((r) => r.id);
+  assert.equal(ids.length, 85);
+  ids.forEach((id, i) =>
+    f.db
+      .prepare(
+        "UPDATE subscriptions SET settings=json_set(settings,'$.lat',?) WHERE id=?",
+      )
+      .run(40.6 - (0.05 * (i + 1)) / 111.195, id),
+  );
+  const publish = (mapped, fire = "2026-NYXXX-000001") => {
+    f.store.set("snapshots/usfire/test.json", {
+      at: now,
+      rows: [{ id: fire, lat: 43, lng: -73.997, t: now, acres: 5000 }],
+    });
+    f.store.set("snapshots/usfireperimeter/test.json", {
+      at: now,
+      rows: compactAlerts([
+        {
+          id: fire,
+          t: mapped,
+          paths: [
+            [
+              [40.6, -74.2],
+              [40.6, -73.8],
+              [41.2, -73.8],
+              [41.2, -74.2],
+            ],
+          ],
+        },
+      ]),
+    });
+  };
+  for (const source of ["usfire", "usfireperimeter"])
+    f.db
+      .prepare("UPDATE sources SET object_key=?,last_ok=unixepoch() WHERE id=?")
+      .run("snapshots/" + source + "/test.json", source);
+  const poll = async () => {
+    let pages = 1;
+    await notifyPage(f.env, { kind: "notify", id: "usfire", token: "test" });
+    while (queue.length) {
+      const body = queue.shift();
+      assert.doesNotMatch(body, /@|fixture/);
+      assert.ok(body.length < 128000);
+      await notifyPage(f.env, JSON.parse(body));
+      pages++;
+    }
+    return pages;
+  };
+  const reached = () =>
+    f.db
+      .prepare(
+        "SELECT delivery_id FROM email_attempts WHERE delivery_id GLOB '*-fire-edge-*' AND created>unixepoch()-60 AND delivery_id NOT GLOB 'x*'",
+      )
+      .all()
+      .map((r) => ids.findIndex((id) => r.delivery_id.startsWith(id)))
+      .sort((a, b) => a - b);
+  const span = (from, to) =>
+    Array.from({ length: to - from }, (_, i) => from + i);
+  const age = (seconds) =>
+    f.db
+      .prepare(
+        "UPDATE email_attempts SET created=created-?,cloudflare_at=cloudflare_at-?",
+      )
+      .run(seconds, seconds);
+  const spend = (count, tag, old = 0) => {
+    for (let i = 0; i < count; i++)
+      f.db
+        .prepare(
+          "INSERT INTO email_attempts(delivery_id,created,cloudflare_at) VALUES(?,unixepoch()-?,unixepoch()-?)",
+        )
+        .run("x".repeat(32) + "-fire-edge-" + tag + old + "-" + i, old, old);
+  };
+  const clear = () => f.db.exec("DELETE FROM email_attempts");
+  const counted = async (run) => {
+    const { prepare } = f.env.DB;
+    let reads = 0;
+    f.env.DB.prepare = (q) => {
+      reads += q === "SELECT * FROM subscriptions WHERE id=?";
+      return prepare(q);
+    };
+    await run();
+    f.env.DB.prepare = prepare;
+    return reads;
+  };
+  assert.deepEqual(edgeCap, { fire: 25, day: 50, month: 750 });
+  clear();
+  publish(now - 7200000);
+  assert.equal(await poll(), 3);
+  assert.deepEqual(reached(), span(0, 25));
+  const tag = f.db
+    .prepare("SELECT delivery_id FROM email_attempts")
+    .get()
+    .delivery_id.match(/-fire-edge-(.{12})/)[1];
+  age(25200);
+  await poll();
+  assert.deepEqual(reached(), []);
+  age(64800);
+  publish(now - 3600000);
+  await poll();
+  assert.deepEqual(reached(), span(25, 50));
+  age(90000);
+  publish(now - 3600000, "2026-NYXXX-000002");
+  await poll();
+  assert.deepEqual(reached(), span(50, 75));
+  age(90000);
+  publish(now - 3600000, "2026-NYXXX-000003");
+  await poll();
+  assert.deepEqual(reached(), [...span(0, 15), ...span(75, 85)]);
+  age(33 * 86400);
+  await prune(f.env.DB);
+  publish(now - 3600000, "2026-NYXXX-000004");
+  await poll();
+  assert.deepEqual(reached(), span(0, 25));
+
+  const told = (from, to, mark, days) => {
+    for (const id of ids.slice(from, to))
+      f.db
+        .prepare(
+          "INSERT INTO email_attempts VALUES(?,unixepoch()-?,unixepoch()-?,NULL)",
+        )
+        .run(
+          id + "-fire-edge-" + mark + days,
+          ...Array(2).fill(Math.round(days * 86400)),
+        );
+  };
+  publish(now - 3600000);
+  for (const [days, first] of [
+    [31.9, 25],
+    [32.1, 0],
+  ]) {
+    clear();
+    told(0, 25, "f".repeat(12), days);
+    await prune(f.env.DB);
+    await poll();
+    assert.deepEqual(reached(), span(first, first + 25));
+  }
+  clear();
+  told(0, 70, tag, 20);
+  told(70, 80, "f".repeat(12), 1);
+  await poll();
+  assert.deepEqual(reached(), span(70, 85));
+  age(600);
+  await poll();
+  assert.deepEqual(reached(), span(0, 10));
+
+  const settings = f.db.prepare("SELECT id,settings FROM subscriptions").all();
+  f.db.exec("UPDATE subscriptions SET settings=json_set(settings,'$.lat',41)");
+  const lots = [];
+  for (const fire of ["2026-NYXXX-000005", "2026-NYXXX-000006"]) {
+    clear();
+    publish(now - 3600000, fire);
+    await poll();
+    assert.equal(reached().length, 25);
+    lots.push(reached());
+  }
+  assert.notDeepEqual(lots[0], lots[1]);
+  const clock = Date.now;
+  for (const name of ["usfire", "usfireperimeter"]) {
+    const feed = f.store.get("snapshots/" + name + "/test.json");
+    feed.at += 86400000;
+    for (const r of feed.rows) r.t += 86400000;
+  }
+  Date.now = () => clock() + 86400000;
+  clear();
+  await poll();
+  Date.now = clock;
+  assert.equal(reached().length, 25);
+  assert.notDeepEqual(reached(), lots[1]);
+  for (const lot of lots) assert.notDeepEqual(lot, span(60, 85));
+  for (const { id, settings: old } of settings)
+    f.db.prepare("UPDATE subscriptions SET settings=? WHERE id=?").run(old, id);
+
+  publish(now - 3600000);
+  clear();
+  ids
+    .slice(0, 45)
+    .forEach((id) =>
+      f.db
+        .prepare(
+          "UPDATE subscriptions SET settings=json_set(settings,'$.lat',45) WHERE id=?",
+        )
+        .run(id),
+    );
+  const [incident] = f.store.get("snapshots/usfire/test.json").rows;
+  f.store
+    .get("snapshots/usfire/test.json")
+    .rows.push({ ...incident, id: "2026-NYXXX-000010" });
+  f.store.get("snapshots/usfireperimeter/test.json").rows.push(
+    ...compactAlerts([
+      {
+        id: "2026-NYXXX-000010",
+        t: now - 3600000,
+        paths: [
+          [
+            [44.9, -74.2],
+            [44.9, -73.8],
+            [45.1, -73.8],
+            [45.1, -74.2],
+          ],
+        ],
+      },
+    ]),
+  );
+  await poll();
+  assert.equal(reached().filter((i) => i < 45).length, 25);
+  const small = f.db
+    .prepare(
+      "SELECT delivery_id FROM email_attempts WHERE delivery_id GLOB '*-fire-edge-*' AND delivery_id NOT GLOB '*-fire-edge-'||?||'*'",
+    )
+    .get(tag)
+    .delivery_id.match(/-fire-edge-(.{12})/)[1];
+  for (const [known, sent, old] of [
+    [80, 0, 86340],
+    [80, 5, 86460],
+    [85, 25, 86340],
+  ]) {
+    clear();
+    told(0, 45, small, 2);
+    told(45, known, tag, 2);
+    spend(edgeCap.fire, tag, old);
+    assert.equal(await counted(poll), sent);
+    assert.equal(reached().length, sent);
+  }
+  for (const { id, settings: old } of settings)
+    f.db.prepare("UPDATE subscriptions SET settings=? WHERE id=?").run(old, id);
+
+  publish(now - 3600000);
+  clear();
+  for (const id of ids.slice(0, 50))
+    f.db
+      .prepare("INSERT INTO email_attempts VALUES(?,unixepoch()-3600,1,NULL)")
+      .run(id + "-fire-81234");
+  for (const id of ids.slice(50))
+    f.db
+      .prepare("INSERT INTO email_attempts VALUES(?,unixepoch()-3600,1,NULL)")
+      .run(id + "-river-stage-4-81234");
+  await poll();
+  assert.deepEqual(reached(), span(50, 75));
+
+  clear();
+  spend(edgeCap.fire - 1, tag, 50000);
+  const last = {
+    id: "usfire",
+    token: "test",
+    cursor: "~",
+    picks: ["gone", ...ids].map((id, i) => [
+      0,
+      0,
+      0,
+      i / 20,
+      "0",
+      id,
+      "2026-NYXXX-000001",
+    ]),
+  };
+  await Promise.all([1, 2, 3].map(() => notifyPage(f.env, last)));
+  assert.deepEqual(reached(), [0]);
+
+  clear();
+  const { send } = f.env.EMAIL;
+  const fail = async () => {
+    throw Object.assign(Error("no"), { code: "E_FAILED" });
+  };
+  f.env.EMAIL.send = fail;
+  spend(edgeCap.fire - 3, tag);
+  await poll();
+  assert.deepEqual(reached(), [0, 1]);
+  await poll();
+  assert.deepEqual(reached(), [0, 1, 2]);
+  f.env.EMAIL.send = send;
+  await poll();
+  assert.deepEqual(reached(), [0, 1, 2]);
+  clear();
+  let calls = 0;
+  f.env.EMAIL.send = async (m) => (calls++ ? send(m) : fail());
+  await poll();
+  f.env.EMAIL.send = send;
+  assert.deepEqual(reached(), span(0, 25));
+  clear();
+  told(0, 3, tag, 0);
+  await poll();
+  assert.deepEqual(reached(), span(0, 25));
+
+  const direct = (picks) => notifyPage(f.env, { ...last, picks });
+  for (const [count, mark, window] of [
+    [edgeCap.day, "f".repeat(12), 86400],
+    [edgeCap.month, "f".repeat(12), 2678400],
+    [edgeCap.fire, tag, 86400],
+  ])
+    for (const [spent, margin, sent] of [
+      [count - 2, -60, 2],
+      [count, -60, 0],
+      [count, 60, 25],
+    ]) {
+      clear();
+      spend(spent, mark, window + margin);
+      await direct(last.picks.slice(1));
+      assert.equal(reached().length, sent, count + " " + margin);
+    }
+  const twoFires = (mapped) => {
+    publish(mapped);
+    const [one] = f.store.get("snapshots/usfire/test.json").rows,
+      [first] = f.store.get("snapshots/usfireperimeter/test.json").rows,
+      id = "2026-NYXXX-000009";
+    f.store.get("snapshots/usfire/test.json").rows.push({ ...one, id });
+    f.store
+      .get("snapshots/usfireperimeter/test.json")
+      .rows.push({ ...first, id });
+  };
+
+  const mail = (deliveryId) =>
+    deliverAlert(f.env, {
+      to: "member@fixture.net",
+      subject: "test",
+      text: "test",
+      deliveryId,
+      expires: Date.now() + 60000,
+    });
+  const each = async (count, name) => {
+    for (let i = 0; i < count; i++)
+      assert.equal(
+        await mail(name(String(i).padStart(16, "0"))),
+        "accepted",
+        name(i),
+      );
+  };
+  const kinds = [
+    (i) => "code-" + i,
+    (i) => "link-" + i,
+    (i) => "y".repeat(32) + "-tornado-" + i,
+  ];
+  clear();
+  spend(edgeCap.day - edgeCap.fire, "f".repeat(12));
+  await poll();
+  assert.equal(reached().length, 25);
+  for (const kind of kinds) await each(50, kind);
+  assert.equal(await mail("code-" + "9".repeat(16)), "quota");
+  clear();
+  for (const kind of kinds) await each(40, kind);
+  await each(edgeCap.day - 1, (i) => "y".repeat(32) + "-alert-" + i);
+  await poll();
+  assert.deepEqual(reached(), [0]);
+  age(600);
+  await poll();
+  assert.deepEqual(reached(), []);
+
+  clear();
+  for (let i = 0; i < edgeCap.month - 1; i++)
+    f.db
+      .prepare(
+        "INSERT INTO email_attempts VALUES(?,unixepoch()-172800,unixepoch()-172800,NULL)",
+      )
+      .run("y".repeat(32) + "-river-" + i);
+  await poll();
+  assert.deepEqual(reached(), [0]);
+
+  clear();
+  let perimeter = 0;
+  for (let day = 0; day < 40; day++) {
+    age(86400);
+    await prune(f.env.DB);
+    twoFires(now - 7200000 + day * 60000);
+    await poll();
+    perimeter += reached().length;
+    const stamp = (i) => String(day * 100 + Number(i)).padStart(16, "0");
+    await each(40, (i) => "code-" + stamp(i));
+    await each(30, (i) => "y".repeat(32) + "-tornado-" + stamp(i));
+  }
+  assert.ok(perimeter >= 750 && perimeter < 1500, perimeter);
+
+  clear();
+  for (const id of ids.slice(0, 45))
+    f.db.prepare("DELETE FROM subscriptions WHERE id=?").run(id);
+  assert.equal(await poll(), 2);
+  assert.deepEqual(reached(), span(45, 70));
+
+  clear();
+  for (const id of ids.slice(45, 80))
+    f.db.prepare("DELETE FROM subscriptions WHERE id=?").run(id);
+  const attempts = () =>
+    f.db.prepare("SELECT count(*) AS n FROM email_attempts").get().n;
+  publish(now - 3600000);
+  f.env.EMAIL.send = fail;
+  const twice = () => Promise.all([poll(), poll()]);
+  for (const total of [2, 4, 5, 5]) {
+    await poll();
+    assert.equal(attempts(), total);
+  }
+  f.env.EMAIL.send = send;
+  age(30000);
+  await twice();
+  assert.equal(attempts(), 5);
+  publish(now - 1800000);
+  await twice();
+  assert.equal(attempts(), 10);
+  assert.equal(
+    f.sent.slice(-5).filter((m) => /Nearby wildfire/.test(m.subject)).length,
+    5,
+  );
+  clear();
+  spend(edgeCap.fire - 3, tag);
+  assert.equal(await counted(poll), 3);
+  assert.deepEqual(reached(), [80, 81, 82]);
+
+  for (const mark of ["-fire-81234", "-fire-edge-" + tag])
+    for (const [hours, sent] of [
+      [5.9, 0],
+      [6.1, 5],
+    ]) {
+      clear();
+      for (const id of ids.slice(80))
+        f.db
+          .prepare("INSERT INTO email_attempts VALUES(?,unixepoch()-?,1,NULL)")
+          .run(id + mark, hours * 3600);
+      assert.equal(await counted(poll), sent);
+      f.db.exec("DELETE FROM email_attempts WHERE created>unixepoch()-60");
+      await direct(last.picks.slice(-5));
+      assert.equal(reached().length, sent);
+    }
+  for (const [seconds, sent] of [
+    [530, 0],
+    [550, 5],
+  ]) {
+    clear();
+    for (const id of ids.slice(80))
+      f.db
+        .prepare(
+          "INSERT INTO email_attempts VALUES(?,unixepoch()-?,unixepoch(),NULL)",
+        )
+        .run(id + "-fire-edge-" + "f".repeat(12), seconds);
+    assert.equal(await counted(poll), sent);
+    assert.equal(reached().length, sent);
+    f.db.exec("DELETE FROM email_attempts WHERE created>unixepoch()-60");
+    await direct(last.picks.slice(-5));
+    assert.equal(reached().length, sent);
+  }
+});
+test("perimeter mail about one fire never delays the origin rule for another", async () => {
+  const { compactAlerts } = await import("../worker/cloud.mjs");
+  const f = fixture(),
+    now = Date.now(),
+    us = {
+      ...data,
+      country: "US",
+      postal: "10001",
+      lang: "en",
+      topics: ["fire"],
+      lat: 40.748,
+      lng: -73.997,
+    };
+  await f.call("region", us);
+  const { id } = await f.call("start", us);
+  const code = f.sent.at(-1).text.match(/\b\d{4}\b/)[0];
+  await f.call("confirm", { id, code });
+  const ring = [
+    [40.784, -74.2],
+    [40.784, -73.8],
+    [41.2, -73.8],
+    [41.2, -74.2],
+  ];
+  const row = (name, lat) => ({
+    id: "2026-NYXXX-" + name,
+    name,
+    lat,
+    lng: -73.997,
+    t: now,
+    acres: 5000,
+  });
+  const area = (name, hours, shift = 0) => ({
+    id: "2026-NYXXX-" + name,
+    t: now - hours * 3600000,
+    paths: [
+      ring.map(([lat, lng]) => [Math.round((lat + shift) * 1000) / 1000, lng]),
+    ],
+  });
+  const poll = async (rows, areas) => {
+    const before = f.sent.length;
+    f.db.exec("UPDATE email_attempts SET created=created-600");
+    f.store.set("snapshots/usfire/test.json", { at: now, rows });
+    f.store.set("snapshots/usfireperimeter/test.json", {
+      at: now,
+      rows: compactAlerts(areas),
+    });
+    for (const source of ["usfire", "usfireperimeter"])
+      f.db
+        .prepare(
+          "UPDATE sources SET object_key=?,last_ok=unixepoch() WHERE id=?",
+        )
+        .run("snapshots/" + source + "/test.json", source);
+    for (let i = 0; i < 2; i++)
+      await notifyPage(f.env, { id: "usfire", token: "test" });
+    return f.sent
+      .slice(before)
+      .map((m) => m.text.match(/NIFC · (.+?) · /)[1])
+      .join();
+  };
+  const far = row("Alpha", 43),
+    near = row("Bravo", 40.748 - 2 / 111.195),
+    moved = row("Alpha", 40.748 - 2 / 111.195),
+    other = row("Delta", 44);
+  assert.equal(await poll([far], [area("Alpha", 23)]), "Alpha");
+  assert.equal(await poll([far], [area("Alpha", 1)]), "");
+  assert.equal(
+    await poll([far, near], [area("Alpha", 23)]),
+    "2.0 km from your pin",
+  );
+  assert.equal(await poll([far, other], [area("Delta", 1)]), "");
+  f.db.exec("DELETE FROM email_attempts");
+  assert.equal(await poll([far], [area("Alpha", 23)]), "Alpha");
+  assert.equal(
+    await poll([moved], [area("Alpha", 23)]),
+    "2.0 km from your pin",
+  );
+  f.db.exec("DELETE FROM email_attempts");
+  assert.equal(await poll([far], [area("Alpha", 23)]), "Alpha");
+  assert.equal(
+    await poll([far, other], [area("Alpha", 1), area("Delta", 1)]),
+    "Delta",
+  );
+  assert.equal(
+    await poll([far, other], [area("Alpha", 1), area("Delta", 0.5)]),
+    "",
+  );
+  const age = (hours) =>
+    f.db
+      .prepare("UPDATE email_attempts SET created=created-?")
+      .run(hours * 3600);
+  f.db.exec("DELETE FROM email_attempts");
+  assert.equal(await poll([other], [area("Delta", 9)]), "Delta");
+  age(7);
+  assert.equal(await poll([far], [area("Alpha", 9)]), "Alpha");
+  assert.equal(
+    await poll([far, other], [area("Alpha", 1), area("Delta", 1, 0.005)]),
+    "Delta",
+  );
+  f.db.exec("DELETE FROM email_attempts");
+  assert.equal(await poll([far], [area("Alpha", 9)]), "Alpha");
+  age(7);
+  assert.equal(
+    await poll([far, other], [area("Alpha", 1), area("Delta", 1, 0.005)]),
+    "Delta",
+  );
+  const { sub } = f.db.prepare("SELECT id AS sub FROM subscriptions").get();
+  f.db.exec("DELETE FROM email_attempts");
+  const sent = f.sent.length;
+  for (const name of ["Alpha", "Delta"])
+    await notifyPage(f.env, {
+      id: "usfire",
+      token: "test",
+      cursor: "~",
+      picks: [[0, 0, 0, 0, "0", sub, "2026-NYXXX-" + name]],
+    });
+  assert.equal(f.sent.length, sent + 1);
+  for (const [hours, count] of [
+    [5.9, 1],
+    [6.1, 2],
+  ]) {
+    f.db
+      .prepare(
+        "UPDATE email_attempts SET created=unixepoch()-?,delivery_id=substr(delivery_id,1,55)||?",
+      )
+      .run(hours * 3600, "-" + hours * 10);
+    await notifyPage(f.env, {
+      id: "usfire",
+      token: "test",
+      cursor: "~",
+      picks: [[0, 0, 0, 0, "0", sub, "2026-NYXXX-Alpha"]],
+    });
+    assert.equal(f.sent.length, sent + count);
+  }
 });
 test("Cloudflare rolling 24-hour and 31-day caps survive concurrency and never spill to backup", async () => {
   const f = fixture();

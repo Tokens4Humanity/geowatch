@@ -1008,14 +1008,15 @@ function plausibleFire(paths, reported, [x, y]) {
     x <= east + reach &&
     ((turn * rad) / 2) * 6371 ** 2 * acres <= limit &&
     ((north - south) ** 2 + wide ** 2) * 111.195 ** 2 * acres <= 10 * limit &&
-    nearFire(paths, x, y)
+    fireKm(paths, x, y) <= 5
   );
 }
 // Local kilometers around the origin. Count crossings across all rings so
 // holes and disconnected polygons have the same fill rule as the map.
-function nearFire(paths, x, y) {
+function fireKm(paths, x, y) {
   const scale = 111.195 * Math.cos((y * Math.PI) / 180);
-  let inside = false;
+  let inside = false,
+    nearest = Infinity;
   for (const ring of paths) {
     let ax = (ring.at(-1)[1] - x) * scale,
       ay = (ring.at(-1)[0] - y) * 111.195;
@@ -1025,13 +1026,13 @@ function nearFire(paths, x, y) {
         dx = bx - ax,
         dy = by - ay,
         t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-      if (Math.hypot(ax + t * dx, ay + t * dy) <= 5) return true;
+      nearest = Math.min(nearest, Math.hypot(ax + t * dx, ay + t * dy));
       if ((ay > 0) !== (by > 0) && ax - (ay * dx) / dy > 0) inside = !inside;
       ax = bx;
       ay = by;
     }
   }
-  return inside;
+  return inside ? 0 : nearest;
 }
 function firePerimeters(text, fires, at) {
   const d = JSON.parse(text),
