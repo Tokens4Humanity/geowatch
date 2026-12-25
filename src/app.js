@@ -1826,6 +1826,38 @@
     }
     top();
   }
+  let riskAttempt = 0,
+    risk = null,
+    riskOn = false;
+  async function toggleRisk() {
+    riskOn = !riskOn;
+    $("#modes").hidden = true;
+    if (!riskOn) risk = risk?.remove();
+    try {
+      if (riskOn && !window.geowatchRisk)
+        await import("/risk.js" + (riskAttempt ? "?retry=" + riskAttempt : ""));
+      if (riskOn && !risk) risk = window.geowatchRisk(map, { t, esc, nice, num });
+    } catch {
+      riskOn = false;
+      riskAttempt++;
+      dialog(
+        t("Áreas de risco indisponíveis", "Risk areas unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar as áreas de risco.",
+            "The risk areas could not load.",
+          ) +
+          '</p><button class="primary" id="retryRisk">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retryRisk").onclick = () => {
+        $("#dialog").close();
+        toggleRisk();
+      };
+    }
+    top();
+  }
   const overlay = L.layerGroup().addTo(map),
     markers = L.layerGroup().addTo(map);
   let bounds, states;
@@ -3779,7 +3811,18 @@
         (skyOn ? icon("check", 17) : "") +
         "</button>",
     );
+    if (!us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="risk" aria-pressed="' +
+          riskOn +
+          '">' +
+          t("Áreas de risco geológico", "Geological risk areas") +
+          (riskOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     sky?.render();
+    risk?.render();
     $("#nav").innerHTML = ["fit", "locate", "plus", "minus"]
       .map(
         (k, i) =>
@@ -4510,7 +4553,17 @@
           "https://nasa-gibs.github.io/gibs-api-docs/",
           t("Nuvens (satélite)", "Clouds (satellite)"),
         ) +
-        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p>";
+        ": We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).</p><p>" +
+        ext(
+          "https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer",
+          t("Áreas de risco geológico", "Geological risk areas"),
+        ) +
+        ": " +
+        t(
+          "setores levantados em campo pelo Serviço Geológico do Brasil (SGB) desde 2010, cada um com a sua data. Na cidade de São Paulo, setores da Defesa Civil municipal publicados no GeoSampa. Em 53 municípios sem setor do SGB, como Rio de Janeiro, Belo Horizonte, Recife e Salvador, o mapa do IBGE e do Cemaden de 2018, que marca quadras e não traz grau. Essas duas são cópias de 24/12/2026. Em 86 municípios, setores lidos ao vivo de órgãos estaduais de SP, RJ e ES e das cidades de Congonhas, Contagem, Juiz de Fora, Recife, Salvador, Suzano e Taboão da Serra, com levantamentos de 2005 a 2026 e alguns sem data. Não são alertas.",
+          "sectors surveyed in the field by the Geological Survey of Brazil (SGB) since 2010, each with its own date. In the city of São Paulo, sectors from the municipal civil defense published on GeoSampa. In 53 municipalities without an SGB sector, such as Rio de Janeiro, Belo Horizonte, Recife and Salvador, the 2018 map by IBGE and Cemaden, which marks blocks and states no grade. These two are copies from 24 December 2026. In 86 municipalities, sectors read live from state agencies in SP, RJ and ES and from the cities of Congonhas, Contagem, Juiz de Fora, Recife, Salvador, Suzano and Taboão da Serra, surveyed from 2005 to 2026 and some without a date. They are not alerts.",
+        ) +
+        "</p>";
     if (us && gridMode && grid)
       return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
         "Traçados de 69 kV ou mais, com situação em serviço ou desconhecida no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
@@ -5433,6 +5486,7 @@
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
     if (m === "weather") return toggleSky();
+    if (m === "risk") return toggleRisk();
     if (m === "labels") labels = !labels;
     else {
       mode = m;
