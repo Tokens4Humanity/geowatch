@@ -1,6 +1,6 @@
 # Weather overlay evaluation
 
-The basemap menu offers one weather overlay per country, off by default: radar for the United States and satellite clouds for Brazil. This page records what was checked on 23 and 24 December 2026. All requests used curl or a headless browser from one host in Brazil, without keys. Terms can change. Recheck them before scaling.
+The basemap menu offers one weather overlay per country, off by default: radar for the United States and satellite clouds for Brazil. Brazil also has a [smoke and particles overlay](#smoke-and-particles-in-brazil). This page records what was checked on 23 and 24 December 2026. All requests used curl or a headless browser from one host in Brazil, without keys. Terms can change. Recheck them before scaling.
 
 ## Radar source
 
@@ -61,6 +61,51 @@ The overlay follows the radar's rules below, with these differences:
 - **Size:** in one run on 24 December 2026, 12:59 to 13:00 UTC, a first view took 9 tiles and 648 KB at 1440×900 and 4 tiles and 369 KB at 390×844. An incomplete newer frame is downloaded on top of that; the same day at 04:23 UTC that was 385 KB. One zoom step took 12 tiles and 734 KB, or 4 tiles and 327 KB. GIBS sends tiles `no-store`, so every zoom step downloads its tiles again and failed frames need no counter. Tiles are requested one level coarser and shown at 512 px, about a third of the bytes of the finer level.
 - **Opacity:** 60% over satellite and 45% over Streets, where the place names are part of the basemap under the clouds.
 - **Delayed:** after 90 minutes. The newest frame was 21 to 36 minutes old when asked for, three frames back add 30 and the next check 15, so it can reach about 80 minutes with no lasting fault.
+
+## Smoke and particles in Brazil
+
+A separate Brazil overlay, also off by default, draws aerosol optical depth: how much smoke, dust and pollution hangs in the whole column of air. The code is [smoke.js](../src/smoke.js). It was checked on 25 December 2026.
+
+| Point | Finding |
+| --- | --- |
+| Source | GIBS layers `VIIRS_NOAA20_AOD_Deep_Blue_Land_Ocean` and `VIIRS_NOAA21_AOD_Deep_Blue_Land_Ocean`, with the acknowledgment above |
+| Time | One picture per satellite and day, from passes in the early afternoon. The page shows whole UTC days. Until 22:00 UTC it opens on the previous day. That hour is an estimate, not a measured latency. |
+| Colors | The provider's scale. Orange starts near 0.3 and dark red near 0.65. |
+| Size | A first view at 1440×900 took 18 tiles and 277 KB |
+
+**Why two satellites.** They pass at different times and angles, so one fills some gaps of the other. From August to October 2024, a grid of points over most of Brazil had data on 41% of point-days with NOAA-20 alone and 47% with both. Where both have data, NOAA-20 is drawn on top.
+
+**Compared with stations.** Daily PM2.5 means from the [MonitorAr yearly file](https://dados.mma.gov.br/dataset/5be05b46-3bda-4f6e-9bf2-810e716fff33) (Ministry of the Environment, CC BY) were compared with the median picture value within about 13 km, from August to October 2024:
+
+| Measured PM2.5 | Station-days | With satellite data | Of those, at 0.3 or more |
+| --- | --- | --- | --- |
+| Up to 15 µg/m³ | 1,967 | 957 | 193 (20%) |
+| Above 15, up to 50 | 1,596 | 1,249 | 563 (45%) |
+| Above 50 | 92 | 89 | 65 (73%) |
+
+The link is real but loose, which is why the label says that the overlay does not measure the air people breathe. About 60% of the station-days are from Minas Gerais. Five station-days with a mean of exactly zero are left out of the table. The file had no PM2.5 concentrations for São Paulo in those months, and only 12 station-days from the Amazon, from two stations in Pará.
+
+**Compared with a forecast.** The CAMS global PM2.5 forecast served by Open-Meteo was checked on the 2,261 station-days that had a measurement, a forecast value and a satellite value:
+
+| | Satellite | CAMS |
+| --- | --- | --- |
+| Correlation with measured PM2.5 | 0.33 | 0.61 |
+| Days above 50 µg/m³ found, when 20% of the days up to 15 µg/m³ are flagged too | 65 of 89 | 85 of 89 |
+
+CAMS follows the air near the ground better. Its values are far too low, though: on 92 station-days above 50 µg/m³ it exceeded 50 on 4, so it cannot be shown as a concentration without a correction. These are archived values, and a forecast for a later day can be worse. This overlay is an observation of where smoke is.
+
+**A corrected forecast was tested and is not recommended.** The test used 48,202 station-days from 11 states, August 2022 to December 2025, with 2025 kept for the final check. Outside Minas Gerais in 2025, national corrections found none of the 32 station-days above 50 µg/m³, some of which look like sensor faults. Days flagged as worse than usual for the place were in the station's worst quarter 50% of the time, against 48% when picking days by the station's monthly average. It did better in the smoke season of 2024. The satellite was not part of this longer test.
+
+**Limits**
+
+- No color means no data, usually because of cloud. It does not mean clean air. The label gives the share of the view that has data.
+- Smoke can pass high above a place and leave the ground clear, or stay below the cloud and not be seen.
+- Dust and pollution have the same colors as smoke.
+- It is one moment of the day. Smoke can arrive after the pass.
+- The newest day can still be filling in. The provider sends an empty tile for areas not processed yet, so the page reads that day again every 45 minutes until 06:00 UTC. After a failure it waits 1, 2, 4 and 8 minutes and then 15, and keeps the picture on screen.
+- The measurement covers about 6 km at best and more at the edge of the pass. The tiles have finer pixels than that.
+- With the clouds switched on too, their colors cover the smoke.
+- The picture stops at zoom 7.5, like the clouds, and the buttons go back six days from the newest one.
 
 ## What the browser requests
 

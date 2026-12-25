@@ -6969,6 +6969,429 @@ test("INMET warnings keep the official words in Portuguese and are served to the
   assert.match(code, /credentials: "omit"/);
   assert.match(code, /referrerPolicy: "no-referrer"/);
 });
+const smokeModule = async (extra = {}) => {
+  const env = { window: {}, Date, ...extra };
+  vm.runInNewContext(await fs.readFile("src/smoke.js", "utf8"), env);
+  return env.window.geowatchSmoke;
+};
+test("smoke pictures are asked for by whole day, only once Brazil's afternoon passes are due", async () => {
+  const { newest, tiles } = await smokeModule(),
+    day = (text) => new Date(newest(Date.parse(text))).toISOString();
+  assert.equal(day("2026-12-25T21:59:59Z"), "2026-12-24T00:00:00.000Z");
+  assert.equal(day("2026-12-25T22:00:00Z"), "2026-12-25T00:00:00.000Z");
+  assert.equal(day("2027-01-01T03:00:00Z"), "2026-12-31T00:00:00.000Z");
+  assert.equal(
+    tiles("NOAA20", Date.parse("2026-12-24")),
+    "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_AOD_Deep_Blue_Land_Ocean/default/2026-12-24/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+  );
+});
+test("the smoke label never reads a gap as clean air", async () => {
+  const { caution, label } = await smokeModule(),
+    en = (_, e) => e,
+    pt = (p) => p,
+    base = { near: false, inside: true, loading: false, failed: false, drawn: true, share: 0.4 };
+  assert.equal(label(base, en), "data in 40% of this view");
+  assert.equal(label({ ...base, share: 0.001 }, pt), "com dado em menos de 1% desta vista");
+  assert.equal(label({ ...base, share: 0 }, pt), "sem dado nesta vista");
+  assert.equal(label({ ...base, failed: true }, en), "data in 40% of this view · incomplete");
+  assert.equal(label({ ...base, failed: true, drawn: false, share: 0 }, en), "unavailable");
+  assert.equal(label({ ...base, loading: true }, en), "loading…");
+  assert.equal(label({ ...base, near: true }, en), "zoom out to see it");
+  assert.equal(label({ ...base, inside: false }, en), "not shown here");
+  assert.match(caution(pt), /Não mede o ar que se respira\. Sem cor quer dizer sem dado.*não ar limpo\. Não gera alertas/);
+  assert.match(caution(en), /does not measure the air you breathe\. No color means no data.*not clean air\. Never triggers alerts/);
+});
+const smokeStage = async (start) => {
+  const world = {
+      now: Date.parse(start),
+      zoom: 5,
+      inside: true,
+      filled: 0.25,
+      at: 0,
+      hidden: false,
+      frames: [],
+      asked: [],
+      live: new Set(),
+      handlers: new Map(),
+    },
+    line = () => ({ textContent: "", children: [] }),
+    bar = { children: [line(), line(), line()] },
+    scale = { children: [line(), line(), line()] },
+    node = {
+      children: [line(), bar, line(), scale, line()],
+      isConnected: true,
+      remove() {
+        this.isConnected = false;
+      },
+    },
+    listen = (name, run) => world.handlers.set(name, run),
+    ignore = (name) => world.handlers.delete(name),
+    canvas = () => ({
+      getContext: () => ({
+        beginPath() {},
+        rect() {},
+        clip() {},
+        drawImage: () => (world.painted = true),
+        getImageData: (x, y, width, height) => {
+          const data = new Uint8ClampedArray(width * height * 4);
+          if (world.painted)
+            for (let i = 0; i < width * height * world.filled; i++) data[i * 4 + 3] = 255;
+          return { data };
+        },
+      }),
+    }),
+    map = {
+      getPane: () => ({ style: { setProperty() {} } }),
+      getZoom: () => world.zoom,
+      getBounds: () => ({ intersects: () => world.inside }),
+      getContainer: () => ({
+        getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800 }),
+      }),
+      latLngToLayerPoint: () => ({ x: 0, y: 0 }),
+      latLngToContainerPoint: () => ({ x: 0, y: 0 }),
+      on: (name, run) => (listen(name, run), map),
+      off: (name) => (ignore(name), map),
+    },
+    open = await smokeModule({
+      Date: class extends Date {
+        static now() {
+          return world.now;
+        }
+      },
+      document: {
+        get hidden() {
+          return world.hidden;
+        },
+        createElement: (name) => (name === "canvas" ? canvas() : node),
+        querySelector: () => ({ before() {} }),
+        addEventListener: listen,
+        removeEventListener: ignore,
+      },
+      requestAnimationFrame: (run) => world.frames.push(run),
+      cancelAnimationFrame() {},
+      setInterval: (run) => (world.tick = run),
+      clearInterval: () => (world.tick = null),
+      L: {
+        latLngBounds: (box) => box,
+        tileLayer(url, options) {
+          const events = {},
+            layer = {
+              url,
+              options,
+              opacity: options.opacity,
+              loading: true,
+              tiles: [],
+              on(names, run) {
+                for (const name of names.split(" ")) (events[name] ||= []).push(run);
+                return layer;
+              },
+              hang() {
+                layer.tiles.push({
+                  complete: false,
+                  naturalWidth: 0,
+                  getBoundingClientRect: () => ({ left: 0, top: 0, right: 512, bottom: 512 }),
+                });
+              },
+              finish(good = true) {
+                layer.tiles.push({
+                  complete: true,
+                  naturalWidth: good ? 512 : 0,
+                  getBoundingClientRect: () => ({ left: world.at, top: 0, right: world.at + 512, bottom: 512, width: 512, height: 512 }),
+                });
+                layer.loading = false;
+                for (const run of events.load) run();
+              },
+              setOpacity: (value) => (layer.opacity = value),
+              addTo: () => (world.live.add(layer), world.asked.push(url), layer),
+              remove: () => world.live.delete(layer),
+              isLoading: () => layer.loading,
+              getContainer: () => ({ querySelectorAll: () => layer.tiles }),
+            };
+          return layer;
+        },
+      },
+    });
+  world.overlay = open(map, { t: (_, e) => e });
+  Object.assign(world, {
+    before: bar.children[0],
+    after: bar.children[2],
+    node,
+    module: open,
+    draw() {
+      world.painted = false;
+      for (const run of world.frames.splice(0)) run();
+    },
+    date: () => bar.children[1].textContent,
+    state: () => node.children[2].textContent,
+    last: () => /default\/([\d-]+)\//.exec(world.asked.at(-1))[1],
+    finish: (good) => [...world.live].forEach((layer) => layer.loading && layer.finish(good)),
+    pass(ms) {
+      world.now += ms;
+      world.tick();
+      world.draw();
+    },
+  });
+  return world;
+};
+test("the smoke panel dates the picture on screen, measures its data and keeps the caution", async () => {
+  const s = await smokeStage("2026-12-25T12:00:00Z");
+  s.draw();
+  assert.equal(s.date(), "Dec 24, 2026");
+  assert.equal(s.last(), "2026-12-24");
+  assert.equal(s.state(), "loading…");
+  s.finish();
+  s.draw();
+  assert.equal(s.state(), "data in 25% of this view");
+  assert.equal(s.node.children[4].textContent, s.module.caution((_, e) => e));
+  s.filled = 0;
+  s.handlers.get("moveend")();
+  s.draw();
+  assert.equal(s.state(), "no data in this view");
+  s.zoom = 7.5;
+  s.handlers.get("moveend")();
+  s.draw();
+  assert.equal(s.state(), "zoom out to see it");
+  for (const layer of s.live) assert.equal(layer.options.maxZoom, 7.5);
+  s.after.onclick();
+  assert.equal(s.last(), "2026-12-24");
+  for (let i = 0; i < 9; i++) s.before.onclick();
+  s.draw();
+  assert.equal(s.last(), "2026-12-18");
+  assert.equal(s.date(), "Dec 18, 2026");
+  assert.equal(s.before.ariaDisabled, "true");
+  assert.equal(s.live.size, 2);
+  const zone = process.env.TZ;
+  process.env.TZ = "America/Sao_Paulo";
+  s.overlay.render();
+  assert.equal(s.date(), "Dec 18, 2026");
+  if (zone === undefined) delete process.env.TZ;
+  else process.env.TZ = zone;
+  s.overlay.remove();
+  assert.equal(s.live.size + s.handlers.size, 0);
+  assert.equal(s.tick, null);
+});
+test("a failed smoke tile stays reported after panning and is replaced only by a better picture", async () => {
+  const s = await smokeStage("2026-12-25T12:00:00Z"),
+    [first, second] = s.live;
+  first.finish(false);
+  first.finish();
+  second.finish();
+  s.draw();
+  assert.equal(s.state(), "data in 25% of this view · incomplete");
+  first.finish();
+  s.handlers.get("moveend")();
+  s.draw();
+  assert.match(s.state(), /incomplete$/);
+  s.pass(5000);
+  assert.equal(s.live.size, 2);
+  s.pass(61000);
+  assert.equal(s.live.size, 4);
+  assert.deepEqual([...s.live].map((layer) => layer.opacity), [1, 1, 0, 0]);
+  s.finish(false);
+  s.pass(5000);
+  assert(s.live.has(first) && s.live.size === 2);
+  s.pass(121000);
+  s.finish();
+  s.pass(5000);
+  assert(!s.live.has(first) && s.live.size === 2);
+  assert.equal(s.state(), "data in 25% of this view");
+  for (const layer of s.live) assert.equal(layer.opacity, 1);
+  const dark = await smokeStage("2026-12-25T12:00:00Z");
+  dark.finish(false);
+  dark.draw();
+  assert.equal(dark.state(), "unavailable");
+  const stuck = await smokeStage("2026-12-25T12:00:00Z");
+  stuck.pass(31000);
+  assert.equal(stuck.state(), "unavailable");
+});
+test("a refresh that fails or hangs backs off, asks with a new address and keeps the good picture", async () => {
+  for (const spoil of ["finish", "hang"]) {
+    const s = await smokeStage("2026-12-25T22:10:00Z"),
+      good = [...s.live];
+    s.finish();
+    s.pass(5000);
+    s.pass(46 * 60000);
+    assert.equal(s.asked.length, 4);
+    const settle = () => {
+      for (const layer of s.live) if (layer.loading) layer[spoil](false);
+      s.pass(31000);
+    };
+    settle();
+    assert.deepEqual([...s.live], good);
+    assert.equal(s.state(), "data in 25% of this view");
+    for (let i = 0; i < 5; i++) s.pass(5000);
+    assert.equal(s.asked.length, 4);
+    s.pass(40000);
+    assert.equal(s.asked.length, 6);
+    assert.match(s.asked[5], /\.png\?r=\d+$/);
+    assert.notEqual(s.asked[5], s.asked[3]);
+    settle();
+    s.pass(60000);
+    assert.equal(s.asked.length, 6);
+    s.pass(65000);
+    assert.equal(s.asked.length, 8);
+    s.finish();
+    s.pass(5000);
+    assert.equal(s.live.size, 2);
+    assert(!s.live.has(good[0]));
+  }
+  const hung = await smokeStage("2026-12-25T12:00:00Z"),
+    [first, second] = hung.live;
+  first.finish(false);
+  first.finish();
+  second.finish();
+  hung.pass(5000);
+  hung.pass(61000);
+  for (const layer of hung.live) if (layer.loading) layer.hang(), layer.hang();
+  hung.pass(31000);
+  assert(hung.live.has(first) && hung.live.size === 2);
+});
+test("an early smoke picture is read again after the tab was hidden, and tiles out of view do not count", async () => {
+  const s = await smokeStage("2026-12-25T23:00:00Z");
+  s.finish();
+  s.hidden = true;
+  s.pass(8 * 3600000);
+  assert.equal(s.asked.length, 2);
+  s.hidden = false;
+  s.handlers.get("visibilitychange")();
+  assert.equal(s.asked.length, 4);
+  const away = await smokeStage("2026-12-25T23:00:00Z"),
+    [first, second] = away.live;
+  first.finish();
+  second.finish();
+  assert.match(first.url, /NOAA21/);
+  assert.match(second.url, /NOAA20/);
+  for (const layer of away.live) {
+    assert.equal(layer.options.referrerPolicy, "no-referrer");
+    assert.equal(layer.options.crossOrigin, "anonymous");
+    assert(layer.options.bounds);
+  }
+  away.pass(5000);
+  assert.equal(away.node.children[2].ariaLive, "off");
+  first.tiles.push({
+    complete: true,
+    naturalWidth: 0,
+    getBoundingClientRect: () => ({ left: 900, top: 0, right: 1412, bottom: 512 }),
+  });
+  away.handlers.get("moveend")();
+  away.draw();
+  assert.equal(away.state(), "data in 25% of this view");
+  first.tiles.at(-1).getBoundingClientRect = () => ({ left: 700, top: 0, right: 1212, bottom: 512 });
+  away.handlers.get("moveend")();
+  away.draw();
+  assert.match(away.state(), /incomplete$/);
+  assert.equal(away.node.children[2].ariaLive, "polite");
+  assert.match(away.node.innerHTML, /<small role="status">/);
+  away.pass(5000);
+  away.pass(61000);
+  assert.equal(away.asked.length, 4);
+  away.zoom = 8;
+  away.pass(5000);
+  const count = away.asked.length;
+  away.pass(120000);
+  away.pass(20 * 60000);
+  assert.equal(away.asked.length, count);
+  away.zoom = 5;
+  away.pass(5000);
+  assert.equal(away.asked.length, count + 2);
+});
+test("every smoke picture has its own address and leaves nothing behind", async () => {
+  const s = await smokeStage("2026-12-25T22:10:00Z");
+  s.finish();
+  s.pass(5000);
+  s.pass(46 * 60000);
+  s.finish();
+  s.pass(5000);
+  assert.equal(new Set(s.asked).size, 4);
+  s.pass(46 * 60000);
+  assert.equal(s.live.size, 4);
+  s.before.onclick();
+  assert.equal(s.live.size, 2);
+  assert(s.asked.slice(-2).every((url) => url.includes("2026-12-24")));
+  s.after.onclick();
+  s.finish();
+  s.pass(5000);
+  s.pass(46 * 60000);
+  assert.equal(s.live.size, 4);
+  s.overlay.remove();
+  assert.equal(s.live.size, 0);
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map((n) => s.module.wait(n) / 60000), [1, 2, 4, 8, 15, 15]);
+  const partly = await smokeStage("2026-12-25T12:00:00Z"),
+    old = [...partly.live];
+  const spoil = () => {
+    for (const layer of partly.live)
+      if (layer.loading) layer.finish(false), layer.finish();
+  };
+  spoil();
+  partly.pass(5000);
+  partly.pass(61000);
+  spoil();
+  partly.pass(5000);
+  assert.deepEqual([...partly.live], old);
+  partly.pass(61000);
+  assert.equal(partly.live.size, 2);
+  partly.pass(61000);
+  assert.equal(partly.live.size, 4);
+  partly.before.onclick();
+  spoil();
+  partly.pass(5000);
+  const count = partly.asked.length;
+  partly.pass(61000);
+  assert.equal(partly.asked.length, count + 2);
+  const again = await smokeStage("2026-12-25T22:10:00Z");
+  again.finish(false);
+  again.pass(5000);
+  again.pass(61000);
+  again.finish();
+  again.pass(5000);
+  again.pass(46 * 60000);
+  again.finish(false);
+  again.pass(5000);
+  again.pass(61000);
+  assert.equal(again.asked.length, 8);
+});
+test("the newest smoke day follows the clock and is read again while it can still fill in", async () => {
+  const s = await smokeStage("2026-12-25T21:58:00Z");
+  s.finish();
+  s.pass(1000);
+  const older = await smokeStage("2026-12-25T21:58:00Z");
+  for (let i = 0; i < 6; i++) older.before.onclick();
+  older.pass(180000);
+  assert.equal(older.last(), "2026-12-19");
+  s.hidden = true;
+  s.pass(180000);
+  assert.equal(s.last(), "2026-12-24");
+  s.hidden = false;
+  s.handlers.get("visibilitychange")();
+  assert.equal(s.last(), "2026-12-25");
+  s.finish();
+  s.pass(5000);
+  const count = s.asked.length;
+  s.pass(46 * 60000);
+  assert.equal(s.asked.length, count + 2);
+  s.finish();
+  s.pass(5000);
+  s.pass(9 * 3600000);
+  s.finish();
+  s.pass(5000);
+  const done = s.asked.length;
+  s.pass(3 * 3600000);
+  assert.equal(s.asked.length, done);
+});
+test("smoke loads on request, in Brazil only, and never feeds alerts", async () => {
+  const app = await fs.readFile("src/app.js", "utf8"),
+    html = await fs.readFile("src/index.html", "utf8");
+  assert(!html.includes("smoke.js"));
+  assert.match(app, /smokeOn = false;\s+async function toggleSmoke/);
+  assert.match(app, /if \(!us\)\s+\$\("#modes"\)\.insertAdjacentHTML\(\s+"beforeend",\s+'<button data-mode="smoke"/);
+  assert.match(app, /if \(m === "smoke"\) return toggleSmoke\(\);/);
+  for (const file of ["src/feeds.mjs", "cloudflare/notify.mjs", "cloudflare/poll.mjs"])
+    assert(!(await fs.readFile(file, "utf8")).includes("Deep_Blue"));
+  assert.equal(
+    (await request("smoke.js")).headers.get("content-type"),
+    "application/javascript; charset=UTF-8",
+  );
+});
 const wavesModule = async (extra = {}) => {
   const env = { window: {}, URLSearchParams, Date, ...extra };
   vm.runInNewContext(await fs.readFile("src/waves.js", "utf8"), env);
