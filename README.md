@@ -1,10 +1,12 @@
 # Geowatch
 
+[![Geowatch satellite map of Brazil showing wildfires, river levels, rain, power outages and public alerts](docs/geowatch.jpg)](https://geowatch.cc/)
+
 Geowatch by Tokens4Humanity is an interactive map of wildfires, river levels, power outages and public alerts in Brazil and the United States. Brazil’s optional rain layer shows hourly and three-hour gauge totals. Animated drops mark gauges that measured rain in the last hour. The app works without a CEMADEN account and hides the layer until it has readings. The US view separates tornado watches and warnings and lists recent earthquakes. Choose a country and a language independently. The browser requests one country's feeds at a time.
 
 Created by [@igmarinelli on X](https://x.com/igmarinelli). The map is for situational awareness. Follow local authorities and the utility for emergency instructions. Missing reports never establish normal service.
 
-[Open Geowatch](https://geo.tokens4humanity.com). Use the switch above **Layers** to choose **Power plants** (**Usinas elétricas** in Portuguese) for a separate, searchable map of Brazilian generating facilities and US thermal plants. Plants with recent availability issues appear first. A dark icon with a red minus indicates reported unavailability, and a yellow warning opens the details of a restriction, reduction or uncertain reading. Select a plant to compare installed capacity with dated output and regional demand where available. Brazil’s **Grid interruptions** history refers to load interrupted in the operator’s network. Neither plant animation nor a change in production establishes a current blackout. For current local distributor reports use **Alerts**.
+[Open Geowatch](https://geowatch.cc). Use the switch above **Layers** to choose **Power plants** (**Usinas elétricas** in Portuguese) for a separate, searchable map of Brazilian generating facilities and US thermal plants. Plants with recent availability issues appear first. A dark icon with a red minus indicates reported unavailability, and a yellow warning opens the details of a restriction, reduction or uncertain reading. Select a plant to compare installed capacity with dated output and regional demand where available. Brazil’s **Grid interruptions** history refers to load interrupted in the operator’s network. Neither plant animation nor a change in production establishes a current blackout. For current local distributor reports use **Alerts**.
 
 [How to contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [Report an issue](https://github.com/Tokens4Humanity/geowatch/issues/new)
 
@@ -132,6 +134,6 @@ node scripts/assemble.mjs
 
 ## Shareable maps
 
-Open [Brazil](https://geo.tokens4humanity.com/br) or the [United States](https://geo.tokens4humanity.com/usa) to select a country explicitly. The map guide links to public topics, cities, grid voltage bands, energy sources, states and plant profiles. The root still uses the saved country or a location hint. A link to a specific country takes precedence.
+Open [Brazil](https://geowatch.cc/br) or the [United States](https://geowatch.cc/usa) to select a country explicitly. The map guide links to public topics, cities, grid voltage bands, energy sources, states and plant profiles. The root still uses the saved country or a location hint. A link to a specific country takes precedence.
 
-The build generates complete HTML and a [sitemap](https://geo.tokens4humanity.com/sitemap.xml) from the same directory. Dated plant profiles use a checked-in extract from the public observations branch. The interactive map requests current records separately. Run `node scripts/search/catalog.mjs` when updating the registry extract and review changes to public URLs. See [search review](.agents/skills/geowatch-seo/SKILL.md) and [contributor guidance](llms.txt).
+The build generates complete HTML and a [sitemap](https://geowatch.cc/sitemap.xml) from the same directory. Dated plant profiles use a checked-in extract from the public observations branch. The interactive map requests current records separately. Run `node scripts/search/catalog.mjs` when updating the registry extract and review changes to public URLs. See [search review](.agents/skills/geowatch-seo/SKILL.md) and [contributor guidance](llms.txt).

@@ -475,7 +475,7 @@ function mailHarness() {
         "geowatch/unique-delivery-id-" + i,
       );
       const msg = JSON.parse(o.body);
-      assert.equal(msg.from, "Geowatch <alerts@tokens4humanity.com>");
+      assert.equal(msg.from, "Geowatch <alerts@geowatch.cc>");
       backup.push(msg);
       return Response.json({ id: "mock" });
     },
@@ -500,7 +500,7 @@ test("reserve at most 200 primary and 100 backup attempts across concurrent send
   );
   assert.equal(sent.length, 200);
   assert.deepEqual(sent[0].from, {
-    email: "alerts@tokens4humanity.com",
+    email: "alerts@geowatch.cc",
     name: "Geowatch",
   });
   assert.equal(backup.length, 100);

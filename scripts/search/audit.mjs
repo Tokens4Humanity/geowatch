@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { countries, voltages } from "./topics.mjs";
 
-const origin = "https://geo.tokens4humanity.com";
+const origin = "https://geowatch.cc";
 const root = "dist/public/";
 const read = (name) => fs.readFileSync(root + name, "utf8");
 const urls = read("sitemap.xml");
@@ -43,6 +43,8 @@ assert.deepEqual(
 assert.ok(read("robots.txt").includes("Sitemap: " + origin + "/sitemap.xml"));
 assert.doesNotMatch(read("robots.txt"), /^Disallow:\s*\/\s*$/im);
 assert.equal(read("llms.txt"), read("llm.txt"));
+assert.ok(read("llms.txt").includes(origin + "/sitemap.xml"));
+assert.doesNotMatch(read("llms.txt") + read("robots.txt"), /(?:geo|geowatch)\.tokens4humanity\.com/i);
 assert.ok(read("llms.txt").includes("geowatch-seo/SKILL.md"));
 const titles = new Set(),
   descriptions = new Set(),
@@ -83,7 +85,7 @@ for (const path of paths) {
   );
   assert.doesNotMatch(
     html,
-    /<meta[^>]+noindex|geowatch\.tokens4humanity\.com|<!-- map guide -->|>undefined</i,
+    /<meta[^>]+noindex|(?:geo|geowatch)\.tokens4humanity\.com|<!-- map guide -->|>undefined</i,
   );
   assert.ok(!titles.has(title), "Duplicate title " + title);
   assert.ok(!descriptions.has(desc), "Duplicate description " + path);

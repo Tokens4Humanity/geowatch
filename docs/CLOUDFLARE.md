@@ -36,11 +36,11 @@ npx wrangler r2 bucket lifecycle add geowatch-snapshots snapshots-2d snapshots/ 
 npx wrangler r2 bucket lifecycle add geowatch-snapshots stations-2d stations/ --expire-days 2
 ```
 
-Generate the ignored production configuration with the actual D1 ID. Only the operator for tokens4humanity.com should use this hostname. Forks must substitute their own hostname. Check the hostname is free of conflicting records or active service before routing traffic. Worker custom domains provision DNS and TLS in the same account. Do not configure a ChatGPT Sites CNAME for this deployment.
+Generate the ignored production configuration with the actual D1 ID. Only the operator for geowatch.cc should use this hostname. Forks must substitute their own hostname. Check the hostname is free of conflicting records or active service before routing traffic. Worker custom domains provision DNS and TLS in the same account. Do not configure a ChatGPT Sites CNAME for this deployment.
 
 ```sh
 export GEOWATCH_DATABASE_ID='replace-with-real-d1-uuid'
-export GEOWATCH_HOST='geo.tokens4humanity.com'
+export GEOWATCH_HOST='geowatch.cc'
 npm run cf:config
 npm run build
 npx wrangler d1 migrations apply geowatch --remote --config wrangler.production.jsonc
@@ -50,11 +50,11 @@ npx wrangler deploy --config wrangler.production.jsonc
 
 Keep credentials in the CLI keychain or CI secrets. The site has no admin endpoint. After propagation verify the certificate, R2 writes, queue backlog and D1 last_ok values over two cycles. If delivery fails, inspect Worker logs and the last_error field before retrying. Roll back a code regression with the previous Worker version. Keep D1 migrations backward compatible. Pause a failing adapter by setting enabled to 0 in D1. Re-enable with enabled set to 1 and due set to 0.
 
-### Production domain redirect
+### Production domain
 
-The Geowatch app and email links use `https://geo.tokens4humanity.com`. Before deploying, verify that the generated production configuration has exactly one custom domain, `geo.tokens4humanity.com`. Regenerate any older two-domain configuration with `npm run cf:config` using the variables above. Deploying a stale configuration can take the old hostname away from its redirect Worker.
+The app, canonical URLs and email links use `https://geowatch.cc`. Check that the generated configuration contains only this custom domain. The email sender is `alerts@geowatch.cc`. Changing the web address does not require migrating D1, R2 or the queue.
 
-The separately managed `gw-redirect` Worker owns `geowatch.tokens4humanity.com`. Leave its custom domain and DNS in place during app releases. The [reference handler](../cloudflare/redirect.mjs) documents the expected behavior. Verify that `curl -I 'https://geowatch.tokens4humanity.com/br/grid?country=BR'` returns HTTP 308 with the location `https://geo.tokens4humanity.com/br/grid?country=BR`, then check that the destination returns HTTP 200. Browsers carry over fragments such as confirmation and unsubscribe links. Never log those links.
+The domain owner manages both earlier addresses, `geo.tokens4humanity.com` and `geowatch.tokens4humanity.com`, separately. Never add either one to an app deployment. During a domain transition, attach the new address independently and deploy the Worker code without reconciling its custom domains until the owner has moved the old ones. The [reference handler](../cloudflare/redirect.mjs) describes the expected permanent redirects and is not deployed with the app. Preserve paths, query strings and browser fragments, including old confirmation and unsubscribe links. Never log those links.
 
 The subscription records stay in the same D1 database. Browser storage belongs to each hostname, so someone who verified on the old site may need to verify again to manage alerts on the new one. Existing alerts continue.
 
@@ -155,7 +155,7 @@ A failed country import preserves its previous file and allows the other country
 
 ## Email alerts
 
-The [production configuration](../scripts/production.mjs) enables Cloudflare Email Sending for `alerts@tokens4humanity.com` on the canonical deployment. On first installation apply all D1 migrations and set a high-entropy `ALERT_SECRET` with Wrangler secret put before accepting signup. Keep it in the secret store. Replacing it without migrating encrypted mailboxes will break delivery and existing credentials. Forks must set their own host, sending domain, links and limits. The static preview and local fixtures cannot send real mail. To pause delivery set EMAIL_ENABLED to false and redeploy. Pending requests stay in D1.
+The [production configuration](../scripts/production.mjs) enables Cloudflare Email Sending for `alerts@geowatch.cc` on the canonical deployment. On first installation apply all D1 migrations and set a high-entropy `ALERT_SECRET` with Wrangler secret put before accepting signup. Keep it in the secret store. Replacing it without migrating encrypted mailboxes will break delivery and existing credentials. Forks must set their own host, sending domain, links and limits. The static preview and local fixtures cannot send real mail. To pause delivery set EMAIL_ENABLED to false and redeploy. Pending requests stay in D1.
 
 ### Signup lifecycle
 

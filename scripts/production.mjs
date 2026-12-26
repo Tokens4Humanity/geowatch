@@ -9,11 +9,11 @@ if (
   throw Error("Provide the D1 database UUID");
 if (!/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/.test(host || ""))
   throw Error("Provide a bare hostname in your zone");
-if (host === "geowatch.tokens4humanity.com")
-  throw Error("The old hostname belongs to the redirect Worker. Use geo.tokens4humanity.com.");
+if (["geo.tokens4humanity.com", "geowatch.tokens4humanity.com"].includes(host))
+  throw Error("Legacy hostnames are reserved for redirects. Use geowatch.cc.");
 config.d1_databases[0].database_id = id;
 config.routes = [{ pattern: host, custom_domain: true }];
-if (host === "geo.tokens4humanity.com") {
+if (host === "geowatch.cc") {
   config.vars = { EMAIL_ENABLED: "true", EMAIL_ROLLING: "true" };
   config.send_email = [{ name: "EMAIL", allowed_sender_addresses: [sender] }];
 }

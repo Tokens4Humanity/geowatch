@@ -3,10 +3,10 @@
 export default {
   fetch(request) {
     const url = new URL(request.url);
-    if (url.hostname !== "geowatch.tokens4humanity.com")
+    if (!["geo.tokens4humanity.com", "geowatch.tokens4humanity.com"].includes(url.hostname))
       return new Response(null, { status: 404 });
     url.protocol = "https:";
-    url.host = "geo.tokens4humanity.com";
+    url.host = "geowatch.cc";
     url.port = "";
     return Response.redirect(url.href, 308);
   },

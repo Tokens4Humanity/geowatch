@@ -1,4 +1,4 @@
-export const sender = "alerts@tokens4humanity.com";
+export const sender = "alerts@geowatch.cc";
 const reserve = { day: 150, month: 2250 };
 export const edgeCap = {
   fire: 25,

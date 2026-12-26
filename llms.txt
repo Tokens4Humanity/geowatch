@@ -4,11 +4,11 @@
 
 ## Maps
 
-- [Brazil](https://geo.tokens4humanity.com/br) includes municipal alerts, river gauges, rain, wildfires and power interruptions.
-- [United States](https://geo.tokens4humanity.com/usa) includes wildfire perimeters, tornado bulletins, earthquakes and river gauges.
-- [Power plants](https://geo.tokens4humanity.com/power-plants) links to country, state, generation source and plant profiles.
-- [Transmission grid](https://geo.tokens4humanity.com/grid) covers line routes, substations and voltage filters.
-- [Sitemap](https://geo.tokens4humanity.com/sitemap.xml) lists all public map pages.
+- [Brazil](https://geowatch.cc/br) includes municipal alerts, river gauges, rain, wildfires and power interruptions.
+- [United States](https://geowatch.cc/usa) includes wildfire perimeters, tornado bulletins, earthquakes and river gauges.
+- [Power plants](https://geowatch.cc/power-plants) links to country, state, generation source and plant profiles.
+- [Transmission grid](https://geowatch.cc/grid) covers line routes, substations and voltage filters.
+- [Sitemap](https://geowatch.cc/sitemap.xml) lists all public map pages.
 
 ## Interpreting reports
 

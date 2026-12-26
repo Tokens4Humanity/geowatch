@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { countries, voltages } from "./topics.mjs";
 
-export const origin = "https://geo.tokens4humanity.com";
+export const origin = "https://geowatch.cc";
 const plants = JSON.parse(fs.readFileSync("scripts/search/plants.json"));
 const read = (file) => JSON.parse(fs.readFileSync("src/" + file + ".json"));
 const slug = (s) =>

@@ -1598,7 +1598,7 @@ test("HTML and plain text use the same signup links, keep raw URLs out of view, 
   const msg = f.sent[0];
   assert.deepEqual(msg.from, {
     name: "Geowatch",
-    email: "alerts@tokens4humanity.com",
+    email: "alerts@geowatch.cc",
   });
   assert.ok(msg.html.includes(">" + code + "</div>"));
   assert.match(msg.html, /Revisar alertas/);
@@ -1619,7 +1619,7 @@ test("HTML and plain text use the same signup links, keep raw URLs out of view, 
     const links = [...mail.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(links.length, 2);
     for (const link of links)
-      assert.equal(new URL(link).origin, "https://geo.tokens4humanity.com");
+      assert.equal(new URL(link).origin, "https://geowatch.cc");
     assert.ok(links.every((link) => mail.text.includes(link)));
     assert.ok(links[1].endsWith("#stop/" + removal));
     assert.doesNotMatch(mail.html, /<img|<script/);
@@ -1777,14 +1777,16 @@ test("outage mail skips rural reports, generic labels, and distant incidents in 
 
 test("legacy Geowatch links keep their path and query on the canonical HTTPS host", async () => {
   const { default: redirect } = await import("../cloudflare/redirect.mjs");
-  const home = "https://geo.tokens4humanity.com";
-  for (const path of ["/", "/?country=US", "/a%20b?x=%2F&x=2", "//example.org/", "/api/signup/stop/test"]) {
-    const req = new Request("http://geowatch.tokens4humanity.com" + path, {
-      method: path.startsWith("/api/") ? "POST" : "GET",
-    });
-    const res = redirect.fetch(req);
-    assert.equal(res.status, 308);
-    assert.equal(res.headers.get("location"), home + path);
+  const home = "https://geowatch.cc";
+  for (const host of ["geo.tokens4humanity.com", "geowatch.tokens4humanity.com"]) {
+    for (const path of ["/", "/?country=US", "/a%20b?x=%2F&x=2", "//example.org/", "/api/signup/stop/test"]) {
+      const req = new Request("http://" + host + path, {
+        method: path.startsWith("/api/") ? "POST" : "GET",
+      });
+      const res = redirect.fetch(req);
+      assert.equal(res.status, 308);
+      assert.equal(res.headers.get("location"), home + path);
+    }
   }
   assert.equal(redirect.fetch(new Request(home)).status, 404);
 });
@@ -1808,7 +1810,7 @@ test("app deployments only claim the canonical domain and leave the redirect ind
     });
   const readConfig = async () =>
     JSON.parse(await readFile(join(cwd, "wrangler.production.jsonc"), "utf8"));
-  for (const host of ["map.example.org", "geo.tokens4humanity.com"]) {
+  for (const host of ["map.example.org", "geowatch.cc"]) {
     const result = generate(host);
     assert.equal(result.status, 0, result.stderr);
     const config = await readConfig();
@@ -1816,8 +1818,14 @@ test("app deployments only claim the canonical domain and leave the redirect ind
     assert.deepEqual(config.routes, [{ pattern: host, custom_domain: true }]);
   }
   const canonical = await readConfig();
-  const legacy = generate("geowatch.tokens4humanity.com");
-  assert.notEqual(legacy.status, 0);
-  assert.match(legacy.stderr, /redirect Worker/);
-  assert.deepEqual(await readConfig(), canonical);
+  assert.deepEqual(canonical.vars, { EMAIL_ENABLED: "true", EMAIL_ROLLING: "true" });
+  assert.deepEqual(canonical.send_email, [
+    { name: "EMAIL", allowed_sender_addresses: ["alerts@geowatch.cc"] },
+  ]);
+  for (const host of ["geo.tokens4humanity.com", "geowatch.tokens4humanity.com"]) {
+    const legacy = generate(host);
+    assert.notEqual(legacy.status, 0);
+    assert.match(legacy.stderr, /reserved for redirects/);
+    assert.deepEqual(await readConfig(), canonical);
+  }
 });
