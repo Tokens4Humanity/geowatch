@@ -6117,6 +6117,103 @@ test("outage disk area follows customer share and has no invented denominator", 
   for (const total of [undefined, 0, 1, NaN, Infinity])
     assert.equal(outageSymbol({ n: 2, total }), "");
 });
+test("medical equipment counts appear only in large outages and never as people affected", async () => {
+  const source = await fs.readFile("src/app.js", "utf8"),
+    built = JSON.parse(await fs.readFile("dist/public/us-dme.json", "utf8")),
+    index = JSON.parse(await fs.readFile("src/uscountyindex.json", "utf8")),
+    asked = [],
+    geometry = {};
+  const cut = (from, to) =>
+    source.slice(source.indexOf(from), source.indexOf(to));
+  const env = {
+    geometry,
+    data: {},
+    language: "en",
+    needGeo: (key) => asked.push(key),
+    num: (n) => n.toLocaleString("en-US"),
+    ext: (url, name) => name,
+    pomUrl: "",
+    massUrl: "",
+    dmeUrl: "",
+    locale: () => "en-US",
+  };
+  env.t = (pt, en) => (env.language === "pt" ? pt : en);
+  const panel = vm.runInNewContext(
+    cut("function outageShare(", "function outageSymbol(") +
+      cut("function usPowerInfo(", "async function usAlerts(") +
+      ";usPowerInfo",
+    env,
+  );
+  const text = (a) =>
+    panel({ id: "23009", county: "MEC009", source: "pom", providers: [], ...a })
+      .replace(/<[^>]+>/g, "");
+  const large = { n: 100, total: 2000 };
+  for (const a of [{ n: 99, total: 1000 }, { n: 100, total: 2001 }, { n: 900 }])
+    assert.doesNotMatch(text(a), /Medicare/);
+  assert.equal(asked.length, 0);
+  assert.doesNotMatch(text(large), /Medicare/);
+  assert.deepEqual(asked, ["us-dme"]);
+  geometry["us-dme"] = {
+    at: "2026-12-15",
+    rows: { 23009: 1727, 1: 11, 2: 0, 3: 99, 4: 100 },
+  };
+  assert.match(
+    text(large),
+    /1,727 people on Medicare in this county have a claim for .*How many of them lost power is unknown\..*call 911\..*data from Dec 15, 2026\. Medicare only\./,
+  );
+  assert.match(text({ ...large, id: "1" }), /Up to 11 people/);
+  assert.match(text({ ...large, id: "3" }), /Up to 99 people/);
+  assert.doesNotMatch(text({ ...large, id: "4" }), /Up to/);
+  for (const id of ["2", "09110"])
+    assert.doesNotMatch(text({ ...large, id }), /Medicare/);
+  env.language = "pt";
+  assert.match(
+    text(large),
+    /1,727 pessoas do Medicare neste condado .*Não se sabe quantas estão sem luz\..*ligue para o 911.*Só inclui pessoas do Medicare\./,
+  );
+  assert.match(text({ ...large, id: "3" }), /Até 99 pessoas/);
+  assert.match(built.at, /^20\d\d-\d\d-\d\d$/);
+  const codes = Object.keys(built.rows);
+  assert.ok(codes.length >= 0.95 * Object.keys(index).length);
+  assert.ok(codes.every((c) => index[c]));
+  assert.ok(
+    Object.values(built.rows).every(
+      (n) => Number.isSafeInteger(n) && (n === 0 || n >= 11),
+    ),
+  );
+});
+test("a late file refreshes only the open panel that uses it", async () => {
+  const source = await fs.readFile("src/app.js", "utf8");
+  for (const [us, k, expected] of [
+    [true, "power", 1],
+    [true, "river", 0],
+    [false, "river", 1],
+    [false, "power", 0],
+    [true, undefined, 0],
+  ]) {
+    let details = 0;
+    const needGeo = vm.runInNewContext(
+      source.slice(
+        source.indexOf("function needGeo("),
+        source.indexOf("function matchRiver("),
+      ) + ";needGeo",
+      {
+        us,
+        selected: k && { k },
+        geometry: {},
+        geoPending: new Set(),
+        get: async () => ({}),
+        draw() {},
+        detail: () => details++,
+        setTimeout() {},
+      },
+    );
+    needGeo("file");
+    needGeo("file");
+    await new Promise((done) => setImmediate(done));
+    assert.equal(details, expected);
+  }
+});
 test("CPFL keeps municipalities it spells differently and drops mismatched codes", async () => {
   const source = await fs.readFile("src/feeds.mjs", "utf8");
   const power = vm.runInNewContext(source.split("export {")[0] + ";power");

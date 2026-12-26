@@ -1758,6 +1758,11 @@ main p.comparison {
 main p.comparison.power {
   color: #945500;
 }
+main .medical {
+  border-left: 3px solid #945500;
+  margin: 12px 0;
+  padding-left: 12px;
+}
 main .projection summary {
   font-size: 13px;
   color: var(--blue);

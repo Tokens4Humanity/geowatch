@@ -2354,7 +2354,7 @@
       .then((db) => {
         geometry[key] = db;
         draw();
-        if (!us && selected?.k === "river") detail();
+        if (selected?.k === (us ? "power" : "river")) detail();
       })
       .catch(() => {
         setTimeout(() => geoPending.delete(key), 30000);
@@ -3408,6 +3408,7 @@
       : "";
   }
   const pomUrl = "https://poweroutmap.com/";
+  const dmeUrl = "https://empowerprogram.hhs.gov/";
   const powerCredit = () =>
     ext(pomUrl, "Power Out Map") + " · " + ext(massUrl, "MassOutage");
   function usPowerInfo(a) {
@@ -3425,6 +3426,7 @@
           ) +
           "</p>"
         : "") +
+      medicalNote(a) +
       "<p>" +
       t("Estimativa parcial do condado.", "Partial county estimate.") +
       " " +
@@ -3466,6 +3468,38 @@
           ) +
           "</p>"
         : "")
+    );
+  }
+  // A count for the whole county would mislead beside a small outage.
+  const DME_SHARE = 0.05,
+    DME_OUT = 100;
+  function medicalNote(a) {
+    if (!(outageShare(a) >= DME_SHARE && a.n >= DME_OUT)) return "";
+    needGeo("us-dme");
+    const n = geometry["us-dme"]?.rows[a.id];
+    if (!n) return "";
+    return (
+      '<div class="medical"><p><b>' +
+      // HHS shows any count from 1 to 10 as 11, which can inflate small totals.
+      (n < 100 ? t("Até ", "Up to ") : "") +
+      num(n) +
+      "</b>" +
+      t(
+        " pessoas do Medicare neste condado têm registro de equipamento médico que precisa de eletricidade, como concentradores de oxigênio, respiradores e cadeiras de rodas motorizadas. Não se sabe quantas estão sem luz.",
+        " people on Medicare in this county have a claim for medical equipment that needs electricity, such as oxygen concentrators, ventilators and powered wheelchairs. How many of them lost power is unknown.",
+      ) +
+      "</p><p>" +
+      t("Em uma emergência, ligue para o 911.", "In an emergency, call 911.") +
+      "</p><small>" +
+      ext(dmeUrl, "HHS emPOWER") +
+      " · " +
+      t("dados de ", "data from ") +
+      new Date(geometry["us-dme"].at + "T12:00:00Z").toLocaleDateString(
+        locale(),
+        { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
+      ) +
+      t(". Só inclui pessoas do Medicare.", ". Medicare only.") +
+      "</small></div>"
     );
   }
   async function usAlerts(feed) {
@@ -3972,6 +4006,14 @@
         gaLinks() +
         ".</p>" +
         georgiaReport() +
+        "<p>" +
+        ext(dmeUrl, "HHS emPOWER") +
+        ": " +
+        t(
+          "pessoas do Medicare com registro de equipamento médico que precisa de eletricidade, por condado. Aparece no painel quando pelo menos 5% dos clientes monitorados, e no mínimo 100, estão sem luz. É uma cópia datada, não uma contagem de pessoas afetadas, e não inclui quem está fora do Medicare.",
+          "people on Medicare with a claim for medical equipment that needs electricity, by county. Shown in the panel when at least 5% of tracked customers, and no fewer than 100, are out. It is a dated copy, not a count of people affected, and leaves out anyone not on Medicare.",
+        ) +
+        "</p>" +
         "<p>" +
         ext(
           "https://www.weather.gov/media/directives/010_pdfs/pd01003020curr.pdf",
