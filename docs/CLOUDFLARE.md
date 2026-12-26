@@ -52,9 +52,9 @@ Keep credentials in the CLI keychain or CI secrets. The site has no admin endpoi
 
 ### Production domain redirect
 
-The canonical map and email links use `https://geo.tokens4humanity.com`. The production config keeps the old custom domain attached for DNS and TLS. A separate [Worker route](../wrangler.redirect.jsonc) takes precedence on that hostname and returns HTTP 308 to the same path and query on the new host. The browser carries over fragments such as confirmation and unsubscribe links. Never log those links.
+The Geowatch app and email links use `https://geo.tokens4humanity.com`. Before deploying, verify that the generated production configuration has exactly one custom domain, `geo.tokens4humanity.com`. Regenerate any older two-domain configuration with `npm run cf:config` using the variables above. Deploying a stale configuration can take the old hostname away from its redirect Worker.
 
-Only the Tokens4Humanity operator should deploy this route. After verifying the new hostname, run `npx wrangler deploy --config wrangler.redirect.jsonc` once and whenever the redirect changes. Check `curl -I 'https://geowatch.tokens4humanity.com/?country=US'` for a single redirect to `https://geo.tokens4humanity.com/?country=US`. Forks should skip this step.
+The separately managed `gw-redirect` Worker owns `geowatch.tokens4humanity.com`. Leave its custom domain and DNS in place during app releases. The [reference handler](../cloudflare/redirect.mjs) documents the expected behavior. Verify that `curl -I 'https://geowatch.tokens4humanity.com/br/grid?country=BR'` returns HTTP 308 with the location `https://geo.tokens4humanity.com/br/grid?country=BR`, then check that the destination returns HTTP 200. Browsers carry over fragments such as confirmation and unsubscribe links. Never log those links.
 
 The subscription records stay in the same D1 database. Browser storage belongs to each hostname, so someone who verified on the old site may need to verify again to manage alerts on the new one. Existing alerts continue.
 

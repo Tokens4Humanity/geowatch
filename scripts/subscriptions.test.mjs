@@ -1787,3 +1787,36 @@ test("legacy Geowatch links keep their path and query on the canonical HTTPS hos
   }
   assert.equal(redirect.fetch(new Request(home)).status, 404);
 });
+
+test("app deployments only claim the canonical domain and leave the redirect independent", async (t) => {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtemp, copyFile, readFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join, resolve } = await import("node:path");
+  const cwd = await mkdtemp(join(tmpdir(), "geowatch-config-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await copyFile("wrangler.jsonc", join(cwd, "wrangler.jsonc"));
+  const generate = (host) =>
+    spawnSync(process.execPath, [resolve("scripts/production.mjs")], {
+      cwd,
+      env: {
+        GEOWATCH_DATABASE_ID: "12345678-1234-1234-1234-123456789abc",
+        GEOWATCH_HOST: host,
+      },
+      encoding: "utf8",
+    });
+  const readConfig = async () =>
+    JSON.parse(await readFile(join(cwd, "wrangler.production.jsonc"), "utf8"));
+  for (const host of ["map.example.org", "geo.tokens4humanity.com"]) {
+    const result = generate(host);
+    assert.equal(result.status, 0, result.stderr);
+    const config = await readConfig();
+    assert.equal(config.route, undefined);
+    assert.deepEqual(config.routes, [{ pattern: host, custom_domain: true }]);
+  }
+  const canonical = await readConfig();
+  const legacy = generate("geowatch.tokens4humanity.com");
+  assert.notEqual(legacy.status, 0);
+  assert.match(legacy.stderr, /redirect Worker/);
+  assert.deepEqual(await readConfig(), canonical);
+});
