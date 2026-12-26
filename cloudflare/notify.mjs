@@ -136,6 +136,7 @@ export async function matchEvents(id, item, s, now, station) {
       if (
         !has(topic) ||
         !r.id ||
+        r.kept ||
         !(r.t <= now && r.end > now) ||
         !r.paths?.some(
           (path, i) =>

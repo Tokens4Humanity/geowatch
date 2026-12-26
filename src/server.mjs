@@ -30,6 +30,7 @@ export default {
         "/geowatch-v29.js",
         "/geowatch-v30.js",
         "/geowatch-v31.js",
+        "/geowatch-v32.js",
       ].includes(url.pathname)
         ? "/app.js"
         : url.pathname;
@@ -99,7 +100,9 @@ export default {
         if (!read) {
           if (!key.startsWith("us"))
             cities ??= JSON.parse(assets["/cities.json"][1]);
-          read = collect(key, cities, q).finally(() => pending.delete(id));
+          read = collect(key, cities, q)
+            .then((next) => (key === "alert" ? keepAlerts(item?.rows || [], next) : next))
+            .finally(() => pending.delete(id));
           pending.set(id, read);
         }
         item = await read;

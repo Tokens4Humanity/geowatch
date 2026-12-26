@@ -180,6 +180,7 @@ test("incident coverage, flood stage, stale readings, opt-in and country isolati
     { ...r, end: now },
     { ...r, holes: [[ring]] },
     { ...r, paths: [] },
+    { ...r, kept: true },
   ])
     assert.equal((await events("alert", other)).length, 0);
   for (const other of [
