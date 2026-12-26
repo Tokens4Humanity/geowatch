@@ -91,6 +91,15 @@ These services send CORS headers, so the browser reads them directly, with the s
 
 **Drawing.** All outlines are simplified to 0.0001 degree, about 11 m. A sector smaller than 7 pixels is drawn as a dot that is larger than the area. Records with an unknown grade or unreadable geometry are skipped and the label says "incomplete". The label also separates "no sectors mapped here", "loading…" and "unavailable". A failed cell is requested again after 1, 2, 4 and 8 minutes and then every 15 minutes while it stays in view.
 
+## Civil Defense warnings that leave the feed
+
+In readings every 10 minutes on 26 December 2026, every message left the CAP feed 12.0 to 12.3 hours after it was sent. Some were still valid. Two heat warnings for Santa Catarina, `205760/2026` and `205761/2026`, were in it at 02:42 UTC and gone at 02:52 UTC, with no cancellation in the feed. They were valid until 01:00 UTC on 27 December.
+
+- **What is kept.** A warning that was on the map, is still valid, was sent at least 11 hours 45 minutes ago and is no longer in the feed. It stays until it expires, or for seven days after it was sent if that comes first. Its panel says that it left the feed and may have changed.
+- **What is not kept.** A warning that leaves the feed earlier, because it may have been withdrawn. One that a later message updates or cancels. One followed by a newer warning from the same office for the same event and the same area that lasts at least as long. Offices sometimes replace a warning this way, without a reference to the old one.
+- **Limits.** The feed gives no reason when a message disappears, so a warning withdrawn after about 12 hours looks the same as one that aged out. So does one withdrawn while Geowatch could not read the feed, if reading resumes after those 11 hours 45 minutes. A replacement that covers a different area or ends sooner does not remove the older warning, so both can appear. If a replacement is withdrawn while the older warning is still listed, the older one can be kept. A warning that starts only after it has left the feed is never seen.
+- **Emails.** A kept warning never starts an email.
+
 ## INMET warnings
 
 The National Institute of Meteorology publishes forecasts of dangerous weather by area. The browser reads [`avisos/ativos`](https://apiprevmet3.inmet.gov.br/avisos/ativos) directly, without cookies or a referrer, and only while the overlay is on.

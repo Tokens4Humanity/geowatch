@@ -577,7 +577,8 @@ function compactAlerts(rows) {
 function alerts(xml, now) {
   if (!xml.includes("<feed") || !xml.includes("</feed>")) throw Error("CAP");
   let out = [],
-    replaced = new Set();
+    replaced = new Set(),
+    listed = [];
   for (const a of xml.split("<entry>").slice(1)) {
     const field = (key) => {
       const start = a.indexOf("<" + key + ">");
@@ -585,6 +586,7 @@ function alerts(xml, now) {
       const end = a.indexOf("</" + key + ">", start);
       return end < 0 ? "" : decode(a.slice(start + key.length + 2, end).trim());
     };
+    listed.push(field("identifier"));
     if (field("status") != "Actual" || field("scope") != "Public") continue;
     if (["Update", "Cancel"].includes(field("msgType")))
       field("references")
@@ -624,6 +626,7 @@ function alerts(xml, now) {
       event: field("event").split(" - ").pop(),
       text: field("description") || field("headline"),
       source: field("senderName"),
+      sent: Date.parse(field("sent")),
       t,
       end,
       paths,
@@ -631,7 +634,37 @@ function alerts(xml, now) {
       lng,
     });
   }
-  return out.filter((a) => !replaced.has(a.id));
+  out = out.filter((a) => !replaced.has(a.id));
+  out.seen = [...listed, ...replaced];
+  return out;
+}
+// Civil Defense drops a message about 12 hours after sending it, even one still in force.
+// One that leaves earlier may have been withdrawn, so it is not kept.
+function keepAlerts(old, item) {
+  const seen = new Set(item.rows.seen),
+    kept = old.filter((row) => {
+      const age = item.at - row.sent;
+      return (
+        !seen.has(row.id) &&
+        row.end > item.at &&
+        age >= 11.75 * 3600000 &&
+        age < 7 * 86400000
+      );
+    }),
+    all = [...item.rows, ...kept];
+  // Offices replace a warning with a new one that has no reference to it.
+  const renewed = (row) =>
+    all.some(
+      (next) =>
+        next.sent > row.sent &&
+        next.end >= row.end &&
+        next.source === row.source &&
+        next.event === row.event &&
+        JSON.stringify(next.paths) === JSON.stringify(row.paths),
+    );
+  for (const row of kept)
+    if (!renewed(row)) item.rows.push({ ...row, kept: true });
+  return item;
 }
 // Only classify explicit provider labels. A municipality reference cannot locate a fault.
 function isRural(area) {
@@ -1392,7 +1425,7 @@ async function collect(key, cities, q) {
   }
   return { at, rows, partial };
 }
-export { collect, origins, isRural, scopePower };
+export { collect, origins, isRural, scopePower, keepAlerts };
 
 // Stream only the fixed, public, country-specific payload. The data branch
 // survives an upstream publishing interruption and contains its own as-of dates.

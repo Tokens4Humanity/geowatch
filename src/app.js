@@ -3505,7 +3505,12 @@
             "Área do aviso do NWS. A trajetória não é determinada pelo marcador.",
             "NWS alert area. The marker does not track a tornado’s path.",
           )
-        : "";
+        : a.kept
+          ? t(
+              "Este aviso saiu do feed oficial antes do fim da validade, sem cancelamento que o Geowatch tenha visto. Ele pode ter mudado. Confirme com a Defesa Civil (199).",
+              "This alert left the official feed before it expired, with no cancellation seen by Geowatch. It may have changed. Confirm with civil defense (199).",
+            )
+          : "";
     return (
       (note ? "<p>" + note + "</p>" : "") +
       "<p>" +
@@ -5167,8 +5172,8 @@
         ) +
         "<p>" +
         t(
-          "Avisos públicos vigentes com polígonos.",
-          "Active public warnings with polygons. Official messages remain in Portuguese.",
+          "Avisos públicos vigentes com polígonos. O feed oficial retira cada aviso cerca de 12 horas após o envio. O Geowatch mantém no mapa os que ainda estão na validade e indica isso no aviso.",
+          "Active public warnings with polygons. Official messages remain in Portuguese. The official feed drops each warning about 12 hours after it is sent. Geowatch keeps those still in force on the map and says so on the warning.",
         ) +
         "</p>" +
         "<h2>" +

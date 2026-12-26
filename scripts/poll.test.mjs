@@ -10,6 +10,7 @@ import {
   activeCount,
   retrySeconds,
 } from "../cloudflare/poll.mjs";
+import preview from "../worker/index.js";
 import { collect, origins, usOrigins } from "../worker/cloud.mjs";
 
 function harness() {
@@ -100,6 +101,147 @@ test("duplicate delivery, parser failure, expiry and recovery", async () => {
   assert.equal((await snapshot(env, "uspower", t)).delayed, undefined);
   assert.equal(store.size, 1);
   assert.equal(retrySeconds(20), 3600);
+});
+const hour = 3600;
+const capEntry = (
+  id,
+  sent,
+  hours,
+  { type = "Alert", reference = "", source = id, shift = 0, event = "flood" } = {},
+) =>
+  `<entry><identifier>${id}</identifier><status>Actual</status><scope>Public</scope><msgType>${type}</msgType><sent>${new Date(sent * 1000).toISOString()}</sent><senderName>${source}</senderName><event>${event}</event><expires>${new Date((sent + hours * hour) * 1000).toISOString()}</expires><references>${reference}</references><polygon>-20,${-40 - shift} -21,${-41 - shift} -21,${-40 - shift} -20,${-40 - shift}</polygon></entry>`;
+async function alertPolls(run) {
+  const { env, batches, db, store } = harness(),
+    original = globalThis.fetch,
+    clock = Date.now;
+  const poll = async (t, ...entries) => {
+    Date.now = () => t * 1000;
+    db.exec("UPDATE sources SET due=0,lease_until=0");
+    await schedule(env, t);
+    const job = batches.at(-1).find((j) => j.id === "alert");
+    globalThis.fetch = async () =>
+      new Response("<feed>" + entries.join("") + "</feed>");
+    const result = await pollOne(env, job, collect, () => t);
+    if (result !== "published") return result;
+    return (await snapshot(env, "alert", t)).rows.map(
+      (r) => r.id + (r.kept ? " kept" : ""),
+    );
+  };
+  try {
+    await run(poll, { db, store });
+  } finally {
+    globalThis.fetch = original;
+    Date.now = clock;
+  }
+}
+const start = Date.parse("2026-12-25T15:00:00Z") / 1000;
+test("a valid warning outlives the 12 hours Civil Defense keeps it in the feed", () =>
+  alertPolls(async (poll) => {
+    const entry = capEntry;
+    let t;
+    const long = entry("long", start, 34),
+      short = entry("short", start, 13),
+      gone = entry("gone", start + 6 * hour, 34),
+      late = entry("late", start + 7 * hour, 40);
+    t = start + 8 * hour;
+    assert.deepEqual(await poll(t, long, short, gone, late), ["long", "short", "gone", "late"]);
+    t = start + 12 * hour + 120;
+    assert.deepEqual(await poll(t, late), ["late", "long kept", "short kept"]);
+    t = start + 14 * hour;
+    assert.deepEqual(await poll(t, late), ["late", "long kept"]);
+    t = start + 20 * hour;
+    assert.deepEqual(await poll(t), ["late kept", "long kept"]);
+    const cancel = entry("c", t, 5, { type: "Cancel", reference: "CENAD,long,2026-12-25T12:00:00-03:00" });
+    assert.deepEqual(await poll(t, cancel), ["late kept"]);
+    assert.deepEqual(await poll(t), ["late kept"]);
+    t = start + 47 * hour;
+    assert.deepEqual(await poll(t), []);
+    t = start + 48 * hour;
+    const stuck = entry("stuck", t, 9000);
+    assert.deepEqual(await poll(t, stuck), ["stuck"]);
+    t += 6.9 * 24 * hour;
+    assert.deepEqual(await poll(t), ["stuck kept"]);
+    t += 0.2 * 24 * hour;
+    assert.deepEqual(await poll(t), []);
+  }));
+test("a warning is kept only from 11 hours 45 minutes and never listed twice", () =>
+  alertPolls(async (poll) => {
+    const a = capEntry("a", start, 34),
+      b = capEntry("b", start + 0.1 * hour, 34);
+    assert.deepEqual(await poll(start + 11.6 * hour, a, b), ["a", "b"]);
+    assert.deepEqual(await poll(start + 11.7 * hour, b), ["b"]);
+    await poll(start + 11.72 * hour, a, b);
+    assert.deepEqual(await poll(start + 11.8 * hour, b), ["b", "a kept"]);
+    assert.deepEqual(await poll(start + 11.9 * hour, a, b), ["a", "b"]);
+    assert.deepEqual(await poll(start + 12.2 * hour), ["a kept", "b kept"]);
+    assert.deepEqual(await poll(start + 12.3 * hour, a), ["a", "b kept"]);
+  }));
+test("a renewed warning replaces the kept one only for the same area and at least as long", () =>
+  alertPolls(async (poll) => {
+    const source = "office",
+      old = capEntry("old", start, 34, { source });
+    const next = (id, hours, more) =>
+      capEntry(id, start + 5 * hour, hours, { source, ...more });
+    const early = start + 11.9 * hour,
+      late = start + 12.2 * hour;
+    for (const [other, keeps] of [
+      [next("same", 29), false],
+      [next("shorter", 20), true],
+      [next("elsewhere", 29, { shift: 1 }), true],
+      [next("office2", 29, { source: "office2" }), true],
+      [next("heat", 29, { event: "heat" }), true],
+    ]) {
+      await poll(early, old, other);
+      assert.equal((await poll(late, other)).includes("old kept"), keeps);
+      assert.equal((await poll(late)).includes("old kept"), keeps);
+      await poll(start + 60 * hour);
+    }
+    const later = next("later", 29);
+    await poll(early, old, later);
+    assert.deepEqual(await poll(start + 17.2 * hour), ["later kept"]);
+  }));
+test("an unreadable or missing previous snapshot does not block new warnings", () =>
+  alertPolls(async (poll, { store }) => {
+    const a = capEntry("a", start, 34),
+      b = capEntry("b", start + 6 * hour, 34);
+    for (const bad of ["{", "null", '{"rows":1}', '{"rows":[null]}', null]) {
+      await poll(start + 11.9 * hour, a, b);
+      for (const key of store.keys())
+        bad === null ? store.delete(key) : store.set(key, bad);
+      assert.deepEqual(await poll(start + 12.2 * hour, b), ["b"]);
+    }
+    await poll(start + 11.9 * hour, a, b);
+    const get = store.get;
+    store.get = () => {
+      throw Error("R2");
+    };
+    assert.equal(await poll(start + 12.2 * hour, b), "failed");
+    store.get = get;
+    assert.deepEqual(await poll(start + 12.3 * hour, b), ["b", "a kept"]);
+  }));
+test("the standalone preview keeps the same warnings and the panel says so", async () => {
+  const original = globalThis.fetch,
+    clock = Date.now;
+  const load = async (t, ...entries) => {
+    Date.now = () => t * 1000;
+    globalThis.fetch = async () =>
+      new Response("<feed>" + entries.join("") + "</feed>");
+    const res = await preview.fetch(new Request("http://localhost/api/alert"));
+    return (await res.json()).rows.map((r) => r.id + (r.kept ? " kept" : ""));
+  };
+  try {
+    const a = capEntry("a", start, 34);
+    assert.deepEqual(await load(start + 11.9 * hour, a), ["a"]);
+    assert.deepEqual(await load(start + 12.2 * hour), ["a kept"]);
+    assert.deepEqual(await load(start + 34.1 * hour), []);
+  } finally {
+    globalThis.fetch = original;
+    Date.now = clock;
+  }
+  assert.match(
+    readFileSync("src/app.js", "utf8"),
+    /a\.kept\s*\?\s*t\(\s*"Este aviso saiu do feed oficial/,
+  );
 });
 test("history keeps one count per half hour in a fixed one-day ring", async () => {
   const { env, db, batches } = harness();

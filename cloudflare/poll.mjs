@@ -1,3 +1,4 @@
+import { keepAlerts } from "../worker/cloud.mjs";
 // All persisted times are Unix seconds. A queue delivery can happen more than once.
 const seconds = () => Math.floor(Date.now() / 1000);
 export async function schedule(env, now = seconds()) {
@@ -66,6 +67,20 @@ export async function history(env, us, now = seconds()) {
 }
 export const retrySeconds = (failures) =>
   Math.min(3600, 60 * 2 ** Math.min(6, failures));
+// Read before the feed and cut to the few rows about to leave it, so two full copies are never in memory.
+// A read error fails the poll and preserves the rows. An unreadable snapshot must not block new warnings.
+async function agingAlerts(env, key, at) {
+  const text = await (await env.SNAPSHOTS.get(key))?.text();
+  if (!text) return [];
+  try {
+    return JSON.parse(text).rows.filter(
+      (row) => row.end > at && at - row.sent > 11 * 3600000,
+    );
+  } catch {
+    console.warn("Previous alerts unreadable");
+    return [];
+  }
+}
 export async function pollOne(env, body, collect, now = seconds) {
   const { id, token } = body;
   const start = now();
@@ -78,9 +93,14 @@ export async function pollOne(env, body, collect, now = seconds) {
   if (!row) return "skipped";
   let item;
   try {
+    const old =
+      id === "alert" && row.object_key
+        ? await agingAlerts(env, row.object_key, start * 1000)
+        : [];
     item = await collect(id);
     if (!Array.isArray(item?.rows) || !Number.isFinite(item.at))
       throw Error("Invalid result");
+    if (id === "alert") keepAlerts(old, item);
   } catch (reason) {
     const error = /^(Upstream [0-9]{3}|CEMADEN [a-z0-9 -]{1,20})$/.test(
       reason?.message,
