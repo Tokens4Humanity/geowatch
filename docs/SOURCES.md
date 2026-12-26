@@ -22,6 +22,7 @@ The adapters and exact request parameters live in [feeds.mjs](../src/feeds.mjs).
 | BR | Satellite cloud overlay | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) GOES-East clean infrared. Optional context that the browser requests from the provider. Cloud tops are not rain and never trigger alerts. The [evaluation](WEATHER.md) lists latency and limits. |
 | BR | Smoke and particles overlay | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/), aerosol optical depth from the NOAA-20 and NOAA-21 satellites. Optional daily picture that the browser requests from the provider. It does not measure the air near the ground and never triggers alerts. See [the evaluation](WEATHER.md#smoke-and-particles-in-brazil). |
 | BR | Geological risk areas | [SGB risk sectors](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial/risco/MapServer). Optional context that the browser requests from the provider. Bundled copies fill São Paulo ([GeoSampa](https://geosampa.prefeitura.sp.gov.br)) and 53 municipalities (IBGE and Cemaden, 2018). State and city services, read live, cover 86 municipalities, 41 of them in no other source here. Dated surveys, not alerts. Many municipalities are missing. See [below](#geological-risk-areas-in-brazil). |
+| BR | Mining dams on alert | [ANM](https://www.gov.br/anm/pt-br/assuntos/barragens), the National Mining Agency. Optional overlay from a dated copy. It never triggers alerts. See [mining dams](#mining-dams-on-alert-in-brazil). |
 | BR | Coastal wave overlay | [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api), Météo-France MFWAM model, CC BY 4.0. A model forecast for 47 points off the coast that the browser requests from the provider. It is not a warning or a measurement and never triggers alerts. See [coastal waves](#coastal-waves). |
 | US | Coastal wave overlay | [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api), Météo-France MFWAM at 68 offshore locations, plus [NWS alerts](https://www.weather.gov/documentation/services-web-alerts), High Surf Warning and High Surf Advisory only, with outlines from the [NOAA watch and warning map service](https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1). Official text that the browser requests from the provider. The overlay never triggers alerts. See [coastal waves](#coastal-waves). |
 
@@ -99,6 +100,20 @@ In readings every 10 minutes on 26 December 2026, every message left the CAP fee
 - **What is not kept.** A warning that leaves the feed earlier, because it may have been withdrawn. One that a later message updates or cancels. One followed by a newer warning from the same office for the same event and the same area that lasts at least as long. Offices sometimes replace a warning this way, without a reference to the old one.
 - **Limits.** The feed gives no reason when a message disappears, so a warning withdrawn after about 12 hours looks the same as one that aged out. So does one withdrawn while Geowatch could not read the feed, if reading resumes after those 11 hours 45 minutes. A replacement that covers a different area or ends sooner does not remove the older warning, so both can appear. If a replacement is withdrawn while the older warning is still listed, the older one can be kept. A warning that starts only after it has left the feed is never seen.
 - **Emails.** A kept warning never starts an email.
+
+## Mining dams on alert in Brazil
+
+The basemap menu for Brazil has an optional overlay of the mining dams that the National Mining Agency (ANM) lists at an alert or emergency level. It is off by default and never feeds alerts, emails or the marker layers. The code is [dams.js](../src/dams.js).
+
+- **What is drawn.** One numbered mark per dam: A for *nível de alerta*, then emergency levels 1, 2 and 3, with 3 the most severe. On 25 December 2026 there were 75: 10 on alert, 59 at level 1, 5 at level 2 and 1 at level 3.
+- **A dated copy.** The browser reads `dams-br.json` from this site and never contacts ANM. The label states the day of the copy and, after 30 days, that it may be out of date. A level can change at any time, so the copy can be wrong before that.
+- **What it is not.** It is not an evacuation order or a civil defense alert. A dam that is not listed is not necessarily safe. Water and hydropower dams are outside this register.
+- **Reading.** [dams_br.py](../scripts/dams_br.py) asks ANM's public map service for dams with `IDNivelEmergencial` from 0 to 3. ANM's own web map gives the meaning of the codes. The script stops, and keeps the previous file, if the answer is empty, cut or has a missing or unknown level, a repeated dam or a dam without a position. It also stops if the total falls below half of the previous copy.
+- **Comparison.** ANM's October 2026 bulletin listed 77 dams on 1 November. Seven dams changed level between then and the copy, which explains the whole difference.
+- **Left out.** The operator, because it can be the full name of a private person. Dam names are kept as registered, and a few may echo a person's name. Flood zones, because they are studies of hypothetical failures with uneven dates and labels.
+- **Terms.** The map service states no license. The monthly bulletin allows reproduction with credit. ANM is credited in the label and in Sources.
+
+Run `python3 scripts/dams_br.py` to refresh the copy. It needs only the Python standard library.
 
 ## INMET warnings
 

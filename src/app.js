@@ -1962,6 +1962,44 @@
     }
     top();
   }
+  let damsAttempt = 0,
+    dams = null,
+    damsOn = false;
+  async function toggleDams() {
+    damsOn = !damsOn;
+    $("#modes").hidden = true;
+    if (!damsOn) dams = dams?.remove();
+    try {
+      if (damsOn && !window.geowatchDams)
+        await import("/dams.js" + (damsAttempt ? "?retry=" + damsAttempt : ""));
+      if (damsOn && !dams)
+        dams = window.geowatchDams(map, {
+          t,
+          esc,
+          dialog,
+          close: () => $("#dialog").close(),
+        });
+    } catch {
+      damsOn = false;
+      damsAttempt++;
+      dialog(
+        t("Barragens indisponíveis", "Dams unavailable"),
+        "<p>" +
+          t(
+            "Não foi possível carregar as barragens.",
+            "The dams could not load.",
+          ) +
+          '</p><button class="primary" id="retryDams">' +
+          t("Tentar de novo", "Retry") +
+          "</button>",
+      );
+      $("#retryDams").onclick = () => {
+        $("#dialog").close();
+        toggleDams();
+      };
+    }
+    top();
+  }
   let wavesAttempt = 0,
     waves = null,
     wavesOn = false;
@@ -4163,6 +4201,16 @@
           (smokeOn ? icon("check", 17) : "") +
           "</button>",
       );
+    if (!us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="dams" aria-pressed="' +
+          damsOn +
+          '">' +
+          t("Barragens em alerta", "Mining dams on alert") +
+          (damsOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     $("#modes").insertAdjacentHTML(
       "beforeend",
       '<button data-mode="waves" aria-pressed="' +
@@ -4176,10 +4224,11 @@
     risk?.render();
     inmet?.render();
     smoke?.render();
+    dams?.render();
     waves?.render();
     // Collect only newly mounted panels. Reattaching existing ones resets focus.
     for (const panel of document.querySelectorAll(
-      "#stage > :is(#weather, #risk, #inmet, #smoke, #waves)",
+      "#stage > :is(#weather, #risk, #inmet, #smoke, #dams, #waves)",
     )) {
       if (!$("#legends"))
         $("#mapTools").insertAdjacentHTML("beforebegin", '<div id="legends"></div>');
@@ -4377,7 +4426,7 @@
       ? initialStatePath
       : "/power-plants" + (plantType ? "/"+plantType : ""));
     if (gridMode) return routes.visit(country,entry.bands[gridLevel] || "/grid");
-    const overlay = Object.entries({weather:skyOn,smoke:smokeOn,risk:riskOn,inmet:inmetOn,waves:wavesOn}).find(([,on])=>on);
+    const overlay = Object.entries({weather:skyOn,smoke:smokeOn,risk:riskOn,inmet:inmetOn,dams:damsOn,waves:wavesOn}).find(([,on])=>on);
     const key = overlay ? overlay[0] : enabled.size === 1 ? [...enabled][0] : "";
     routes.visit(country,topic[key] || "");
   }
@@ -4975,6 +5024,16 @@
         t(
           "avisos meteorológicos do Instituto Nacional de Meteorologia (INMET), lidos direto da fonte quando a camada está ligada. São previsões e não substituem os alertas da Defesa Civil.",
           "weather warnings from Brazil's National Institute of Meteorology (INMET), read straight from the source while the overlay is on. They are forecasts and do not replace civil defense alerts.",
+        ) +
+        "</p><p>" +
+        ext(
+          "https://www.gov.br/anm/pt-br/assuntos/barragens",
+          t("Barragens em alerta", "Mining dams on alert"),
+        ) +
+        ": " +
+        t(
+          "barragens de mineração em nível de alerta ou de emergência segundo a Agência Nacional de Mineração (ANM). É uma cópia com a data na legenda, não uma leitura ao vivo, e o nível pode ter mudado. Barragens de água e de usinas não entram. Não são alertas da Defesa Civil.",
+          "mining dams at an alert or emergency level according to Brazil's National Mining Agency (ANM). It is a copy, dated in the label, not a live reading, and a level may have changed. Water and hydropower dams are not included. They are not civil defense alerts.",
         ) +
         "</p><p>" +
         ext(
@@ -5937,7 +5996,7 @@
   $("#sources").onclick = sources;
   $("#subscribe").onclick = $("#bell").onclick = () => checkSubscription(true);
   $("#style").onclick = () => ($("#modes").hidden = !$("#modes").hidden);
-  const overlays = {weather:toggleSky, risk:toggleRisk, inmet:toggleInmet, smoke:toggleSmoke, waves:toggleWaves};
+  const overlays = {weather:toggleSky, risk:toggleRisk, inmet:toggleInmet, smoke:toggleSmoke, dams:toggleDams, waves:toggleWaves};
   $("#modes").onclick = (e) => {
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;

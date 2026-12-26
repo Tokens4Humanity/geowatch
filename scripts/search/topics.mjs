@@ -72,6 +72,12 @@ export const countries = {
         "Veja a distribuição de aerossóis sobre o Brasil nas imagens de satélite e compare com os focos de queimadas registrados na região.",
         "A medida inclui poeira e poluição em toda a coluna de ar. Nuvens podem impedir a leitura. A imagem não mede a qualidade do ar ao nível da rua.",
       ],
+      dams: [
+        "mining-dams",
+        "Barragens de mineração em alerta",
+        "Veja no mapa as barragens de mineração do Brasil que a Agência Nacional de Mineração lista em nível de alerta ou de emergência.",
+        "O mapa usa uma cópia datada e o nível pode ter mudado. Uma barragem fora da lista não é necessariamente segura. Em emergência, siga as sirenes e a Defesa Civil (199).",
+      ],
       waves: [
         "coastal-waves",
         "Ondas no litoral brasileiro",

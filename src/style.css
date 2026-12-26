@@ -550,7 +550,8 @@ footer .line button {
 #weather,
 #risk,
 #inmet,
-#smoke {
+#smoke,
+#dams {
   padding: 8px 11px;
   border-radius: 12px;
   background: #0b1c2be0;
@@ -561,7 +562,8 @@ footer .line button {
 #weather strong,
 #risk strong,
 #inmet strong,
-#smoke strong {
+#smoke strong,
+#dams strong {
   display: block;
   font-size: 13px;
   font-weight: 600;
@@ -570,6 +572,7 @@ footer .line button {
 #weather [role],
 #inmet [role],
 #smoke [role],
+#dams [role],
 #risk [role] {
   color: #ffc861;
 }
@@ -593,15 +596,18 @@ footer .line button {
 #weather :is(small, a),
 #risk :is(small, a),
 #inmet :is(small, a, button),
-#smoke :is(small, a, button) {
+#smoke :is(small, a, button),
+#dams :is(small, a, button) {
   color: inherit;
   font: inherit;
 }
-#inmet small {
+#inmet small,
+#dams small {
   display: block;
   white-space: pre-line;
 }
-#inmet small:empty {
+#inmet small:empty,
+#dams small:empty {
   display: none;
 }
 #inmet i {
@@ -615,7 +621,8 @@ footer .line button {
   display: inline-block;
   margin-right: 6px;
 }
-#inmet button {
+#inmet button,
+#dams button {
   display: block;
   margin: 5px 0;
   padding: 5px 9px;
@@ -623,7 +630,8 @@ footer .line button {
   background: #ffffff24;
   font-weight: 600;
 }
-#inmet button[hidden] {
+#inmet button[hidden],
+#dams button[hidden] {
   display: none;
 }
 #smoke small {
@@ -681,6 +689,74 @@ footer .line button {
   width: var(--tile) !important;
   height: var(--tile) !important;
 }
+#dams span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 3px 10px 3px 0;
+}
+#dams i,
+#damList i,
+.dam i {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-style: normal;
+}
+#dams i::before,
+#damList i::before,
+.dam i::before {
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid #111827;
+  border-radius: 3px;
+  background: var(--level);
+  content: "";
+  transform: rotate(45deg);
+}
+#dams b,
+#damList b,
+.dam b {
+  position: relative;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.dam {
+  display: grid;
+  place-items: center;
+}
+.dam i::before {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.dam.picked i::before {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px #0b6cff;
+}
+#damList h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 6px;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+#damList button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+#damList small {
+  display: block;
+}
 #map .leaflet-weather-pane {
   z-index: 250;
   pointer-events: none;
@@ -697,6 +773,9 @@ body:not(.us) #map.plain .leaflet-weather-pane {
     top: 12px;
     left: 12px;
     width: min(204px, calc(100% - 156px));
+  }
+  #dams.chosen [role] + small {
+    display: none;
   }
   #stage:has(#modes:not([hidden])) #legends {
     visibility: hidden;

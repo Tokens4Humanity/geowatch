@@ -12,6 +12,7 @@ for (let file of [
   "risk.js",
   "inmet.js",
   "smoke.js",
+  "dams.js",
   "waves.js",
   "style.css",
   "leaflet.css",
@@ -31,6 +32,7 @@ for (let file of [
   "channels.json",
   "risk-sp.json",
   "risk-ibge.json",
+  "dams-br.json",
   "grid.json",
   "grid-us.json",
   ...fs.readdirSync("src").filter((f) => /^regional-(us|br)(-[-0-9_]+)?\.json$/.test(f)),
@@ -97,11 +99,11 @@ for (const path of Object.keys(assets)) {
   }
   fs.copyFileSync(
     "src/" + name,
-    output + "/" + (name === "app.js" ? "geowatch-v32.js" : name),
+    output + "/" + (name === "app.js" ? "geowatch-v33.js" : name),
   );
 }
 // Keep the last HTML release usable while caches roll over.
-for (const version of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31])
+for (const version of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32])
   fs.copyFileSync("src/app.js", output + "/geowatch-v" + version + ".js");
 const stations = JSON.parse(read("backup.json")).river.rows.map((r) => r.q);
 fs.writeFileSync(
