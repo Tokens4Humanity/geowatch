@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+# Audit the index in isolation, including partially staged files.
+git ls-files --error-unmatch scripts/search/audit.mjs >/dev/null 2>&1 || exit 0
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+git checkout-index --all --prefix="$temp/"
+cd "$temp"
+node scripts/assemble.mjs
+node scripts/search/audit.mjs

@@ -1,0 +1,67 @@
+name: Search visibility
+on:
+  push:
+    branches-ignore: [observations]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check public pages for each new project commit and the merged result
+        env:
+          BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          base="$BEFORE"
+          if ! git rev-parse -q --verify "$base^{commit}" >/dev/null; then
+            base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+          fi
+          commits=$(git rev-list --reverse "$base..HEAD")
+          previous=$(mktemp)
+          export LC_ALL=C
+          if git cat-file -e "$base:scripts/search/audit.mjs" 2>/dev/null; then
+            tree=$(mktemp -d)
+            git archive "$base" | tar -xf - -C "$tree"
+            (cd "$tree" && node scripts/assemble.mjs)
+            sort "$tree/dist/public/sitemap.xml" > "$previous"
+            rm -rf "$tree"
+          fi
+          for rev in ${commits:-HEAD}; do
+            echo "Inspecting $rev"
+            if ! git cat-file -e "$rev:scripts/search/audit.mjs" 2>/dev/null; then
+              if git cat-file -e "$rev^:scripts/search/audit.mjs" 2>/dev/null; then exit 1; fi
+              continue
+            fi
+            tree=$(mktemp -d)
+            git archive "$rev" | tar -xf - -C "$tree"
+            if ! (cd "$tree" && node scripts/assemble.mjs && node scripts/search/audit.mjs); then
+              echo "::warning::Search review failed on $rev"
+              if [ "$(git rev-parse "$rev")" = "$(git rev-parse HEAD)" ]; then exit 1; fi
+              continue
+            fi
+            current=$(mktemp)
+            sort "$tree/dist/public/sitemap.xml" > "$current"
+            added=$(comm -13 "$previous" "$current" | grep -c '<loc>' || true)
+            lost=$(comm -23 "$previous" "$current" | grep -c '<loc>' || true)
+            echo "* $rev — $added URLs added, $lost removed since the previous build" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$lost" -gt 0 ]; then
+              echo "::warning::Review $lost removed URLs for possible redirects"
+              comm -23 "$previous" "$current" | grep '<loc>' | sed -n '1,30p'
+            fi
+            mv "$current" "$previous"
+            rm -rf "$tree"
+          done
+          test -f scripts/search/audit.mjs

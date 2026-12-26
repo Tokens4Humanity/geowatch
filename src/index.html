@@ -22,10 +22,11 @@
       crossorigin
     />
     <link rel="stylesheet" href="/leaflet.css" />
-    <link rel="stylesheet" href="/style.css?v=24" />
+    <link rel="stylesheet" href="/style.css?v=25" />
     <script defer src="/leaflet.js"></script>
     <script defer src="/satellite.js"></script>
-    <script defer src="/geowatch-v30.js"></script>
+    <script defer src="/routes.js?v=1"></script>
+    <script defer src="/geowatch-v31.js"></script>
   </head>
   <body class="pending">
     <aside>
@@ -61,7 +62,9 @@
         <footer>
           <button id="subscribe" class="primary"></button>
           <div class="line">
-            <button id="sources"></button><button id="refresh"></button>
+            <button id="sources"></button>
+            <button id="guideButton" aria-haspopup="dialog">Guide</button>
+            <button id="refresh"></button>
           </div>
           <div id="creator">
             <a
@@ -91,6 +94,20 @@
       <div id="credit"></div>
     </div>
     <div role="status" id="subscriptionNotice"></div>
+    <dialog id="mapGuide" aria-labelledby="guideHeading">
+      <form method="dialog" class="line head">
+        <h2 id="guideHeading">Map guide</h2>
+        <button aria-label="Close" id="guideClose">×</button>
+      </form>
+      <!-- map guide -->
+    </dialog>
+    <noscript>
+      <style>
+        body.pending { display: block; overflow: auto; }
+        body.pending aside, body.pending #stage, #mapGuide form { display: none; }
+        #mapGuide { display: block; position: static; max-height: none; margin: auto; box-shadow: none; padding-top: 30px; }
+      </style>
+    </noscript>
     <dialog id="dialog"></dialog>
   </body>
 </html>

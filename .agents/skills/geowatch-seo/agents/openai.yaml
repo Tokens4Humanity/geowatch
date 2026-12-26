@@ -1,0 +1,4 @@
+interface:
+  display_name: "Geowatch search review"
+  short_description: "Review country routes, metadata and sitemap coverage"
+  default_prompt: "Use $geowatch-seo to review the current Geowatch diff and check its public pages before committing."

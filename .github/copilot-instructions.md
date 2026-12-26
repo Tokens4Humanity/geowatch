@@ -1,0 +1,1 @@
+Review every commit for search impact using the [Geowatch search skill](../.agents/skills/geowatch-seo/SKILL.md). Run `npm run seo:check` with Node 24 and report any affected public URLs. Keep country-specific map behavior, guide content, canonical metadata and sitemap entries in sync. Keep personal and temporary alert data out of search pages.

@@ -1,0 +1,21 @@
+# Geowatch
+
+> Interactive maps of public infrastructure and reported events in Brazil and the United States. Use the country in the URL to determine coverage.
+
+## Maps
+
+- [Brazil](https://geo.tokens4humanity.com/br) includes municipal alerts, river gauges, rain, wildfires and power interruptions.
+- [United States](https://geo.tokens4humanity.com/usa) includes wildfire perimeters, tornado bulletins, earthquakes and river gauges.
+- [Power plants](https://geo.tokens4humanity.com/power-plants) links to country, state, generation source and plant profiles.
+- [Transmission grid](https://geo.tokens4humanity.com/grid) covers line routes, substations and voltage filters.
+- [Sitemap](https://geo.tokens4humanity.com/sitemap.xml) lists all public map pages.
+
+## Interpreting reports
+
+Use the timestamp and source in each record. Capacity, output and availability are different measurements. A missing reading does not establish a power outage. City profiles use a reference point. They cannot establish impact at an address.
+
+## For contributors
+
+- [Project search skill](https://github.com/Tokens4Humanity/geowatch/blob/main/.agents/skills/geowatch-seo/SKILL.md) explains how to check every commit and add a useful public map destination with a canonical URL, unique metadata, links and sitemap coverage.
+- [Data sources](https://github.com/Tokens4Humanity/geowatch/blob/main/docs/SOURCES.md)
+- [Repository](https://github.com/Tokens4Humanity/geowatch)

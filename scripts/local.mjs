@@ -4,7 +4,7 @@ import worker from "../worker/index.js";
 http
   .createServer(async (req, res) => {
     try {
-      if (/^\/(index.html|app.js|style.css|icon.svg)?$/.test(req.url)) {
+      if (/^\/(app.js|style.css|icon.svg)$/.test(req.url)) {
         res.setHeader(
           "content-type",
           req.url.endsWith("js")
@@ -16,7 +16,7 @@ http
                 : "text/html",
         );
         return res.end(
-          fs.readFileSync("src" + (req.url === "/" ? "/index.html" : req.url)),
+          fs.readFileSync("src" + req.url),
         );
       }
       const response = await worker.fetch(

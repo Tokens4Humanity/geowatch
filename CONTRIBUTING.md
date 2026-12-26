@@ -30,3 +30,9 @@ To run the same checks from your branch, fetch `origin/main` and use Python 3.12
 python3 -m pip install --only-binary=:all: lingua-language-detector==2.0.2
 python3 -I .github/community.py "$(git merge-base origin/main HEAD)"
 ```
+
+## Search visibility
+
+Review every change with the [Geowatch search skill](.agents/skills/geowatch-seo/SKILL.md). Run `npm run seo:check` on Node 24. It builds the map and checks every static destination offline. The search workflow checks application commits and the combined pull request. The separate observations branch only publishes measurements.
+
+To check exactly what you stage, install the repository hook with `git config --local core.hooksPath .githooks` if you have no existing hooks. Otherwise call `.githooks/pre-commit` from your current hook. Keep credentials and personal locations out of all pages and examples.

@@ -372,7 +372,8 @@ test("weather radar label states only what is drawn", async () => {
     style = await fs.readFile("src/style.css", "utf8");
   assert(!html.includes("weather"));
   assert.equal(app.match(/\/weather\.js/g).length, 1);
-  assert.match(app, /if \(m === "weather"\) return toggleSky\(\);/);
+  assert.match(app, /weather:\s*toggleSky\b/);
+  assert.match(app, /overlays\[m\]\(\)\.then\(viewURL\)/);
   assert.match(app, /geowatchWeather\(map, t, stamp, country\)/);
   assert.match(
     app,
@@ -6835,7 +6836,8 @@ test("risk areas load on request, in Brazil only, and never feed alerts", async 
   assert(!html.includes("risk.js"));
   assert.equal(app.match(/\/risk\.js/g).length, 1);
   assert.match(app, /if \(!us\)\s+\$\("#modes"\)\.insertAdjacentHTML\(\s+"beforeend",\s+'<button data-mode="risk"/);
-  assert.match(app, /if \(m === "risk"\) return toggleRisk\(\);/);
+  assert.match(app, /risk:\s*toggleRisk\b/);
+  assert.match(app, /overlays\[m\]\(\)\.then\(viewURL\)/);
   assert.equal(
     (await request("risk.js")).headers.get("content-type"),
     "application/javascript; charset=UTF-8",
@@ -7384,7 +7386,8 @@ test("smoke loads on request, in Brazil only, and never feeds alerts", async () 
   assert(!html.includes("smoke.js"));
   assert.match(app, /smokeOn = false;\s+async function toggleSmoke/);
   assert.match(app, /if \(!us\)\s+\$\("#modes"\)\.insertAdjacentHTML\(\s+"beforeend",\s+'<button data-mode="smoke"/);
-  assert.match(app, /if \(m === "smoke"\) return toggleSmoke\(\);/);
+  assert.match(app, /smoke:\s*toggleSmoke\b/);
+  assert.match(app, /overlays\[m\]\(\)\.then\(viewURL\)/);
   for (const file of ["src/feeds.mjs", "cloudflare/notify.mjs", "cloudflare/poll.mjs"])
     assert(!(await fs.readFile(file, "utf8")).includes("Deep_Blue"));
   assert.equal(
@@ -7646,7 +7649,8 @@ test("coastal waves load on request and never feed alerts or email", async () =>
   assert(!html.includes("waves.js"));
   assert.equal(app.match(/\/waves\.js/g).length, 1);
   assert.match(app, /wavesOn = false;/);
-  assert.match(app, /if \(m === "waves"\) return toggleWaves\(\);/);
+  assert.match(app, /waves:\s*toggleWaves\b/);
+  assert.match(app, /overlays\[m\]\(\)\.then\(viewURL\)/);
   assert.equal(
     (await request("waves.js")).headers.get("content-type"),
     "application/javascript; charset=UTF-8",

@@ -99,15 +99,24 @@
     c === "US" ? t("Estados Unidos", "United States") : t("Brasil", "Brazil");
   const flag = (c) =>
     '<span aria-hidden="true">' + (c === "US" ? "🇺🇸" : "🇧🇷") + "</span>";
+  const routes = typeof geowatchRoutes === "undefined" ? null : geowatchRoutes;
+  const entry = routes?.initial || {};
+  const initialStatePath = entry.state ? location.pathname.replace(/^\/(br|usa)/, "") : "";
   function setLanguageMetadata() {
     document.documentElement.lang = locale();
+    if (routes) {
+      $("#guideButton").textContent = t("Guia", "Guide");
+      $("#guideHeading").textContent = t("Guia do mapa", "Map guide");
+      $("#guideClose").setAttribute("aria-label",t("Fechar","Close"));
+      return;
+    }
     document.title = "Geowatch - " + t(
       "Falta de energia, nível dos rios e alertas de queimadas",
       "Power outages, river levels and wildfire alerts",
     );
   }
   setLanguageMetadata();
-  const savedCountry =
+  const savedCountry = ({br:"BR",usa:"US"})[entry.region] ||
     new URLSearchParams(location.search).get("country") ||
     stored("geowatch.country");
   let country = ["BR", "US"].includes(savedCountry) ? savedCountry : null;
@@ -177,6 +186,7 @@
     const next = await chooseCountry(country);
     if (next === country) return;
     stream.abort();
+    if (routes) return routes.switchCountry(next);
     if (stored("geowatch.country") === next)
       location.replace(location.pathname);
     else location.replace("?country=" + next);
@@ -267,7 +277,9 @@
   let plantMode = false,
     plants = null,
     plant = null,
-    plantType = "",
+    plantType = entry.kind || "",
+    plantState = entry.state || "",
+    initialPlant = entry.id,
     plantError = false,
     plantPending = false,
     lastPlantCheck = 0,
@@ -475,6 +487,15 @@
       indexPlantReports(d);
       plants = d;
       lastPlantCheck = Date.now();
+      if (plantMode && initialPlant) {
+        const target = d.rows.find(r => r[0] === initialPlant);
+        initialPlant = null;
+        if (target) openPlant(target, false);
+        else $("#subscriptionNotice").textContent = t("Usina ausente do cadastro atual.", "Plant missing from the current registry.");
+      } else if (plantMode && plantState && !plant) {
+        const points = d.rows.filter(r=>r[3]===plantState).map(r=>[r[6],r[7]]);
+        if (points.length) map.fitBounds(points,{padding:[55,55],maxZoom:9,animate:false});
+      }
       if (plant) {
         plant = d.rows.find((r) => r[0] === plant[0]) || null;
         if (!plant) document.body.classList.remove("detail");
@@ -491,6 +512,10 @@
   }
   // One of "alerts", "plants" or "grid".
   function setView(next) {
+    if (next !== "plants") {
+      initialPlant = null;
+      plantState = "";
+    }
     plantMode = next === "plants";
     gridMode = next === "grid";
     document.body.classList.toggle("plant-mode", plantMode || gridMode);
@@ -507,9 +532,11 @@
       loadPlants();
     if (gridMode && !grid) loadGrid();
   }
-  function openPlant(r) {
+  function openPlant(r, update = true) {
     if (!r) return;
     plant = r;
+    if (plantState && plantState !== r[3]) plantState = "";
+    if (update) routes?.visit(country, "/power-plants", "plantIds", r[0]);
     if (plantType && plantType !== r[2]) plantType = "";
     results.hidden = true;
     query.value = "";
@@ -560,6 +587,7 @@
       gap = z > 7 ? px + 6 : px + 17;
     const dotCells = new Set();
     function place(r, reserve = false) {
+      if (plantState && r[3] !== plantState) return;
       if (plantType && r[2] !== plantType) return;
       const pos = [r[6], r[7]];
       if (!extent.contains(pos)) return;
@@ -630,6 +658,7 @@
       const groups = new Map();
       for (const row of plants.rows) {
         if (
+          (plantState && row[3] !== plantState) ||
           reserved.has(row) ||
           !extent.contains([row[6], row[7]]) ||
           row[2] === plant?.[2]
@@ -879,13 +908,11 @@
     const kinds = us
       ? ["", "gas", "coal", "nuclear", "thermal"]
       : ["", "hydro", "wind", "thermal", "solar", "nuclear"];
-    const choices = plantType
-      ? plants.rows.filter((r) => r[2] === plantType)
-      : plants.rows;
+    const choices = plants.rows.filter(r=>(!plantType || r[2]===plantType) && (!plantState || r[3]===plantState));
     const grid = t("Interrupções na rede", "Grid interruptions");
     m.innerHTML =
       '<div><div class="plant-head"><h2>' +
-      (us ? t("Térmicas", "Thermal plants") : t("Geração", "Generation")) +
+      (plantState || (us ? t("Térmicas", "Thermal plants") : t("Geração", "Generation"))) +
       '</h2><select id="plantType" aria-label="' +
       t("Tipo de usina", "Plant type") +
       '">' +
@@ -902,6 +929,7 @@
         )
         .join("") +
       "</select></div>" +
+      (plantState ? '<button class="text" id="allStates">' + t("Ver todos os estados", "Show all states") + "</button>" : "") +
       (us
         ? "<p>" +
           t("Geração mensal · ", "Monthly generation · ") +
@@ -954,9 +982,15 @@
         plantLimit += 30;
         plantPanel();
       };
+    if (plantState) $("#allStates").onclick = () => {
+      plantState = "";
+      fit();
+      clear();
+    };
     $("#plantType").onchange = (e) => {
       plantLimit = 30;
       plantType = e.target.value;
+      if (!plantState) viewURL();
       main();
       draw();
     };
@@ -974,14 +1008,15 @@
     checked = 0,
     mode = "sat",
     labels = true,
-    enabled = new Set(types),
+    enabled = new Set(entry.layer ? [entry.layer] : types),
+    rainKept = !entry.layer || entry.layer === "rain",
     reportData = {},
     focus = null;
   // Registry of transmission infrastructure. It never carries a live status.
   let gridMode = false,
     grid = null,
     gridSite = null,
-    gridLevel = "",
+    gridLevel = entry.level || "",
     gridError = false,
     gridPending = false,
     gridLimit = 30;
@@ -1666,6 +1701,7 @@
     $("#gridLevel").onchange = (e) => {
       gridLimit = 30;
       gridLevel = e.target.value;
+      viewURL();
       main();
       if (+gridLevel >= 4 && map.getZoom() < (+gridLevel === 4 ? 7 : 9))
         map.setZoom(+gridLevel === 4 ? 7 : 9, { animate: false });
@@ -2456,7 +2492,6 @@
       ? 20 + (70 * a.h1) / 305
       : (a.h1 === 0 ? 10 : 0) + (9 * a.h3) / 1144;
   const rainAge = (a) => Math.floor((Date.now() - a.t) / 60000);
-  let rainKept = true;
   // The layer joins the interface with the first published reading and leaves it when the source is switched off.
   function rainLayer() {
     const at = types.indexOf("rain"),
@@ -4312,6 +4347,8 @@
           "</p>");
     $("#toggle").onclick = () => {
       enabled = on ? new Set() : new Set(types);
+      rainKept = !on;
+      viewURL();
       main();
       draw();
     };
@@ -4321,12 +4358,26 @@
         (b.onclick = () => {
           let k = b.dataset.k;
           enabled.has(k) ? enabled.delete(k) : enabled.add(k);
+          if (!us && !types.includes("rain")) rainKept = enabled.size > 1;
+          viewURL();
           main();
           draw();
         }),
     );
   }
+  function viewURL() {
+    if (!routes) return;
+    const topic = entry.topics[us ? "usa" : "br"];
+    if (plantMode) return routes.visit(country, plantState
+      ? initialStatePath
+      : "/power-plants" + (plantType ? "/"+plantType : ""));
+    if (gridMode) return routes.visit(country,entry.bands[gridLevel] || "/grid");
+    const overlay = Object.entries({weather:skyOn,smoke:smokeOn,risk:riskOn,inmet:inmetOn,waves:wavesOn}).find(([,on])=>on);
+    const key = overlay ? overlay[0] : enabled.size === 1 ? [...enabled][0] : "";
+    routes.visit(country,topic[key] || "");
+  }
   function clear() {
+    viewURL();
     plant = null;
     gridSite = null;
     selected = null;
@@ -4339,6 +4390,7 @@
     if (!a) return;
     if (a.k !== "city") enabled.add(a.k);
     selected = a;
+    if (a.k === "city" && a.id != null) routes?.visit(country, "", "cityIds", a.id);
     document.body.classList.remove("expanded");
     document.body.classList.add("detail");
     $("#main").scrollTop = 0;
@@ -5880,14 +5932,11 @@
   $("#sources").onclick = sources;
   $("#subscribe").onclick = $("#bell").onclick = () => checkSubscription(true);
   $("#style").onclick = () => ($("#modes").hidden = !$("#modes").hidden);
+  const overlays = {weather:toggleSky, risk:toggleRisk, inmet:toggleInmet, smoke:toggleSmoke, waves:toggleWaves};
   $("#modes").onclick = (e) => {
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
-    if (m === "weather") return toggleSky();
-    if (m === "risk") return toggleRisk();
-    if (m === "inmet") return toggleInmet();
-    if (m === "smoke") return toggleSmoke();
-    if (m === "waves") return toggleWaves();
+    if (Object.hasOwn(overlays, m)) return overlays[m]().then(viewURL);
     if (m === "labels") labels = !labels;
     else {
       mode = m;
@@ -5939,6 +5988,8 @@
   };
   $("#brand").onclick = () => {
     if (plantMode || gridMode) setView("alerts");
+    enabled = new Set(types);
+    rainKept = true;
     clear();
     fit();
   };
@@ -6351,13 +6402,22 @@
   new ResizeObserver(() => {
     map.invalidateSize({ pan: false });
     if (plant) map.panTo([plant[6], plant[7]], { animate: false });
-    else if (!selected && map.getZoom() < 6) fit(region);
+    else if (!selected && !plantState && map.getZoom() < 6) fit(region);
     else if (selected) map.panTo(placeOf(selected), { animate: false });
     draw();
   }).observe($("#stage"));
+  plantMode = entry.view === "plants";
+  gridMode = entry.view === "grid";
+  document.body.classList.toggle("plant-mode", plantMode || gridMode);
   top();
   main();
   draw();
+  if (plantMode) loadPlants();
+  if (gridMode) {
+    if (+gridLevel >= 4) map.setView(us ? [33.75,-84.39] : [-23.55,-46.63], +gridLevel===4?7:9, {animate:false});
+    loadGrid();
+  }
+  if (entry.overlay) overlays[entry.overlay]();
   Promise.all(
     (us
       ? ["usplaces", "usboundaries", "usoutline"]
@@ -6366,6 +6426,10 @@
   ).then((r) => {
     [cities, states, bounds, directory] = r;
     borders();
+    if (entry.city && cities[entry.city] && !plantMode && !gridMode && !selected) {
+      const id = entry.city;
+      pick({k:"city",id,uid:"city"+id,name:cityName(id),lat:cities[id][1],lng:cities[id][2]});
+    }
     refresh();
     setInterval(() => {
       if (!document.hidden) refresh();

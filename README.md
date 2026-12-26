@@ -129,3 +129,9 @@ blender -b -t 6 -P art/tornado.py -- 0 36 232
 node art/tornado.mjs
 node scripts/assemble.mjs
 ```
+
+## Shareable maps
+
+Open [Brazil](https://geo.tokens4humanity.com/br) or the [United States](https://geo.tokens4humanity.com/usa) to select a country explicitly. The map guide links to public topics, cities, grid voltage bands, energy sources, states and plant profiles. The root still uses the saved country or a location hint. A link to a specific country takes precedence.
+
+The build generates complete HTML and a [sitemap](https://geo.tokens4humanity.com/sitemap.xml) from the same directory. Dated plant profiles use a checked-in extract from the public observations branch. The interactive map requests current records separately. Run `node scripts/search/catalog.mjs` when updating the registry extract and review changes to public URLs. See [search review](.agents/skills/geowatch-seo/SKILL.md) and [contributor guidance](llms.txt).

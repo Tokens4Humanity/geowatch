@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import {searchAssets} from "./search/pages.mjs";
 const read = (n) => fs.readFileSync("src/" + n, "utf8");
 fs.mkdirSync("worker", { recursive: true });
 const assets = {};
@@ -6,6 +7,7 @@ for (let file of [
   "index.html",
   "app.js",
   "satellite.js",
+  "routes.js",
   "weather.js",
   "risk.js",
   "inmet.js",
@@ -68,6 +70,8 @@ for (let file of [
       : read(file),
   ];
 }
+const generated = searchAssets(read("index.html"));
+Object.assign(assets, generated);
 fs.writeFileSync(
   "worker/index.js",
   read("feeds.mjs") +
@@ -84,13 +88,20 @@ fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 for (const path of Object.keys(assets)) {
   const name = path === "/" ? "index.html" : path.slice(1);
+  if (generated[path]) {
+    const [mime,body] = generated[path];
+    const file = output + "/" + name + (mime === "text/html" && path !== "/" ? ".html" : "");
+    fs.mkdirSync(file.slice(0,file.lastIndexOf("/")), { recursive: true });
+    fs.writeFileSync(file, body);
+    continue;
+  }
   fs.copyFileSync(
     "src/" + name,
-    output + "/" + (name === "app.js" ? "geowatch-v30.js" : name),
+    output + "/" + (name === "app.js" ? "geowatch-v31.js" : name),
   );
 }
 // Keep the last HTML release usable while caches roll over.
-for (const version of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29])
+for (const version of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])
   fs.copyFileSync("src/app.js", output + "/geowatch-v" + version + ".js");
 const stations = JSON.parse(read("backup.json")).river.rows.map((r) => r.q);
 fs.writeFileSync(

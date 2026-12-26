@@ -2781,3 +2781,36 @@ dialog button.secondary {
 .wave-point.forecast.dot {
   background: #7cdafa;
 }
+
+#mapGuide {
+  width: min(94vw, 550px);
+  overscroll-behavior: contain;
+}
+#guideClose {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 23px;
+  background: #f2f4f8;
+}
+#guideContent { overflow-wrap: anywhere; }
+#guideContent nav { font-size: 14px; color: var(--muted); }
+#guideContent h1 { margin: 14px 0 10px; }
+#guideContent h2 { font-size: 17px; margin: 22px 0 6px; }
+#guideContent p { margin: 10px 0; line-height: 1.55; }
+#guideContent ul { padding: 0; margin: 0; list-style: none; }
+#guideContent li, #guideContent dl div {
+  padding: 8px 0;
+  font-size: 15px;
+  border-bottom: 1px solid var(--line);
+}
+#guideContent dl div { display: flex; justify-content: space-between; }
+#guideContent dt { color: var(--muted); }
+#guideContent dd { text-align: right; margin-left: 12px; }
+#guideContent li a { display: block; }
+#guideContent ul:has(li:nth-child(18)) { columns: 2; column-gap: 22px; }
+#guideContent li { break-inside: avoid; }
+@media (max-width: 500px) {
+  #guideContent ul:has(li:nth-child(18)) { columns: 1; }
+  #mapGuide { padding-inline: 20px; }
+}
