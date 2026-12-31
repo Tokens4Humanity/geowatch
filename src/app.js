@@ -2169,18 +2169,27 @@
   let inmetAttempt = 0,
     inmet = null,
     inmetOn = false;
+  // Loads the INMET warnings, which other parts of the page can read too.
+  async function loadInmet() {
+    try {
+      if (!window.geowatchInmet)
+        await import("/inmet.js?v=4" + (inmetAttempt ? "&retry=" + inmetAttempt : ""));
+      return window.geowatchInmet;
+    } catch (reason) {
+      inmetAttempt++;
+      throw reason;
+    }
+  }
   async function toggleInmet() {
     inmetOn = !inmetOn;
     $("#modes").hidden = true;
     if (!inmetOn) inmet = inmet?.remove();
     try {
-      if (inmetOn && !window.geowatchInmet)
-        await import("/inmet.js?v=3" + (inmetAttempt ? "&retry=" + inmetAttempt : ""));
+      if (inmetOn) await loadInmet();
       if (inmetOn && !inmet)
         inmet = window.geowatchInmet(map, { t, esc, stamp, dialog });
     } catch {
       inmetOn = false;
-      inmetAttempt++;
       dialog(
         t("Avisos meteorológicos indisponíveis", "Weather warnings unavailable"),
         "<p>" +
