@@ -9,6 +9,7 @@ import {
   compactAlerts,
   validGauge,
   cityIndex,
+  heatFeed,
 } from "../worker/cloud.mjs";
 import { schedule, pollOne, snapshot, history } from "./poll.mjs";
 const known = (id) =>
@@ -63,6 +64,7 @@ export default {
     const process = async (id) => {
       if (!known(id)) throw Error("Unknown source");
       if (id === "rain") return collect(id, null, rainStore(env));
+      if (id === "heat") return heatFeed();
       return collect(
         id,
         ["rj", "ce", "sp", "cpfl", "copel"].includes(id) ? cities() : null,
@@ -72,10 +74,11 @@ export default {
       batch.messages.map(async (msg) => {
         try {
           // Accept old single-job messages during a rolling release.
-          // A rain run can take minutes and must not hold back the alerts it shares a message with.
+          // A forecast can take one minute and a rain run four. Neither may hold back the alerts it shares a message with.
+          const slow = ["heat", "rain"];
           for (const job of [msg.body]
             .flat()
-            .sort((a, b) => (a.id === "rain") - (b.id === "rain"))) {
+            .sort((a, b) => slow.indexOf(a.id) - slow.indexOf(b.id))) {
             if (job.kind === "notify") {
               await notifyPage(env, job, async (q) => {
                 try {

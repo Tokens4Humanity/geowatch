@@ -650,10 +650,11 @@ test("rain gauges ship disabled, then poll every five minutes and expire after f
       async () => item(failed),
       () => t,
     );
-  // The claim of a rain run counts from its own start, and that of any other source from the dispatch.
+  // The claim of a rain or forecast run counts from its own start, and that of any other source from the dispatch.
   await schedule(env, t);
   for (const [id, until] of [
     ["rain", t + 590],
+    ["heat", t + 590],
     ["fire", t + 300],
   ]) {
     const job = batches.flat().findLast((j) => j.id === id);
