@@ -798,6 +798,63 @@ test("an INMET that does not answer never reads as no warning", async () => {
   }
 });
 
+test("an INMET answer from hours ago is not one for now, also while INMET is asked again", async () => {
+  const forecast = await forecastOf(() => hot),
+    minute = 60000,
+    calm = /[Ss]em aviso|No INMET heat warning/,
+    // What the panel says at `now` of an answer that arrived some minutes before.
+    after = (minutes, answer, options) =>
+      text(
+        reportOf(rio, forecast, {
+          official: heat.standing(
+            {
+              rows: [],
+              partial: false,
+              time: now - minutes * minute,
+              fails: 0,
+              ...answer,
+            },
+            now,
+          ),
+          ...options,
+        }),
+      );
+  for (const answer of [{}, { fails: 2 }])
+    assert.match(after(44, answer), /Sem aviso de calor do INMET hoje/);
+  for (const k of [0, 2])
+    for (const minutes of [46, 12 * 60]) {
+      for (const say of [pt, en])
+        for (const fails of [0, 1])
+          assert.doesNotMatch(after(minutes, { fails }, { say, k }), calm);
+      assert.match(after(minutes, {}, { k }), /Consultando o INMET/);
+      assert.match(after(minutes, { fails: 1 }, { k }), /INMET sem resposta/);
+    }
+  // Nothing has arrived yet.
+  assert.match(after(0, { time: 0 }), /Consultando o INMET/);
+  assert.match(after(0, { time: 0, fails: 1 }), /INMET sem resposta/);
+  assert.match(after(5, { partial: true }), /Avisos do INMET incompletos/);
+  // A warning that was read and is still in force stays, with the hour of the reading.
+  assert.match(
+    after(100, { rows: [warningIn([rio])] }),
+    /Onda de calor, Grande Perigo\nINMET, até .*, lido às 14:40\nConsultando o INMET/,
+  );
+  // The list of the hottest places says that one has no warning only while that is known.
+  const free = (minutes) =>
+    heat
+      .hottest({
+        regions,
+        forecast,
+        official: heat.standing(
+          { rows: [], partial: false, time: now - minutes * minute, fails: 0 },
+          now,
+        ),
+        day: 0,
+        now,
+      })
+      .some((row) => row.free);
+  assert.deepEqual([free(5), free(100)], [true, false]);
+});
+
 test("a warning published ahead is told with its start and never reads as no warning", async () => {
   const forecast = await forecastOf(() => hot),
     seen = (start, options) =>
@@ -987,7 +1044,10 @@ test("a reading that INMET does not renew leaves the panel when it is over 3 hou
     // It says how it is now, so it is not in a message that is read later.
     assert.doesNotMatch(told(time).share, measured, time);
   }
-  assert.match(text(told("2026-12-31T17:00", { say: en })), /Measured at 14:00/);
+  assert.match(
+    text(told("2026-12-31T17:00", { say: en })),
+    /Measured at 14:00/,
+  );
   for (const time of [
     "2026-12-31T17:01",
     "2026-12-31T23:59",

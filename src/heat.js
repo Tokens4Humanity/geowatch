@@ -494,6 +494,15 @@
     t(event[0] + event.slice(1).toLowerCase(), inmet.events[event] || event) +
     ", " +
     t(level, inmet.levels[level].en);
+  // What the last answer of INMET is worth now. After 45 minutes it is not an answer about now, also before the next one fails.
+  const standing = ({ rows, partial, time, fails }, now) => {
+    const old = now - time > 45 * 60000;
+    return {
+      rows,
+      state: old ? (fails ? "failed" : "loading") : partial ? "partial" : "ok",
+      stale: time && old ? time : 0,
+    };
+  };
   // The heat warnings of a list and what is not known besides them. Silence is told apart from an answer.
   const heatLines = (warnings, { state }, { t }, ahead, when) => {
     if (state === "ok")
@@ -514,6 +523,7 @@
           ];
     if (state === "loading")
       return [
+        ...warnings,
         {
           mark: "quiet",
           title: t("Consultando o INMET…", "Checking INMET…"),
@@ -1581,7 +1591,7 @@
         first: midnight(Date.now()),
         hours: new Map(),
       },
-      official = { state: "loading", rows: [] },
+      answer = { rows: [], partial: false, time: 0, fails: 0 },
       failed = false,
       place = null,
       town = null,
@@ -1598,7 +1608,8 @@
       reading = "",
       measured = new Map();
 
-    const zone = () => (place ? clockOf(place, town) : brasilia),
+    const official = () => standing(answer, Date.now()),
+      zone = () => (place ? clockOf(place, town) : brasilia),
       cal = () => calendar(zone(), forecast.first, Date.now()),
       national = () => forecast.state === "fresh" || forecast.state === "late",
       position = () => (at - cal().at(0)) / hour,
@@ -1662,7 +1673,7 @@
     const ink = L.canvas({ pane: "heatOfficial", padding: 0.12 });
     function drawWarnings() {
       for (const { group } of marks) group.remove();
-      marks = official.rows.filter(isHeat).map((warning) => {
+      marks = answer.rows.filter(isHeat).map((warning) => {
         const group = L.layerGroup(),
           color = inmet.levels[warning.level].color,
           line = (color, weight, opacity = 1) =>
@@ -2034,7 +2045,7 @@
       }
       // INMET keeps its own line above the bars of a place.
       if (place)
-        for (const warning of official.rows.filter(
+        for (const warning of answer.rows.filter(
           (row) => isHeat(row) && covers(row),
         )) {
           const a = Math.max(0, (warning.start - when.at(0, from)) / hour),
@@ -2337,7 +2348,7 @@
           day: today(),
           now: Date.now(),
           forecast: { ...forecast, reading: reading === place.code },
-          official,
+          official: official(),
           seen: measured.get(town || place.main)?.reading,
         },
         host,
@@ -2376,7 +2387,13 @@
       );
     }
     const ranking = (k) =>
-      hottest({ regions, forecast, official, day: k, now: Date.now() });
+      hottest({
+        regions,
+        forecast,
+        official: official(),
+        day: k,
+        now: Date.now(),
+      });
     const rankRow = ({ region, town = region.main, feels, h, free }) =>
       `<button class="row heat-row" data-region="${region.code}" data-town="${town}">${chip(feels)}<div><b>${esc(host.cityName(town))}</b><small>` +
       [
@@ -2394,16 +2411,17 @@
       const k = today(),
         when = cal(),
         now = Date.now(),
+        { rows, state, stale } = official(),
         // A closed sheet shows the first line only, so each one says what is wrong with the list.
         doubt =
-          (official.state === "partial"
+          (state === "partial"
             ? t(", lista incompleta", ", incomplete list")
             : "") +
-          (official.stale
-            ? t(", lido às ", ", read at ") + say.time(official.stale, brasilia)
+          (stale
+            ? t(", lido às ", ", read at ") + say.time(stale, brasilia)
             : ""),
         facts = heatLines(
-          official.rows
+          rows
             .filter((row) => isHeat(row) && row.end > (k ? when.at(k) : now))
             .map((warning) => ({
               mark: "flag",
@@ -2422,7 +2440,7 @@
                 say.term(warning, now, brasilia) +
                 doubt,
             })),
-          official,
+          { state },
           host,
           k,
           k
@@ -2565,9 +2583,7 @@
       for (const node of main.querySelectorAll("[data-warning]"))
         node.onclick = () =>
           officialDialog(
-            official.rows.filter(
-              ({ id }) => String(id) === node.dataset.warning,
-            ),
+            answer.rows.filter(({ id }) => String(id) === node.dataset.warning),
           );
     }
 
@@ -2701,19 +2717,10 @@
       label();
     }
     async function readWarnings(again) {
-      const { rows, partial, time, fails } = await inmet.read(again);
+      const { rows, ...rest } = await inmet.read(again);
       if (stop.signal.aborted) return;
-      const old = Date.now() - time > 45 * 60000;
-      official = {
-        state:
-          !time || (fails && old)
-            ? fails
-              ? "failed"
-              : "loading"
-            : partial
-              ? "partial"
-              : "ok",
-        stale: time && old ? time : 0,
+      answer = {
+        ...rest,
         // A warning without its list of municipalities is placed by its outline.
         rows: rows.map((row) =>
           row.cities.length
@@ -2905,6 +2912,7 @@
     hottest,
     levelLine,
     report,
+    standing,
     stateNote,
     station,
     stationLine,
