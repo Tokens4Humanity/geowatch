@@ -547,6 +547,7 @@ footer .line button {
   flex: none;
   overflow-wrap: anywhere;
 }
+#inundation,
 #weather,
 #risk,
 #inmet,
@@ -560,6 +561,7 @@ footer .line button {
   font-size: 11px;
   line-height: 15px;
 }
+#inundation strong,
 #weather strong,
 #risk strong,
 #inmet strong,
@@ -571,6 +573,7 @@ footer .line button {
   font-weight: 600;
   line-height: 17px;
 }
+#inundation [role],
 #weather [role],
 #inmet [role],
 #smoke [role],
@@ -627,6 +630,7 @@ footer .line button {
   display: inline-block;
   margin-right: 6px;
 }
+#inundation button,
 #inmet button,
 #dams button,
 #waterloss > button {
@@ -637,10 +641,38 @@ footer .line button {
   background: #ffffff24;
   font-weight: 600;
 }
+#inundation button[hidden],
 #inmet button[hidden],
 #dams button[hidden],
 #waterloss > button[hidden] {
   display: none;
+}
+#inundation :is(small, a) {
+  display: block;
+  margin-top: 4px;
+  color: inherit;
+  font: inherit;
+}
+#inundation a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#inundation [role] {
+  white-space: pre-line;
+}
+#inundation strong::before {
+  content: "";
+  display: inline-block;
+  margin-right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #68f1ff;
+}
+#map .leaflet-inundation-pane {
+  z-index: 360;
+  pointer-events: none;
+  opacity: 0.62;
 }
 #smoke small {
   display: block;

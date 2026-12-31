@@ -152,6 +152,12 @@ export const countries = {
         "Track precipitation across the United States using the weather radar overlay. Compare radar imagery with river observations and active weather warnings.",
         "Radar measures echoes above the ground. Use a river gauge to see how a watershed actually responds to rainfall.",
       ],
+      flood: [
+        "pocomoke-flood-model",
+        "Pocomoke River flood model near Willards",
+        "Explore the experimental five-day flood model near Willards, Maryland. Compare the mapped estimate with observed Pocomoke River levels at WLRM2.",
+        "The NOAA National Water Model estimates the maximum area water may reach over five days. The outline marks this pilot’s limits. Flooding can extend beyond it. Follow official National Weather Service warnings.",
+      ],
       waves: [
         "coastal-waves",
         "Coastal wave forecast",

@@ -222,6 +222,7 @@ export function buildDirectory() {
         const image =
           {
             weather: "rain",
+            flood: "river",
             waves: "wave",
             risk: "alert",
             inmet: "alert",
