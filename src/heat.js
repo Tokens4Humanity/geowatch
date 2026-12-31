@@ -2784,7 +2784,8 @@
       if (document.hidden || !regions.length) return;
       const now = Math.floor(Date.now() / hour) * hour;
       if (Date.now() >= due) refresh(false);
-      else if (following && now !== at) update();
+      // Drawn before anyone answers: after a long sleep the network can be slow, and the day may be another one.
+      if (following && now !== at) update();
       else {
         // A warning may start or end within the hour.
         if (showWarnings()) label();
