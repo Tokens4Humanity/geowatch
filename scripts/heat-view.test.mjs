@@ -501,10 +501,13 @@ test("a copy that is short, old or from another model is not shown", async () =>
 test("an INMET that does not answer never reads as no warning", async () => {
   const forecast = await forecastOf(() => hot),
     calm = /Sem aviso|Ainda sem aviso|No INMET heat warning/;
-  assert.match(text(reportOf(rio, forecast)), /Sem aviso de calor do INMET/);
+  assert.match(
+    text(reportOf(rio, forecast)),
+    /Sem aviso de calor do INMET hoje/,
+  );
   assert.match(
     text(reportOf(rio, forecast, { k: 2 })),
-    /Ainda sem aviso de calor do INMET/,
+    /Ainda sem aviso de calor do INMET para sábado/,
   );
   for (const state of ["failed", "partial", "loading"])
     for (const say of [pt, en])
@@ -516,6 +519,78 @@ test("an INMET that does not answer never reads as no warning", async () => {
         if (state === "failed")
           assert.match(seen, /INMET sem resposta|No answer from INMET/);
       }
+  // One warning that could be read does not hide that others may be missing.
+  for (const [state, told] of [
+    ["partial", /Avisos do INMET incompletos\nPode haver outro aviso em vigor/],
+    ["failed", /INMET sem resposta\nPode haver outro aviso em vigor/],
+  ]) {
+    const seen = text(
+      reportOf(rio, forecast, {
+        official: { state, rows: [warningIn([rio])], stale: now - hour },
+      }),
+    );
+    assert.match(
+      seen,
+      /Onda de calor, Grande Perigo\nINMET, até .*, lido às 15:20/,
+    );
+    assert.match(seen, told);
+  }
+});
+
+test("a warning published ahead is told with its start and never reads as no warning", async () => {
+  const forecast = await forecastOf(() => hot),
+    seen = (start, options) =>
+      text(
+        reportOf(rio, forecast, {
+          official: {
+            state: "ok",
+            rows: [warningIn([rio], { start: Date.parse(start) })],
+          },
+          ...options,
+        }),
+      );
+  for (const [start, from, since] of [
+    [
+      "2026-12-31T18:00:00-03:00",
+      /de qui, 31\sdez, 18:00 até sáb, 2\sjan, 23:59/,
+      /from Thu, Dec\s31, 18:00 until Sat, Jan\s2, 23:59/,
+    ],
+    [
+      "2027-01-01T00:00:00-03:00",
+      /de sex, 1\sjan, 00:00 até sáb/,
+      /from Fri, Jan\s1, 00:00 until/,
+    ],
+    [
+      "2027-01-02T00:00:00-03:00",
+      /de sáb, 2\sjan, 00:00 até sáb/,
+      /from Sat, Jan\s2, 00:00 until/,
+    ],
+  ])
+    for (const [say, pattern] of [
+      [pt, from],
+      [en, since],
+    ]) {
+      const told = seen(start, { say });
+      // Once in the panel and once in the message to share.
+      assert.equal(told.match(new RegExp(pattern, "g"))?.length, 2, told);
+      assert.doesNotMatch(told, /sem aviso|No INMET heat warning/i);
+    }
+  assert.match(seen("2026-12-27T08:45:00-03:00"), /INMET, até sáb/);
+  // The advice still follows the days of the warning.
+  const calm = await forecastOf(() => mild),
+    advice = (k) =>
+      reportOf(rio, calm, {
+        k,
+        official: {
+          state: "ok",
+          rows: [
+            warningIn([rio], {
+              start: Date.parse("2027-01-01T00:00:00-03:00"),
+            }),
+          ],
+        },
+      }).advice.length;
+  assert.ok(advice(1) > advice(0));
 });
 
 test("a warning is told with its end by the local clock and the part of the region under it", async () => {
@@ -545,6 +620,12 @@ test("a warning is told with its end by the local clock and the part of the regi
       pt,
     ).facts[0];
   assert.match(part.text, new RegExp(`1 de ${rioTowns.length} municípios`));
+  assert.equal(
+    part.title,
+    "Onda de calor, Grande Perigo" +
+      (rioTowns[0] === rio ? "" : ", fora de Rio de Janeiro"),
+  );
+  assert.equal(rioTowns[0] === rio, false);
   // A town outside the warning is not told it is inside one.
   const outside = rioTowns.find((code) => code !== rio);
   assert.match(
@@ -555,15 +636,6 @@ test("a warning is told with its end by the local clock and the part of the regi
     ),
     /Sem aviso de calor/,
   );
-  // The next warning starts tomorrow.
-  const tomorrow = [warningIn([rio], { start: now + day })];
-  assert.match(
-    text(
-      reportOf(rio, forecast, { official: { state: "ok", rows: tomorrow } }),
-    ),
-    /Sem aviso de calor/,
-  );
-  assert.match(line(rio, tomorrow, { k: 1 }).title, /Onda de calor/);
 });
 
 test("INMET warnings carry the municipalities they name", () => {
@@ -643,9 +715,14 @@ test("the highlights put a heat wave first and never read silence as no warning"
           {
             us: false,
             heatWarned,
-            window: {},
+            window: { geowatchInmet: inmet },
             icon: () => "",
             num: String,
+            stamp: (ms, date = true) =>
+              new Date(ms - 3 * hour)
+                .toISOString()
+                .slice(date ? 5 : 11, 16)
+                .replace("T", " "),
             t: (pt) => pt,
           },
         )
@@ -662,7 +739,34 @@ test("the highlights put a heat wave first and never read silence as no warning"
         warning("Perigo", ["4"]),
       ],
     }),
-    "Onda de calor INMET: 3 municípios em vermelho",
+    "Onda de calor INMET, Grande Perigo: 3 municípios",
+  );
+  // A warning that starts later is told with its start, beside a lower one already in force.
+  const start = Date.parse("2099-01-01T00:00:00-03:00"),
+    ahead = warning("Grande Perigo", ["1"], { start, end: start + day });
+  assert.equal(
+    row({ ...answered, rows: [ahead] }),
+    "Onda de calor INMET, Grande Perigo a partir de 01-01 00:00: 1 município",
+  );
+  assert.equal(
+    row({ ...answered, rows: [ahead, warning("Perigo", ["4", "5"])] }),
+    "Onda de calor INMET, Grande Perigo a partir de 01-01 00:00: 1 município. Perigo: 2 municípios",
+  );
+  assert.equal(
+    row({
+      ...answered,
+      partial: true,
+      rows: [warning("Grande Perigo", ["1", "2"])],
+    }),
+    "Onda de calor INMET, Grande Perigo: 2 municípios, lista incompleta",
+  );
+  assert.match(
+    row({
+      time: now - hour,
+      fails: 4,
+      rows: [warning("Grande Perigo", ["1", "2"])],
+    }),
+    /Grande Perigo: 2 municípios, lido às \d\d:\d\d$/,
   );
   assert.equal(
     row({

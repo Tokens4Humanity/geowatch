@@ -371,7 +371,17 @@
           .replace("-feira", "")
           .replace(".", ""),
       time = (ms, zone) =>
-        new Date(ms + zone * hour).toISOString().slice(11, 16);
+        new Date(ms + zone * hour).toISOString().slice(11, 16),
+      moment = (ms, zone) =>
+        date(ms, zone, { weekday: "short", day: "numeric", month: "short" })
+          .replace(/\./g, "")
+          .replace(" de ", " ")
+          // The day and the month stay on one line.
+          .replace(/ (?=\S+$)/, "\u00a0") +
+        ", " +
+        time(ms, zone),
+      local = (zone) =>
+        zone === brasilia ? "" : t(", hora local", ", local time");
     return {
       clock,
       time,
@@ -387,15 +397,14 @@
         weekday(ms, zone) +
         ", " +
         date(ms, zone, { day: "2-digit", month: "2-digit" }),
-      moment: (ms, zone) =>
-        date(ms, zone, { weekday: "short", day: "numeric", month: "short" })
-          .replace(/\./g, "")
-          .replace(" de ", " ")
-          // The day and the month stay on one line.
-          .replace(/ (?=\S+$)/, "\u00a0") +
-        ", " +
-        time(ms, zone) +
-        (zone === brasilia ? "" : t(", hora local", ", local time")),
+      moment: (ms, zone) => moment(ms, zone) + local(zone),
+      // A warning that has not started is told with its start.
+      term: ({ start, end }, now, zone) =>
+        (start > now
+          ? t("de ", "from ") + moment(start, zone) + t(" até ", " until ")
+          : t("até ", "until ")) +
+        moment(end, zone) +
+        local(zone),
       // From the first to the last hour of the 32° level, which end when the last one does.
       hours: (a, b) =>
         a === 0 && b === 24
@@ -472,32 +481,50 @@
     t(event[0] + event.slice(1).toLowerCase(), inmet.events[event] || event) +
     ", " +
     t(level, inmet.levels[level].en);
-  // INMET without a heat warning. Silence is told apart from an answer.
-  const quietLine = (state, k, { t }) => {
+  // The heat warnings of a list and what is not known besides them. Silence is told apart from an answer.
+  const heatLines = (warnings, { state }, { t }, ahead, when) => {
     if (state === "ok")
-      return {
-        mark: "quiet",
-        title: k
-          ? t("Ainda sem aviso de calor do INMET", "No INMET heat warning yet")
-          : t("Sem aviso de calor do INMET", "No INMET heat warning"),
-      };
+      return warnings.length
+        ? warnings
+        : [
+            {
+              mark: "quiet",
+              title:
+                (ahead
+                  ? t(
+                      "Ainda sem aviso de calor do INMET",
+                      "No INMET heat warning yet",
+                    )
+                  : t("Sem aviso de calor do INMET", "No INMET heat warning")) +
+                when,
+            },
+          ];
     if (state === "loading")
-      return {
+      return [
+        {
+          mark: "quiet",
+          title: t("Consultando o INMET…", "Checking INMET…"),
+        },
+      ];
+    return [
+      ...warnings,
+      {
         mark: "quiet",
-        title: t("Consultando o INMET…", "Checking INMET…"),
-      };
-    return {
-      mark: "quiet",
-      title:
-        state === "partial"
-          ? t("Avisos do INMET incompletos", "Incomplete INMET warnings")
-          : t("INMET sem resposta", "No answer from INMET"),
-      text: t(
-        "Pode haver aviso em vigor. Veja no site do INMET",
-        "A warning may be in force. Check the INMET site",
-      ),
-      href: site,
-    };
+        title:
+          state === "partial"
+            ? t("Avisos do INMET incompletos", "Incomplete INMET warnings")
+            : t("INMET sem resposta", "No answer from INMET"),
+        text:
+          (warnings.length
+            ? t("Pode haver outro aviso", "Another warning may be")
+            : t("Pode haver aviso", "A warning may be")) +
+          t(
+            " em vigor. Veja no site do INMET",
+            " in force. Check the INMET site",
+          ),
+        href: site,
+      },
+    ];
   };
 
   // What to do without a forecast. No hours here.
@@ -561,7 +588,7 @@
       least = (list, key = "feels") =>
         list.reduce((a, b) => (b[key] < a[key] ? b : a));
     const members = town ? [town] : place.towns.map(({ code }) => code),
-      warningsOn = (d) =>
+      known = (d) =>
         official.rows
           .map((warning) => ({
             warning,
@@ -569,12 +596,13 @@
           }))
           .filter(
             ({ warning, count }) =>
-              count &&
-              warning.start < cal.at(d + 1) &&
-              warning.end > (d ? cal.at(d) : now),
+              count && warning.end > (d ? cal.at(d) : now),
           ),
+      warningsOn = (d) =>
+        known(d).filter(({ warning }) => warning.start < cal.at(d + 1)),
       warned = warningsOn(k),
-      hot = warned.filter(({ warning }) => isHeat(warning)),
+      // INMET publishes ahead, so a heat wave that starts on a later day is told too.
+      hot = known(k).filter(({ warning }) => isHeat(warning)),
       storm = warned.some(({ warning }) =>
         /tempestade|chuva/i.test(warning.event),
       ),
@@ -583,18 +611,19 @@
       mark: "flag",
       level: warning.level,
       id: warning.id,
-      title: warningName(warning, host),
+      title:
+        warningName(warning, host) +
+        (town || under(warning).has(place.main)
+          ? ""
+          : t(", fora de ", ", not in ") + city),
       text:
-        t("INMET, até ", "INMET, until ") +
-        say.moment(warning.end, zone) +
+        "INMET, " +
+        say.term(warning, now, zone) +
         (count < members.length
           ? t(
               `, em ${count} de ${members.length} municípios`,
               `, in ${count} of ${members.length} municipalities`,
-            ) +
-            (under(warning).has(place.main)
-              ? ""
-              : t(", fora de ", ", not ") + city)
+            )
           : "") +
         (official.stale
           ? t(", lido às ", ", read at ") + say.time(official.stale, zone)
@@ -716,10 +745,16 @@
         };
       };
     const factsOf = (on) => [
-      ...(hot.length ? hot.map(flag) : [quietLine(official.state, k, host)]),
+      ...heatLines(
+        hot.map(flag),
+        official,
+        host,
+        k,
+        k && on ? t(" para ", " for ") + say.weekday(cal.at(k), zone) : on,
+      ),
       ...forecastLines(on),
       ...(night.length === 10 ? [nightLine()] : []),
-      ...warned.filter((item) => !hot.includes(item)).map(flag),
+      ...warned.filter(({ warning }) => !isHeat(warning)).map(flag),
     ];
 
     // The hours to avoid: 10:00 to 17:00 by the Civil Defense, and longer when 31° or dry air comes before or after.
@@ -1465,9 +1500,8 @@
             ?.setAttribute(
               "aria-label",
               warningName(warning, host) +
-                ". " +
-                t("INMET, até ", "INMET, until ") +
-                say.moment(warning.end, brasilia),
+                ". INMET, " +
+                say.term(warning, Date.now(), brasilia),
             ),
         );
         return { warning, group, top, on: false };
@@ -1475,12 +1509,17 @@
       showWarnings();
     }
     function showWarnings() {
-      const from = rounded();
+      const from = rounded(),
+        now = Date.now(),
+        // The present hour shows what is in force at this minute. Another one shows all that touches it.
+        [a, b] =
+          from <= now && now < from + hour
+            ? [now, now]
+            : [from, from + hour - 1];
       let changed = false;
       for (const mark of marks) {
         const { start, end } = mark.warning,
-          // An hour that has begun still shows the warning that ended in it.
-          on = start < from + hour && end > from;
+          on = start <= b && end > a;
         if (on === mark.on) continue;
         mark.on = on;
         changed = true;
@@ -2099,14 +2138,19 @@
     function countryHTML() {
       const k = today(),
         when = cal(),
-        hot = official.rows.filter(
-          (row) =>
-            isHeat(row) &&
-            row.start < when.at(k + 1) &&
-            row.end > (k ? when.at(k) : Date.now()),
-        ),
-        facts = hot.length
-          ? hot.map((warning) => ({
+        now = Date.now(),
+        // A closed sheet shows the first line only, so each one says what is wrong with the list.
+        doubt =
+          (official.state === "partial"
+            ? t(", lista incompleta", ", incomplete list")
+            : "") +
+          (official.stale
+            ? t(", lido às ", ", read at ") + say.time(official.stale, brasilia)
+            : ""),
+        facts = heatLines(
+          official.rows
+            .filter((row) => isHeat(row) && row.end > (k ? when.at(k) : now))
+            .map((warning) => ({
               mark: "flag",
               level: warning.level,
               id: warning.id,
@@ -2119,10 +2163,17 @@
                       .filter(({ code }) => under(warning).has(code)),
                   ),
                 ) +
-                t(", até ", ", until ") +
-                say.moment(warning.end, brasilia),
-            }))
-          : [quietLine(official.state, k, host)];
+                ", " +
+                say.term(warning, now, brasilia) +
+                doubt,
+            })),
+          official,
+          host,
+          k,
+          k
+            ? t(" para ", " for ") + say.weekday(when.at(k), brasilia)
+            : " " + dayText(0),
+        );
       return (
         `<div class="heat-facts">${facts.map(line).join("")}</div>` +
         note(stateNote(forecast, Date.now(), host)) +
@@ -2450,6 +2501,11 @@
       const now = Math.floor(Date.now() / hour) * hour;
       if (Date.now() >= due) refresh(false);
       else if (following && now !== at) update();
+      else {
+        // A warning may start or end within the hour.
+        if (showWarnings()) label();
+        panel();
+      }
     }
     const timer = setInterval(tick, 60000);
     document.addEventListener("visibilitychange", tick);

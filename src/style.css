@@ -2480,6 +2480,10 @@ main p.instruction {
 #heatRow .badge svg {
   width: 20px;
 }
+/* The end of this line says when the list is incomplete or old. */
+#heatRow small {
+  white-space: normal;
+}
 .plant-mode main small.grid-caption {
   display: block;
   margin-top: 5px;

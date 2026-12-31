@@ -537,6 +537,7 @@
       loadPlants();
     if (gridMode && !grid) loadGrid();
     if (heatMode) loadHeat();
+    else readHeatWarnings();
   }
   function openPlant(r, update = true) {
     if (!r) return;
@@ -5105,34 +5106,47 @@
       { rows, partial, time } = heatWarned,
       // As long as the overlay takes to call a reading delayed.
       silent = !(now - time < 2700000),
-      hot = rows.filter(
-        (row) => /calor/i.test(row.event) && row.start <= now && row.end > now,
-      ),
-      // The rows arrive with the highest level first.
-      level = hot[0]?.level,
-      count = new Set(
-        hot.filter((row) => row.level === level).flatMap((row) => row.cities),
-      ).size;
-    if (!level && !silent && !partial) return "";
+      // The highest level first, and at the same level the one that starts first.
+      hot = rows.filter((row) => /calor/i.test(row.event) && row.end > now),
+      started = (row) => row.start <= now;
+    if (!hot.length && !silent && !partial) return "";
+    // The highest level in force and, before it, a higher one that is still to come.
+    const tell = (first) => {
+      const same = hot.filter(
+          (row) => row.level === first.level && started(row) === started(first),
+        ),
+        count = new Set(same.flatMap((row) => row.cities)).size;
+      return (
+        t(first.level, window.geowatchInmet.levels[first.level].en) +
+        (started(first)
+          ? ""
+          : t(" a partir de ", " from ") + stamp(first.start)) +
+        ": " +
+        num(count) +
+        (count === 1
+          ? t(" município", " municipality")
+          : t(" municípios", " municipalities"))
+      );
+    };
+    const parts = [
+      hot[0] && !started(hot[0]) && hot[0],
+      hot.find(started),
+    ].filter(Boolean);
     return (
       '<button class="row" id="heatRow"><span class="badge">' +
-      (window.geowatchInmet?.sign(level) || icon("heat", 17)) +
+      (window.geowatchInmet?.sign(hot[0]?.level) || icon("heat", 17)) +
       "</span><div><b>" +
       t("Onda de calor", "Heat wave") +
-      "</b><small>INMET: " +
-      (level
-        ? num(count) +
-          (count === 1
-            ? t(" município em ", " municipality on ")
-            : t(" municípios em ", " municipalities on ")) +
-          {
-            "Grande Perigo": t("vermelho", "red"),
-            Perigo: t("laranja", "orange"),
-            "Perigo Potencial": t("amarelo", "yellow"),
-          }[level]
-        : silent
-          ? t("sem resposta", "no answer")
-          : t("avisos incompletos", "incomplete warnings")) +
+      "</b><small>INMET" +
+      (parts.length
+        ? ", " +
+          parts.map(tell).join(". ") +
+          (partial ? t(", lista incompleta", ", incomplete list") : "") +
+          (silent ? t(", lido às ", ", read at ") + stamp(time, false) : "")
+        : ": " +
+          (silent
+            ? t("sem resposta", "no answer")
+            : t("avisos incompletos", "incomplete warnings"))) +
       "</small></div>" +
       icon("chev", 17) +
       "</button>"
