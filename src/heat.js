@@ -1650,6 +1650,12 @@
             zIndexOffset: 900,
           }).addTo(group);
         tag.on("click", () => officialDialog([warning]));
+        tag.on("keypress", ({ originalEvent }) => {
+          if (originalEvent.key !== "Enter" && originalEvent.key !== " ")
+            return;
+          originalEvent.preventDefault();
+          officialDialog([warning]);
+        });
         tag.on("add", () =>
           tag
             .getElement()
@@ -2332,7 +2338,10 @@
     const rankRow = ({ region, town = region.main, feels, h, free }) =>
       `<button class="row heat-row" data-region="${region.code}" data-town="${town}">${chip(feels)}<div><b>${esc(host.cityName(town))}</b><small>` +
       [
-        feels < 37 && t("Pico ", "Peak ") + say.about(h),
+        town !== region.main &&
+          t("previsão para ", "forecast for ") +
+            esc(host.cities[region.main][0]),
+        feels < 37 && t("pico ", "peak ") + say.about(h),
         free && t("sem aviso de calor do INMET", "no INMET heat warning"),
       ]
         .filter(Boolean)
@@ -2413,12 +2422,20 @@
       );
       const filter = $("#heatFilter"),
         box = $("#heatRows"),
+        folded = (code) => host.fold(host.cityName(code)),
+        named = new Map([...towns.keys()].map((code) => [code, folded(code)])),
         draw = () => {
           const text = host.fold(filter.value);
           box.innerHTML =
             rows
-              .filter(({ region }) =>
-                host.fold(host.cityName(region.main)).includes(text),
+              .flatMap((row) =>
+                // From three letters on, every municipality is found, with the hours of its region.
+                (text.length < 3
+                  ? [{ code: row.region.main }]
+                  : row.region.towns
+                )
+                  .filter(({ code }) => named.get(code).includes(text))
+                  .map(({ code }) => ({ ...row, town: code })),
               )
               .map(rankRow)
               .join("") ||
@@ -2427,14 +2444,10 @@
       filter.oninput = draw;
       draw();
       box.onclick = ({ target }) => {
-        const row = target.closest("[data-region]");
+        const row = target.closest("[data-town]");
         if (!row) return;
         $("#dialog").close();
-        open(
-          regions.find(({ code }) => code === row.dataset.region),
-          null,
-          { travel: true },
-        );
+        open(towns.get(row.dataset.town), row.dataset.town, { travel: true });
       };
     }
     async function share() {
@@ -2479,7 +2492,19 @@
       if (html === drawn && main.dataset.view === "heat") return face();
       drawn = html;
       main.dataset.view = "heat";
+      // An answer that arrives must not take the keyboard away from the line it is on.
+      const controls = () => [...main.querySelectorAll("h2, a, button")],
+        nameOf = ({ id, tagName, href, dataset }) =>
+          id || href || dataset.warning || dataset.town || tagName,
+        before = controls(),
+        focused = before.find((node) => node === document.activeElement),
+        same = (node) => nameOf(node) === nameOf(focused),
+        nth = focused && before.filter(same).indexOf(focused);
       main.innerHTML = html;
+      if (focused)
+        (controls().filter(same)[nth] ?? $("a, button", main))?.focus({
+          preventScroll: true,
+        });
       face();
       const on = (selector, action) => {
         const node = $(selector, main);
@@ -2708,6 +2733,7 @@
       stripFrame();
       panel();
       readAddress();
+      if (pointed) point(pointed);
       refresh(false);
     }
     function tick() {
@@ -2725,6 +2751,14 @@
     document.addEventListener("visibilitychange", tick);
 
     // ---- The map.
+    let pointed = null;
+    function point(latlng) {
+      // Until the regions arrive the place is kept.
+      pointed = layer ? null : latlng;
+      const i = layer ? layer.hit(latlng) : -1;
+      if (i >= 0) open(regions[i], null, { travel: true });
+      else map.setView(latlng, 7);
+    }
     const onClick = ({ latlng }) => {
       if (!layer) return;
       const i = layer.hit(latlng);
@@ -2769,13 +2803,12 @@
       get place() {
         return place;
       },
-      open: (code) =>
-        towns.has(code) && open(towns.get(code), code, { travel: true }),
-      point(latlng) {
-        const i = layer ? layer.hit(latlng) : -1;
-        if (i >= 0) open(regions[i], null, { travel: true });
-        else map.setView(latlng, 7);
+      open(code) {
+        if (towns.has(code)) open(towns.get(code), code, { travel: true });
+        // Until the regions arrive the address keeps the choice.
+        else if (!regions.length) location.hash = code;
       },
+      point,
       close: () => open(null),
       sources: () => credits(host, forecast.at),
       fit,

@@ -5251,7 +5251,11 @@
       draw();
     };
     $("#see").onclick = () => list();
-    if ($("#heatRow")) $("#heatRow").onclick = () => setView("heat");
+    if ($("#heatRow"))
+      $("#heatRow").onclick = () => {
+        setView("heat");
+        $("#heatView").focus();
+      };
     all("[data-k]").forEach(
       (b) =>
         (b.onclick = () => {
