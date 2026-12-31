@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import vm from "node:vm";
 import { harness } from "./poll-harness.mjs";
 import { schedule } from "../cloudflare/poll.mjs";
@@ -60,13 +61,14 @@ function openMeteo(url, change = () => {}) {
 async function site(run) {
   const { env, db, batches } = harness(),
     real = [globalThis.fetch, globalThis.caches, console.log, console.warn],
+    timeout = AbortSignal.timeout,
     asked = [];
   const it = {
     env,
     db,
     batches,
     asked,
-    answer: openMeteo,
+    answer: (url) => openMeteo(url),
     row: () => ({
       ...db.prepare("SELECT due,failures,last_error FROM sources WHERE id='heat'").get(),
     }),
@@ -97,10 +99,12 @@ async function site(run) {
         waitUntil() {},
       }),
   };
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, options) => {
     asked.push(String(url));
-    return it.answer(String(url));
+    return it.answer(String(url), options);
   };
+  // A second of waiting takes a millisecond.
+  AbortSignal.timeout = (ms) => timeout.call(AbortSignal, ms / 1000);
   globalThis.caches = { default: { match: async () => {}, put: async () => {} } };
   console.log = console.warn = () => {};
   mock.timers.enable({ apis: ["Date"], now: start * 1000 });
@@ -109,6 +113,7 @@ async function site(run) {
   } finally {
     mock.timers.reset();
     [globalThis.fetch, globalThis.caches, console.log, console.warn] = real;
+    AbortSignal.timeout = timeout;
     db.close();
   }
 }
@@ -153,10 +158,13 @@ const refusals = {
     "Upstream 503",
     2,
   ],
-  "no answer": [
-    () => {
-      throw new DOMException("", "TimeoutError");
-    },
+  "a refusal for a week": [
+    () => new Response("", { status: 429, headers: { "retry-after": "604800" } }),
+    "Upstream 429",
+    3,
+  ],
+  "an answer after a minute": [
+    (url, options) => delay(60, openMeteo(url), options),
     "Forecast fetch",
   ],
   "an answer cut short": [
@@ -180,6 +188,10 @@ const refusals = {
   "another model": [(url) => openMeteo(url.replace("icon_global", "best_match")), "Forecast model"],
   "another unit": [
     (url) => openMeteo(url, (list) => void (list[9].hourly_units.temperature_2m = "°F")),
+    "Forecast format",
+  ],
+  "another time zone": [
+    (url) => openMeteo(url, (list) => void (list[9].utc_offset_seconds = -7200)),
     "Forecast format",
   ],
   "yesterday's forecast": [
@@ -215,10 +227,12 @@ test("an answer that is not today's whole ICON forecast never replaces the last 
         it.db.exec("UPDATE sources SET due=0,failures=0");
         it.asked.length = 0;
         // The first half of the country may arrive whole.
-        it.answer = (url) => (it.asked.length > half ? answer(url) : openMeteo(url));
+        it.answer = (url, options) => (it.asked.length > half ? answer(url, options) : openMeteo(url));
         await it.tick();
         assert.equal(it.row().last_error, reason, name);
-        assert.ok(it.row().due >= it.now() + pause * hour, name);
+        // The service may ask for more time, but a good forecast is kept for one day only.
+        const next = (it.row().due - it.now()) / hour;
+        assert.ok(next >= pause && next <= 3, name + ": next turn in " + next + " hours");
         assert.deepEqual(await (await it.api()).json(), { ...good, delayed: true }, name);
       }
   }));
