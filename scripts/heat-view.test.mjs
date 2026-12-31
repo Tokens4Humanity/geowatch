@@ -827,13 +827,19 @@ test("INMET warnings carry the municipalities they name", () => {
   assert.equal([...rows[0].cities].join(), "3304557,3300407");
 });
 
-test("a station is shown only when it is near and its reading is recent", () => {
-  const answer = (extra) => ({
-      estacao: {
-        NOME: "RIO DE JANEIRO - JACAREPAGUA",
-        DISTANCIA_EM_KM: "6",
-        ...extra,
-      },
+// Answers of INMET on 31 December 2026. The last number is its own distance, from the middle of the municipality.
+const stations = {
+  [rio]: ["RIO DE JANEIRO - JACAREPAGUÁ", "-22.93999999", "-43.40277777", "6"],
+  1503606: ["ITAITUBA", "-4.27694443", "-55.99305555", "186"],
+  5003207: ["NHUMIRIM", "-18.9886111", "-56.62277777", "30"],
+};
+const stationOf = (code, extra) => {
+  const [NOME, LATITUDE, LONGITUDE, DISTANCIA_EM_KM] = stations[code],
+    [, lat, lng] = cities[code],
+    turn = Math.PI / 180;
+  return heat.station(
+    {
+      estacao: { NOME, LATITUDE, LONGITUDE, DISTANCIA_EM_KM, ...extra },
       dados: {
         TEM_INS: "37.3",
         UMD_INS: "39",
@@ -841,19 +847,77 @@ test("a station is shown only when it is near and its reading is recent", () => 
         HR_MEDICAO: "1700",
         ...extra,
       },
-    }),
-    seen = (extra) => heat.station(answer(extra), now);
+    },
+    now,
+    // The spherical law of cosines, on the sphere of the map.
+    ([y, x]) =>
+      6371000 *
+      Math.acos(
+        Math.sin(y * turn) * Math.sin(lat * turn) +
+          Math.cos(y * turn) *
+            Math.cos(lat * turn) *
+            Math.cos((x - lng) * turn),
+      ),
+  );
+};
+test("a station is shown only while its reading is recent", () => {
+  const seen = (extra) => stationOf(rio, extra);
   assert.equal(seen().air, 37.3);
-  assert.equal(seen().km, 6);
   assert.equal(new Date(seen().time).toISOString(), "2026-12-31T17:00:00.000Z");
-  assert.equal(seen({ DISTANCIA_EM_KM: "61" }), null);
   assert.equal(seen({ HR_MEDICAO: "1600" }), null);
   assert.equal(seen({ TEM_INS: null }), null);
   assert.equal(seen({ UMD_INS: null }), null);
-  assert.equal(heat.station({}, now), null);
-  const line = heat.stationLine(seen(), -3, pt);
-  assert.match(line.title, /37,3° no ar/);
-  assert.match(line.text, /Medido às 14h.*Rio de Janeiro.*6 km/);
+  assert.equal(
+    heat.station({}, now, () => 0),
+    null,
+  );
+  assert.equal(
+    heat.stationLine(seen(), -3, pt).title.slice(0, 11),
+    "37,3° no ar",
+  );
+});
+
+test("the distance of a station is from the city and not the one that INMET gives", () => {
+  const line = (code, say) => heat.stationLine(stationOf(code), -3, say).text;
+  assert.equal(
+    line(rio, pt),
+    "Medido às 14h na estação Rio de Janeiro - Jacarepaguá, a 21 km",
+  );
+  assert.equal(
+    line(rio, en),
+    "Measured at 14:00 at the station Rio de Janeiro - Jacarepaguá, 21 km away",
+  );
+  // INMET says 186 km, and it is in the city.
+  assert.match(line(1503606, pt), /na estação Itaituba, a 1 km$/);
+  // INMET says 30 km, and it is 108 km away.
+  assert.equal(stationOf(5003207), null);
+  // The limit is 60 km from the city, and a station beside it is not told as 0 km.
+  const [, lat, lng] = cities[rio],
+    north = (km) => String(lat + km / 111.195),
+    beside = (km) =>
+      stationOf(rio, { LATITUDE: north(km), LONGITUDE: String(lng) }),
+    told = (km, say) => heat.stationLine(beside(km), -3, say).text;
+  assert.match(told(59.9, pt), /, a 60 km$/);
+  assert.equal(beside(60.2), null);
+  assert.match(told(0.9, pt), /, a menos de 1 km$/);
+  assert.match(told(0.2, en), /, less than 1 km away$/);
+  assert.match(told(1.2, en), /, 1 km away$/);
+});
+
+test("a station without possible coordinates is not shown", () => {
+  const [, y, x] = stations[rio];
+  for (const wrong of [
+    { LATITUDE: null },
+    { LONGITUDE: undefined },
+    { LATITUDE: "" },
+    { LATITUDE: "-22,93999999" },
+    { LATITUDE: y + "S" },
+    { LATITUDE: "0", LONGITUDE: "0" },
+    // The same points on the sphere, one turn away or over the pole.
+    { LONGITUDE: String(+x - 360) },
+    { LATITUDE: String(180 - y), LONGITUDE: String(+x + 180) },
+  ])
+    assert.equal(stationOf(rio, wrong), null, JSON.stringify(wrong));
 });
 
 test("the alerts of Brazil ask for nothing of the heat view", () => {

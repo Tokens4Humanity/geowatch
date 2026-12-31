@@ -280,10 +280,18 @@
     };
   };
 
-  // The nearest INMET station, only while its reading says something about here and now.
-  const station = (answer, now) => {
+  // The INMET station of a municipality, only while its reading says something about here and now.
+  // INMET picks it, and measures it, from the middle of the municipality, which can be more than 100 km from the city.
+  // `away` gives the meters from the city to a point.
+  const station = (answer, now, away) => {
     const { estacao, dados } = answer ?? {},
-      km = parseFloat(estacao?.DISTANCIA_EM_KM),
+      [lat, lng] = [estacao?.LATITUDE, estacao?.LONGITUDE].map((text) =>
+        /^-?\d{1,3}(\.\d+)?$/.test(text) ? +text : NaN,
+      ),
+      km =
+        Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+          ? away([lat, lng]) / 1000
+          : NaN,
       air = parseFloat(dados?.TEM_INS),
       damp = parseFloat(dados?.UMD_INS),
       time = Date.parse(
@@ -448,9 +456,9 @@
         phrases(host).at(hourIn(clock, time)) +
         t(" na estação ", " at the station ") +
         nice(name) +
-        t(", a ", ", ") +
-        km +
-        t(" km", " km away"),
+        (km < 1
+          ? t(", a menos de 1 km", ", less than 1 km away")
+          : t(", a ", ", ") + Math.round(km) + t(" km", " km away")),
     };
   };
   const stateNote = ({ state, at, hours }, now, { t }) => {
@@ -2618,7 +2626,9 @@
         if (!response.ok) return;
         measured.set(code, {
           at: Date.now(),
-          reading: station(await response.json(), Date.now()),
+          reading: station(await response.json(), Date.now(), (point) =>
+            map.distance(point, host.cities[code].slice(1, 3)),
+          ),
         });
         if (!stop.signal.aborted && code === (town || place?.main)) panel();
       } catch {}
