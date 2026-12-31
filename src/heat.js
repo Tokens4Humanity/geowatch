@@ -1103,8 +1103,20 @@
     }),
     colorOf = (v) =>
       Number.isFinite(v) && v >= 27 ? css(palette[shadeOf(v)]) : "",
-    // Dark or white text, whichever reads better over the shade.
-    inkOf = (v) => (v < 27 || v >= 38 ? "#131d30" : "#ffffff");
+    luminance = (rgb) =>
+      rgb.reduce((sum, n, i) => {
+        const v = n / 255,
+          linear = v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92;
+        return sum + linear * [0.2126, 0.7152, 0.0722][i];
+      }, 0.05),
+    // Dark or white text, whichever has more contrast over the shade.
+    inkOf = (v) => {
+      const shade = palette[shadeOf(v)],
+        dark = "#131d30";
+      return shade && luminance(shade) ** 2 < 1.05 * luminance(hex(dark))
+        ? "#ffffff"
+        : dark;
+    };
 
   // Each view of the map is cut once into rows of pixels per region. A new hour then only repaints the regions whose
   // shade changed, so dragging stays light on an old phone however detailed the outlines are.
@@ -1375,6 +1387,25 @@
             this.probe.isPointInPath(path, x, y),
         );
       },
+      // Whether a box on the screen touches a region.
+      touches(i, [left, top, right, bottom]) {
+        const { path } = this.paths[i];
+        this.probe ||= document.createElement("canvas").getContext("2d");
+        for (let x = 0; x < 5; x++)
+          for (let y = 0; y < 3; y++) {
+            const p = this._map
+              .project(
+                this._map.containerPointToLatLng([
+                  left + ((right - left) * x) / 4,
+                  top + ((bottom - top) * y) / 2,
+                ]),
+                base,
+              )
+              .subtract(this.origin);
+            if (this.probe.isPointInPath(path, p.x, p.y)) return true;
+          }
+        return false;
+      },
       bounds(i) {
         const { box } = this.paths[i],
           at = (x, y) =>
@@ -1597,10 +1628,17 @@
         line("#0b1c2b", 8, 0.5);
         line("#fff", 5.5);
         line(color, 2.6);
-        const top = warning.parts
-            .flat(2)
-            .reduce((a, b) => (b[0] > a[0] ? b : a)),
-          tag = L.marker(top, {
+        // North, east, west and south. The tag takes the first one that no control covers.
+        const points = warning.parts.flat(2),
+          corners = [
+            [0, 1],
+            [1, 1],
+            [1, -1],
+            [0, -1],
+          ].map(([axis, side]) =>
+            points.reduce((a, b) => ((b[axis] - a[axis]) * side > 0 ? b : a)),
+          ),
+          tag = L.marker(corners[0], {
             icon: L.divIcon({
               className: "heat-tag",
               iconSize: [64, 24],
@@ -1622,7 +1660,7 @@
                 say.term(warning, Date.now(), brasilia),
             ),
         );
-        return { warning, group, top, on: false };
+        return { warning, group, corners, tag, on: false };
       });
       showWarnings();
     }
@@ -1646,8 +1684,28 @@
       return changed;
     }
 
-    // ---- Degrees beside the largest cities that fit.
-    const names = L.layerGroup().addTo(map);
+    // ---- Degrees on the largest cities that fit.
+    const names = L.layerGroup().addTo(map),
+      pen = document.createElement("canvas").getContext("2d"),
+      // Where a label may go, in half widths and pixels, when its own city is taken.
+      moves = [
+        [0, 0],
+        [0.5, 0],
+        [-0.5, 0],
+        [0, -18],
+        [0, 20],
+        [1.1, 0],
+        [-1.1, 0],
+        [1.4, 0],
+        [-1.4, 0],
+        [1.1, -20],
+        [-1.1, -20],
+        [1.1, 20],
+        [-1.1, 20],
+        [0, 36],
+        [-0.5, 36],
+      ];
+    pen.font = "600 11px Inter, sans-serif";
     function label() {
       names.clearLayers();
       labels = [];
@@ -1656,12 +1714,12 @@
         zoom = map.getZoom(),
         stage = $("#stage").getBoundingClientRect(),
         floor = size.y - (strip.hidden ? 0 : strip.offsetHeight + 40),
+        chosen = regions.indexOf(place),
+        tall = mobile() ? 13 : 15,
         taken = [];
-      for (const node of [
-        key,
-        $("#mapTools"),
-        ...document.querySelectorAll("#legends > div"),
-      ]) {
+      for (const node of document.querySelectorAll(
+        "#mapTools, #nav, #scale, #legends > div, .country span",
+      )) {
         const box = node.getBoundingClientRect();
         if (box.width)
           taken.push([
@@ -1671,39 +1729,88 @@
             box.bottom - stage.top + 4,
           ]);
       }
-      for (const { on, top } of marks)
+      const controls = taken.length;
+      const within = (v, a, b) => Math.max(a, Math.min(b, v)),
+        clear = (box, list = taken) =>
+          !list.some(
+            (b) =>
+              box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1],
+          ),
+        inside = (box) =>
+          box[0] >= 4 && box[1] >= 4 && box[2] <= size.x - 4 && box[3] <= floor;
+      for (const { on, corners, tag } of marks)
         if (on) {
-          const p = map.latLngToContainerPoint(top);
-          taken.push([p.x - 36, p.y - 15, p.x + 36, p.y + 15]);
+          const spots = corners.map((corner) => {
+              const { x, y } = map.latLngToContainerPoint(corner);
+              return [x - 36, y - 15, x + 36, y + 15];
+            }),
+            i = Math.max(
+              0,
+              spots.findIndex((box) => inside(box) && clear(box)),
+            );
+          tag.setLatLng(corners[i]);
+          taken.push(spots[i]);
         }
       const order = [...regions].sort(
         (a, b) => (b === place) - (a === place) || b.people - a.people,
       );
-      for (const region of order) {
-        if (!forecast.hours.has(region.code) && region !== place) continue;
-        const p = map.latLngToContainerPoint([region.lat, region.lng]),
-          name = host.cities[region.main][0],
-          half = Math.max(17, name.length * 3.1) + 4,
-          box = [p.x - half, p.y - 17, p.x + half, p.y + 15],
-          // The zoom buttons stand on the lower right.
-          edge = size.x - (p.y > floor - 190 ? 58 : 4);
-        if (box[0] < 4 || box[2] > edge || box[1] < 4 || box[3] > floor)
-          continue;
-        if (
-          taken.some(
-            (b) =>
-              box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1],
-          )
-        )
-          continue;
+      for (const [rank, region] of order.entries()) {
         if (labels.length >= (mobile() ? 13 : 34) && zoom < 6.5) break;
-        taken.push([box[0] - 6, box[1] - 5, box[2] + 6, box[3] + 5]);
+        if (!forecast.hours.has(region.code) && region !== place) continue;
+        const p = map.latLngToContainerPoint([region.lat, region.lng]);
+        if (p.x < 0 || p.y < 0 || p.x > size.x || p.y > size.y) continue;
+        const name = host.cities[region.main][0],
+          half = Math.max(17, pen.measureText(name).width / 2) + 4,
+          own = region === place,
+          i = regions.indexOf(region),
+          // The number stands on the city and the name below it.
+          spots = moves
+            .slice(0, own || rank < 12 ? moves.length : 1)
+            .map(([x, y]) => {
+              const at = [p.x + x * half, p.y + y];
+              // The label of the chosen city never leaves the map.
+              if (own) {
+                at[0] = within(at[0], half + 4, size.x - half - 4);
+                at[1] = within(at[1], 14, floor - 25);
+              }
+              return [
+                at[0] - half,
+                at[1] + 6 - tall,
+                at[0] + half,
+                at[1] + 6 + tall,
+              ];
+            }),
+          // A number may move over its own color or over the sea, never over a neighbor.
+          honest = (box) =>
+            [0.25, 0.5, 0.75, 1].every((part) => {
+              const j = layer.hit(
+                map.containerPointToLatLng([
+                  p.x + (box[0] + half - p.x) * part,
+                  p.y + (box[1] + tall - 6 - p.y) * part,
+                ]),
+              );
+              return j < 0 || j === i;
+            }),
+          box =
+            spots.find(
+              (box) =>
+                inside(box) &&
+                clear(box) &&
+                (own || !place || !layer.touches(chosen, box)) &&
+                honest(box),
+            ) ??
+            (own &&
+              (spots.find((box) => clear(box, taken.slice(0, controls))) ??
+                spots[0]));
+        if (!box) continue;
+        taken.push([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3]);
         const node = L.marker([region.lat, region.lng], {
           interactive: false,
           keyboard: false,
           icon: L.divIcon({
             className: "town heat-town",
             iconSize: [0, 0],
+            iconAnchor: [p.x - (box[0] + half), p.y - (box[1] + tall)],
             html: "<span><b></b>" + esc(name) + "</span>",
           }),
         })

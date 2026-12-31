@@ -349,10 +349,12 @@ a.heat-row {
   box-shadow: inset 0 0 0 1px #131d3014;
 }
 .heat-chip {
-  width: 40px;
-  height: 32px;
+  width: 44px;
+  height: 34px;
   border-radius: 10px;
-  font-size: 14px;
+  /* Large and bold, so white and dark both read on the reds in the middle. */
+  font-size: 18.7px;
+  letter-spacing: -0.6px;
 }
 .heat-now {
   width: 56px;
