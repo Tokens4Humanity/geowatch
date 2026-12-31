@@ -740,6 +740,45 @@ test("the reader is told which of the four forecasts they are looking at", async
     assert.doesNotMatch(text, /\d+h|meia-noite/);
 });
 
+test("a forecast that expires while the page sleeps is being read until someone fails", async () => {
+  let clock = now,
+    answer = async () => feedOf(() => hot);
+  const kept = heat.keeper({
+    regions,
+    decodeLine,
+    now: () => clock,
+    server: () => answer(),
+    ask: silent,
+  });
+  await kept.load([]);
+  // While the kept copy still counts, asking again changes nothing.
+  let fail;
+  answer = () => new Promise((_, no) => (fail = no));
+  clock = now + hour;
+  let asking = kept.load([]);
+  await new Promise(setImmediate);
+  assert.equal(kept.view().state, "fresh");
+  fail(Error("No answer"));
+  await asking;
+  assert.equal(kept.view().state, "fresh");
+  clock = now + 2 * day;
+  asking = kept.load([]);
+  await new Promise(setImmediate);
+  for (const say of [pt, en])
+    assert.match(
+      text(reportOf(rio, kept.view(), { at: clock, say })),
+      /Lendo a previsão|Reading the forecast/,
+    );
+  assert.equal(kept.view().state, "loading");
+  fail(Error("No answer"));
+  await asking;
+  assert.equal(kept.view().state, "none");
+  assert.match(
+    text(reportOf(rio, kept.view(), { at: clock })),
+    /A previsão não respondeu/,
+  );
+});
+
 test("a copy that is short, old or from another model is not shown", async () => {
   for (const extra of [
     { model: "best_match" },

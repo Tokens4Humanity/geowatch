@@ -252,6 +252,8 @@
     return {
       // Reads the copy of the server. Without one, reads the regions in `codes` from the service.
       load(codes, { again = true } = {}) {
+        // Nothing is missing while it is being asked for.
+        if (again) tried = false;
         queue = queue.then(async () => {
           if (again || !tried)
             try {
