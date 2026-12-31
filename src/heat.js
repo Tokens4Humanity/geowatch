@@ -192,11 +192,19 @@
       if (list.length !== codes.length) throw Error("Incomplete forecast");
       return list.map(
         (
-          { latitude, longitude, utc_offset_seconds, hourly, hourly_units },
+          {
+            location_id: order = 0,
+            latitude,
+            longitude,
+            utc_offset_seconds,
+            hourly,
+            hourly_units,
+          },
           i,
         ) => {
           const { lat, lng } = places.get(codes[i]);
           if (
+            order !== i ||
             !(
               Math.abs(latitude - lat) < 0.3 && Math.abs(longitude - lng) < 0.3
             ) ||

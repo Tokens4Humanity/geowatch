@@ -377,6 +377,7 @@ test("the reader is told which of the four forecasts they are looking at", async
             new Date(midnight + h * hour).toISOString().slice(0, 16),
           );
         return lats.map((lat, i) => ({
+          ...(i && { location_id: i }),
           latitude: +lat,
           longitude: +lngs[i],
           utc_offset_seconds: -10800,
@@ -429,6 +430,35 @@ test("the reader is told which of the four forecasts they are looking at", async
     );
   assert.ok(keeper.view().hours.size <= 240);
   assert.ok(asked.length && asked.every((url) => model(url) === "icon_global"));
+  // Two neighbors that trade places in the answer would trade weather.
+  const swapped = heat.keeper({
+    regions,
+    decodeLine,
+    now: () => now,
+    server: silent,
+    ask: async () => {
+      const [a, b] = ["2507507", "2508901"].map((code) => towns.get(code)),
+        time = Array.from({ length: 168 }, (_, h) =>
+          new Date(first - 3 * hour + h * hour).toISOString().slice(0, 16),
+        );
+      return [a, b].map(({ lat, lng }, i) => ({
+        location_id: 1 - i,
+        latitude: lat,
+        longitude: lng,
+        utc_offset_seconds: -10800,
+        hourly_units: { temperature_2m: "°C", relative_humidity_2m: "%" },
+        hourly: {
+          time,
+          temperature_2m: time.map(() => 32),
+          relative_humidity_2m: time.map(() => 50),
+        },
+      }));
+    },
+  });
+  await swapped.load(
+    ["2507507", "2508901"].map((code) => towns.get(code).code),
+  );
+  assert.equal(swapped.view().state, "none");
   // Nothing answers: warnings and advice stay, and no hour or degree is made up.
   const none = heat.keeper({
     regions,
