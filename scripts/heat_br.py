@@ -11,8 +11,8 @@ degree, about 1 km. Municipalities are pairs of code, without the two digits of
 the state, and population. decodeLine in app.js reads both. Names and positions
 of the cities are in src/cities.json.
 
-IBGE does not publish clocks. They follow Law 12,876 of 2013: hours from UTC in the
-main city, and in "clocks" the municipalities that differ from it.
+IBGE does not publish clocks. They follow the IANA time zone database: hours from UTC
+in the main city, and in "clocks" the municipalities that differ from it.
 
 A missing region, outline, municipality or population stops the build and keeps
 the previous file. It needs only the Python standard library.
@@ -33,10 +33,11 @@ SHAPES = API + (
     "&qualidade=minima&intrarregiao=regiao-imediata"
 )
 PEOPLE = API + f"v3/agregados/6579/periodos/{YEAR}/variaveis/9324?localidades=N6[all]"
-# The law puts Acre and Amazonas west of a line from Tabatinga to Porto Acre at UTC-5.
+# The municipalities of Amazonas on the time of Acre, UTC-5, as IANA lists them. The line in Law 12,876
+# of 2013 does not give this list: four of them are east of it.
 WEST = {
-    "1300201", "1300607", "1300706", "1301407", "1301506", "1301654", "1301803",
-    "1301951", "1302306", "1302405", "1303502", "1303908", "1304062",
+    "1300060", "1300201", "1300607", "1301407", "1301506", "1301654", "1301803",
+    "1301951", "1302306", "1303908", "1304062",
 }
 NORONHA = "2605459"
 

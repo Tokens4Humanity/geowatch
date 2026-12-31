@@ -33,6 +33,12 @@ ZONES = {
     "Eirunepe": "1301407",
     "Rio_Branco": "1200401",
 }
+# The municipalities of Amazonas on the time of Acre, from the note of 23 November 2026 in the IANA database.
+# It quotes the electoral court of the state.
+WEST = {
+    "Amaturá", "Atalaia do Norte", "Benjamin Constant", "Eirunepé", "Envira", "Guajará",
+    "Ipixuna", "Itamarati", "Jutaí", "São Paulo de Olivença", "Tabatinga",
+}
 
 
 def whole(line):
@@ -79,17 +85,19 @@ class BundledFile(unittest.TestCase):
             near = [(lat + a, lng + b) for a in (-0.02, 0, 0.02) for b in (-0.02, 0, 0.02)]
             self.assertTrue(any(inside(rings, *point) for point in near), name)
 
-    def test_clocks_follow_the_legal_time_of_each_municipality(self):
+    def test_clocks_follow_the_time_kept_in_each_municipality(self):
         noon = datetime(2026, 12, 31, 12)
         for zone, town in ZONES.items():
             hours = ZoneInfo("America/" + zone).utcoffset(noon).total_seconds() / 3600
             self.assertEqual(self.clock[town], hours, zone)
+        west = {self.cities[town][0] for town, hours in self.clock.items() if (town[:2], hours) == ("13", -5)}
+        self.assertEqual(west, WEST)
         behind = Counter((town[:2], hours) for town, hours in self.clock.items() if hours != -3)
-        # All of Acre and 13 cities of Amazonas at UTC-5. The rest of Amazonas, Rondônia, Roraima,
+        # All of Acre and 11 municipalities of Amazonas at UTC-5. The rest of Amazonas, Rondônia, Roraima,
         # Mato Grosso do Sul and Mato Grosso at UTC-4. One island at UTC-2.
         self.assertEqual(
             behind,
-            {("12", -5): 22, ("13", -5): 13, ("13", -4): 49, ("11", -4): 52, ("14", -4): 15,
+            {("12", -5): 22, ("13", -5): 11, ("13", -4): 51, ("11", -4): 52, ("14", -4): 15,
              ("50", -4): 79, ("51", -4): 142, ("26", -2): 1},
         )
 
