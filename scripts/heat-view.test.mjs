@@ -46,17 +46,17 @@ const mild = [24, 60], // 24° below caution
   warm = [30, 50], // 86 °F and 50%: 88 °F, or 31°
   hot = [32, 50], // 90 °F and 50%: 95 °F, or 35°
   danger = [38, 45]; // 100 °F and 45%: 114 °F, or 45°
-const feedOf = (weather, extra) => ({
+const feedOf = (weather, { first: from = first, ...extra } = {}) => ({
   at: now - hour,
   model: "icon_global",
-  first,
+  first: from,
   rows: regions
     .filter(({ island }) => !island)
     .map((place) => [
       place.code,
       encodeLine(
         Array.from({ length: 146 }, (_, h) => {
-          const [air, damp] = weather(first + h * hour, place);
+          const [air, damp] = weather(from + h * hour, place);
           return [Math.round(air * 10), Math.round(damp)];
         }),
       ),
@@ -66,11 +66,11 @@ const feedOf = (weather, extra) => ({
 const silent = async () => {
   throw Error("No answer");
 };
-async function forecastOf(weather, extra) {
+async function forecastOf(weather, { clock = now, ...extra } = {}) {
   const kept = heat.keeper({
     regions,
     decodeLine,
-    now: () => now,
+    now: () => clock,
     server: async () => feedOf(weather, extra),
     ask: silent,
   });
@@ -78,6 +78,7 @@ async function forecastOf(weather, extra) {
   return kept.view();
 }
 const quiet = { state: "ok", rows: [] };
+const localHour = (ms, { clock }) => new Date(ms + clock * hour).getUTCHours();
 const reportOf = (
   code,
   forecast,
@@ -208,7 +209,6 @@ test("the hours are those of the clock on the wall in each place", async () => {
   assert.equal(heat.clockOf(towns.get("1302306"), "1302306"), -5);
 });
 
-const localHour = (ms, { clock }) => new Date(ms + clock * hour).getUTCHours();
 test("the hours go from the first to the last of 31° or more, across a storm", async () => {
   const hoursOf = async (weather, say = pt) =>
     reportOf(
@@ -264,6 +264,79 @@ test("the hours go from the first to the last of 31° or more, across a storm", 
   );
 });
 
+test("a peak just after midnight is not told as tonight, and one that is over is told as over", async () => {
+  const forecast = await forecastOf((ms, place) =>
+      localHour(ms, place) ? warm : hot,
+    ),
+    peak = (options) =>
+      reportOf(rio, forecast, options).facts.find(
+        ({ mark }) => mark === "clock",
+      ).text;
+  assert.match(peak(), /: o pico de 34° à sombra foi por volta da 0h\./);
+  assert.match(
+    peak({ say: en }),
+    /: the peak of 34° in the shade was at about 00:00\./,
+  );
+  assert.match(peak({ k: 1 }), /: pico de 34° à sombra, por volta da 0h\./);
+  assert.equal(heat.levelLine(33, 0, pt), "Muito cuidado à 0h");
+});
+
+test("a day with a forecast peak of 37° or more may reach dangerous heat until it ends", async () => {
+  const forecast = await forecastOf((ms, place) =>
+    localHour(ms, place) === 14 ? danger : mild,
+  );
+  for (const time of ["09:10", "14:30", "18:30", "23:50"]) {
+    const { facts } = reportOf(rio, forecast, {
+        at: Date.parse(`2026-12-31T${time}:00-03:00`),
+      }),
+      line = facts.find(({ mark }) => mark === "heat");
+    assert.equal(line?.title, "Pode chegar a calor perigoso hoje", time);
+    assert.equal(
+      line.text,
+      "Previsão para Rio de Janeiro: pico de 45° à sombra",
+    );
+  }
+});
+
+test("a forecast read just after midnight in Brasília still serves the west, where the day has not ended", async () => {
+  const clock = Date.parse("2027-01-01T03:30:00Z"),
+    // 35° by day and 31° in the evening. New Year's Day is hotter in Rio Branco.
+    weather = (ms, place) => {
+      const h = localHour(ms, place);
+      return h > 9 && h < 20
+        ? place.main === acre && ms < clock + day
+          ? danger
+          : hot
+        : h > 19
+          ? warm
+          : mild;
+    },
+    forecast = await forecastOf(weather, {
+      clock,
+      at: clock - 0.4 * hour,
+      first: Date.parse("2027-01-01T03:00:00Z"),
+    }),
+    seen = (code, say) => text(reportOf(code, forecast, { at: clock, say }));
+  assert.match(seen(acre), /Atenção hoje à noite/);
+  assert.match(seen(acre, en), /Caution tonight/);
+  assert.match(
+    seen(acre),
+    /De noite, cerca de 24° a 31°\nPrevisão, das 22h às 6h/,
+  );
+  assert.match(
+    seen(acre),
+    /Amanhã, se precisar sair ou se exercitar, vá antes das 10h/,
+  );
+  assert.match(seen(manaus), /Atenção hoje à noite/);
+  assert.doesNotMatch(seen(acre) + seen(manaus), /Previsão incompleta/);
+  // The list of the country is about the day in Brasília, so nobody drops out of it.
+  const list = (k) =>
+    heat.hottest({ regions, forecast, official: quiet, day: k, now: clock });
+  assert.equal(list(0).length, 510);
+  assert.equal(list(0)[0].region.main, acre);
+  assert.equal(list(4).length, 510);
+});
+
 test("the forecast error stands beside the hours, and is larger in the Amazon", async () => {
   const forecast = await forecastOf(() => hot),
     beside = (code, say) =>
@@ -286,6 +359,101 @@ test("the forecast error stands beside the hours, and is larger in the Amazon", 
     beside(manaus, en),
     /almost 3° on average and misses most hours of dangerous heat/,
   );
+});
+
+test("no hour that the advice allows is forecast at 31° or more", async () => {
+  // Hours by the clock on the wall, from the present one on.
+  const allowed = (text, from) => {
+      const span = (a, b) =>
+          Array.from({ length: 24 }, (_, h) => h).filter(
+            (h) => h >= Math.max(a, from) && h < b,
+          ),
+        find = (pattern) => text.match(pattern)?.slice(1).map(Number);
+      return [
+        [/entre (\d+)h e (\d+)h/, (a, b) => span(a, b)],
+        [/vá até por volta das (\d+)h/, (b) => span(0, b)],
+        [/vá antes das (\d+)h/, (b) => span(0, b)],
+        [/depois das (\d+)h/, (a) => span(a, 24)],
+        [/espere até por volta das (\d+)h/, (a) => span(a, 24)],
+        [/menos quente deve ser por volta das (\d+)h/, (h) => span(h, h + 1)],
+      ].flatMap(([pattern, hours]) =>
+        find(pattern) ? hours(...find(pattern)) : [],
+      );
+    },
+    numbers = (text) =>
+      (text.replaceAll(":00", "").match(/\d+/g) || []).map(Number).join(),
+    clause = (advice) =>
+      advice.find(({ mark }) => mark === "clock")?.text ?? "";
+  let hours = 0;
+  for (const days of [
+    "0-2 10-20",
+    "0-2 9-23",
+    "0-4 8-16",
+    "0-5 12-14",
+    "0-4 6-19",
+    "0-1 4-23",
+    "3-3 11-15",
+    "2-21",
+    "5-23",
+    "13-15",
+    "22-23",
+    "0-23",
+  ]) {
+    const spans = days.split(" ").map((span) => span.split("-").map(Number)),
+      isHot = (h) => spans.some(([a, b]) => h >= a && h <= b),
+      forecast = await forecastOf((ms, p) =>
+        isHot(localHour(ms, p)) ? hot : mild,
+      ),
+      check = (text, from) => {
+        for (const h of allowed(text, from)) {
+          hours++;
+          assert.ok(!isHot(h), `${days} from ${from}: ${text}`);
+        }
+      };
+    for (let from = 0; from < 24; from++) {
+      const at = Date.parse("2026-12-31T03:20:00Z") + from * hour,
+        [today, tomorrow = ""] = clause(
+          reportOf(rio, forecast, { at }).advice,
+        ).split("Amanhã");
+      check(today, from);
+      check(tomorrow, 0);
+    }
+    const next = (say) => clause(reportOf(rio, forecast, { k: 1, say }).advice);
+    check(next(pt), 0);
+    assert.equal(numbers(next(pt)), numbers(next(en)));
+  }
+  assert.ok(hours > 1000);
+  // At ten past midnight, in the heat, it says when that heat should end.
+  const night = await forecastOf((ms, p) =>
+      /^(0|1|2|9|1\d|2\d)$/.test(localHour(ms, p)) ? hot : mild,
+    ),
+    { advice } = reportOf(rio, night, {
+      at: Date.parse("2026-12-31T03:10:00Z"),
+    });
+  assert.match(
+    advice[0].text,
+    /^Até por volta das 3h e mais ou menos das 9h à meia-noite, fique em lugar fresco e ventilado/,
+  );
+  assert.match(advice[1].text, /vá mais ou menos entre 3h e 9h\.$/);
+});
+
+test("the hours to avoid are credited to the Civil Defense only when they are its own", async () => {
+  const credit = async (a, b) => {
+    const { advice, share } = reportOf(
+      rio,
+      await forecastOf((ms, p) =>
+        localHour(ms, p) >= a && localHour(ms, p) < b ? hot : mild,
+      ),
+      { k: 1 },
+    );
+    assert.match(share, /Quem trabalha no sol/);
+    assert.match(share, /idosos que moram sozinhos/);
+    return advice.find(({ mark }) => mark === "clock").from.join();
+  };
+  assert.equal(await credit(11, 16), "defense");
+  assert.equal(await credit(9, 16), "defense,forecast");
+  assert.equal(await credit(11, 20), "defense,forecast");
+  assert.equal(await credit(0, 24), "defense,forecast");
 });
 
 test("no text gives an hour for 39° or more", async () => {

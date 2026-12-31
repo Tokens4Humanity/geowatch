@@ -322,7 +322,12 @@
       "https://www.who.int/news-room/fact-sheets/detail/climate-change-heat-and-health",
     ],
     inmet: ["INMET", "INMET", site],
+    forecast: ["previsão", "forecast"],
   };
+  const listed = (names, t) =>
+    [names.slice(0, -1).join(", "), names.at(-1)]
+      .filter(Boolean)
+      .join(t(" e ", " and "));
   const signs = (t) => [
     [
       t(
@@ -357,10 +362,11 @@
   const phrases = ({ t, locale }) => {
     const clock = (h) =>
         t(h + "h", h === 24 ? "midnight" : String(h).padStart(2, "0") + ":00"),
+      // Hour 0 is the start of the day and hour 24 its end. "Meia-noite" says only the end.
       at = (h) =>
-        h % 24 ? (h === 1 ? "à " : "às ") + h + "h" : "à meia-noite",
+        h === 24 ? "à meia-noite" : (h < 2 ? "à " : "às ") + h + "h",
       from = (h) =>
-        h % 24 ? (h === 1 ? "da " : "das ") + h + "h" : "da meia-noite",
+        h === 24 ? "da meia-noite" : (h < 2 ? "da " : "das ") + h + "h",
       date = (ms, zone, options) =>
         new Date(ms + zone * hour).toLocaleDateString(locale(), {
           timeZone: "UTC",
@@ -417,18 +423,16 @@
               ),
     };
   };
+  const levelName = (v, t) => {
+    const level = levels[levelOf(v)];
+    return level ? t(level.pt, level.en) : t("Menos de 27°", "Below 27°");
+  };
   const levelLine = (v, h, host) => {
-    const { t } = host,
-      level = levels[levelOf(v)];
+    const { t } = host;
     if (!Number.isFinite(v))
       return t("Sem previsão agora", "No forecast right now");
     // The forecast misses many hours of 39° or more, so none of them is written down.
-    if (v >= 39) return t(level.pt, level.en);
-    return (
-      (level ? t(level.pt, level.en) : t("Menos de 27°", "Below 27°")) +
-      " " +
-      phrases(host).at(h)
-    );
+    return levelName(v, t) + (v >= 39 ? "" : " " + phrases(host).at(h));
   };
   const stationLine = ({ name, km, air, damp, time }, clock, host) => {
     const { t, locale, nice } = host;
@@ -546,8 +550,26 @@
       from: ["defense"],
     },
     water(t),
+    work(t),
     windows(t),
+    visit(t),
   ];
+  const work = (t) => ({
+    mark: "work",
+    text: t(
+      "Quem trabalha no sol precisa de pausas regulares na sombra e água à mão.",
+      "Anyone working in the sun needs regular breaks in the shade and water at hand.",
+    ),
+    from: ["health"],
+  });
+  const visit = (t) => ({
+    mark: "visit",
+    text: t(
+      "Visite ou telefone para idosos que moram sozinhos.",
+      "Visit or call older people who live alone.",
+    ),
+    from: ["health"],
+  });
   const water = (t, dry) => ({
     mark: "water",
     text: t(
@@ -684,30 +706,37 @@
                 ),
               },
         ];
-      if (today.length < 24)
+      const reach = t(
+          "Pode chegar a calor perigoso",
+          "May reach dangerous heat",
+        ),
+        of = t("Previsão para ", "Forecast for ") + city;
+      if (today.length < 24) {
+        // A forecast read just after midnight in Brasília starts in the evening of the west. The rest of that day is told.
+        const { feels } = !k && today.length === 24 - past ? most(today) : {};
         return [
           {
             mark: "clock",
-            title: t("Previsão incompleta", "Incomplete forecast") + on,
+            title: feels
+              ? (feels >= 37 ? reach : levelName(feels, t)) +
+                (on
+                  ? t(" hoje à noite", " tonight")
+                  : t(" à noite", " at night"))
+              : t("Previsão incompleta", "Incomplete forecast") + on,
+            text: feels ? of + ". " + error(feels >= 32) : "",
           },
         ];
+      }
       const top = most(today),
-        left = today.filter(({ h }) => h >= past),
+        shade = t(
+          `pico de ${deg(top.feels)} à sombra`,
+          `peak of ${deg(top.feels)} in the shade`,
+        ),
         // The errors above are why 37° already counts, and why no hour is given.
-        danger = most(left).feels >= 37,
-        run = today.filter(({ feels }) => feels >= 31).map(({ h }) => h),
-        peak =
-          t(
-            `Previsão para ${city}: pico de ${deg(top.feels)} à sombra`,
-            `Forecast for ${city}: peak of ${deg(top.feels)} in the shade`,
-          ) + (top.feels < 37 ? ", " + say.about(top.h) : "");
+        danger = top.feels >= 37,
+        run = today.filter(({ feels }) => feels >= 31).map(({ h }) => h);
       return [
-        danger && {
-          mark: "heat",
-          title:
-            t("Pode chegar a calor perigoso", "May reach dangerous heat") + on,
-          text: peak,
-        },
+        danger && { mark: "heat", title: reach + on, text: of + ": " + shade },
         {
           mark: "clock",
           title:
@@ -722,26 +751,34 @@
           text:
             (danger
               ? ""
-              : top.feels < 37
-                ? peak + ". "
-                : t("Previsão para ", "Forecast for ") + city + ". ") +
-            error(top.feels >= 32),
+              : of +
+                ": " +
+                (top.h < past
+                  ? t("o ", "the ") + shade + t(" foi ", " was ")
+                  : shade + ", ") +
+                say.about(top.h) +
+                ". ") + error(top.feels >= 32),
         },
       ].filter(Boolean);
     };
-    const night = hoursOf(k, 21, 31),
+    const dusk = Math.max(21, past),
+      night = hoursOf(k, dusk, 31),
       nightLine = () => {
         const [a, b] = [least(night).feels, most(night).feels];
         return {
           mark: "moon",
           title:
             deg(a) === deg(b)
-              ? t("De noite, ", "At night, ") + deg(a)
+              ? t("De noite, cerca de ", "At night, about ") + deg(a)
               : t(
-                  `De noite, de ${deg(a)} a ${deg(b)}`,
-                  `At night, ${deg(a)} to ${deg(b)}`,
+                  `De noite, cerca de ${deg(a)} a ${deg(b)}`,
+                  `At night, about ${deg(a)} to ${deg(b)}`,
                 ),
-          text: b < 39 ? t("Das 21h às 6h", "21:00 to 06:00") : "",
+          text:
+            t("Previsão", "Forecast") +
+            (b < 39
+              ? t(`, das ${dusk}h às 6h`, `, ${say.clock(dusk)} to 06:00`)
+              : ""),
         };
       };
     const factsOf = (on) => [
@@ -753,61 +790,84 @@
         k && on ? t(" para ", " for ") + say.weekday(cal.at(k), zone) : on,
       ),
       ...forecastLines(on),
-      ...(night.length === 10 ? [nightLine()] : []),
+      ...(night.length === 31 - dusk ? [nightLine()] : []),
       ...warned.filter(({ warning }) => !isHeat(warning)).map(flag),
     ];
 
     // The hours to avoid: 10:00 to 17:00 by the Civil Defense, and longer when 31° or dry air comes before or after.
+    // Heat that lasts past midnight ends at `early`, when the morning is cooler before `a`.
     const avoid = (d) => {
-      const list = hoursOf(d, 5),
+      const list = hoursOf(d),
         heat = list.filter(({ feels }) => feels >= 31).map(({ h }) => h),
         dry = list.filter(({ damp }) => damp <= 30).map(({ h }) => h),
         warm =
           heat.length > 0 ||
           warningsOn(d).some(({ warning }) => isHeat(warning)),
         both = [...heat, ...dry];
-      return both.length || warm
-        ? {
-            a: Math.min(10, ...both),
-            b: Math.max(17, ...both.map((h) => h + 1)),
-            warm,
-            dry: dry.length > 0,
-          }
-        : null;
+      // Of a day that is nearly over only the last hours may be known.
+      if (!both.length && !warm && (d || list.length === 24)) return null;
+      let a = Math.min(10, ...both.filter((h) => h > 4));
+      while (both.includes(a - 1)) a--;
+      let early = Math.max(0, ...both.filter((h) => h < a).map((h) => h + 1));
+      if (early && (a < 6 || a - early < 2)) a = early = 0;
+      const b = Math.max(17, ...both.map((h) => h + 1));
+      return {
+        a,
+        b,
+        early,
+        warm,
+        dry: dry.length > 0,
+        longer: a !== 10 || b !== 17 || early > 0,
+      };
     };
     // 10:00 and 17:00 are exact. The other hours come from the forecast and are approximate.
     const after = (b, go = t("vá ", "go ")) =>
       b === 17
         ? go + t("depois das 17h", "after 17:00")
         : t("espere ", "wait ") + say.until(b);
-    const goOut = ({ a, b }) =>
+    const goOut = ({ a, b, early }, past = -1) =>
       [
         a > 5 &&
-          (a === 10
-            ? t("vá antes das 10h", "go before 10:00")
-            : t("vá " + say.until(a), "go before about " + say.clock(a))),
+          (early && past < early
+            ? t(
+                `vá mais ou menos entre ${early}h e ${a}h`,
+                `go between about ${say.clock(early)} and ${say.clock(a)}`,
+              )
+            : a === 10
+              ? t("vá antes das 10h", "go before 10:00")
+              : t("vá " + say.until(a), "go before about " + say.clock(a))),
         b < 22 && after(b, a > 5 ? "" : undefined),
       ]
         .filter(Boolean)
         .join(t(" ou ", " or "));
-    const stay = ({ a, b }) => {
+    const stay = ({ a, b, early }) => {
       const end =
-        b === 24
-          ? t("à meia-noite", "to midnight")
-          : t("às " + b + "h", "to " + say.clock(b));
-      if (past >= a)
+          b === 24
+            ? t("à meia-noite", "to midnight")
+            : t("às " + b + "h", "to " + say.clock(b)),
+        upTo = (h) =>
+          t("Até por volta das " + h + "h", "Until about " + say.clock(h));
+      if (past < 0 && !a && b === 24) return t("O dia todo", "All day");
+      if (past >= a || !a)
         return b === 24
           ? t("Até a meia-noite", "Until midnight")
           : b === 17
             ? t("Até as 17h", "Until 17:00")
-            : t("Até por volta das " + b + "h", "Until about " + say.clock(b));
-      return a === 10
-        ? t("Das 10h ", "From 10:00 ") +
+            : upTo(b);
+      const range =
+        a === 10
+          ? t("Das 10h ", "From 10:00 ") +
             (b === 17 || b === 24 ? end : say.until(b))
-        : t(
-            "Mais ou menos das " + a + "h ",
-            "From about " + say.clock(a) + " ",
-          ) + end;
+          : t(
+              "Mais ou menos das " + a + "h ",
+              "From about " + say.clock(a) + " ",
+            ) + end;
+      return early && past < early
+        ? upTo(early) +
+            t(" e ", " and ") +
+            range[0].toLowerCase() +
+            range.slice(1)
+        : range;
     };
     const adviceOf = (tomorrow) => {
       if (forecast.state === "loading" || forecast.reading) return [];
@@ -820,9 +880,9 @@
           "If you need to go out or exercise, ",
         );
       if (window) {
-        const { a, b, warm, dry } = window,
+        const { a, b, warm, dry, longer } = window,
           next = !k && avoid(1),
-          may = goOut(window),
+          may = goOut(window, past),
           then = next && goOut(next),
           cool = today.filter(({ h }) => h > 4 && h < 22 && (h < 10 || h > 16));
         if (warm && past < b)
@@ -845,6 +905,7 @@
                   )
                 : ""),
             "health",
+            ...(longer ? ["forecast"] : []),
           );
         let text = "";
         if (past < a && may) text = need + may + ".";
@@ -885,7 +946,15 @@
             .filter(Boolean)
             .join(" ");
         if (text)
-          add("clock", text, ...(dry ? ["defense", "inmet"] : ["defense"]));
+          add(
+            "clock",
+            text,
+            "defense",
+            ...(longer || (next?.longer && text.includes(tomorrow))
+              ? ["forecast"]
+              : []),
+            ...(dry ? ["inmet"] : []),
+          );
       }
       list.push(
         water(
@@ -895,7 +964,7 @@
         ),
       );
       if (window?.warm) {
-        list.push(windows(t, storm));
+        list.push(...(past < 17 ? [work(t)] : []), windows(t, storm));
         const dark = hoursOf(k, 19, 31);
         if (dark.length === 12 && least(dark, "air").air >= 25)
           add(
@@ -916,6 +985,7 @@
           ),
           "who",
         );
+      if (window?.warm) list.push(visit(t));
       if (storm)
         add(
           "storm",
@@ -947,7 +1017,10 @@
             "- " +
             text +
             " (" +
-            from.map((id) => t(...sources[id])).join(t(" e ", " and ")) +
+            listed(
+              from.map((id) => t(...sources[id])),
+              t,
+            ) +
             ")",
         ),
         "",
@@ -972,6 +1045,41 @@
       advice: adviceOf(t("Amanhã", "Tomorrow")),
       share,
     };
+  };
+
+  // The hottest hour of each region on a day of the country, hottest first.
+  const hottest = ({ regions, forecast, official, day: k, now }) => {
+    const date = (clock) => Math.floor((now + clock * hour) / day);
+    return regions
+      .flatMap((region) => {
+        const when = calendar(region.clock, forecast.first, now),
+          // Just after midnight in Brasília, that day is still tomorrow in the west.
+          d = k + date(brasilia) - date(region.clock),
+          list = forecast.hours.get(region.code) || [],
+          hours = Array.from({ length: 24 }, (_, h) => ({
+            h,
+            feels: list[when.index(d, h)]?.feels,
+          }));
+        if (!hours.every(({ feels }) => Number.isFinite(feels))) return [];
+        const top = hours.reduce((a, b) => (b.feels > a.feels ? b : a));
+        return [
+          {
+            region,
+            ...top,
+            // Hot, and no heat warning is published for that day or a later one.
+            free:
+              top.feels >= 32 &&
+              official.state === "ok" &&
+              !official.rows.some(
+                (row) =>
+                  isHeat(row) &&
+                  row.end > Math.max(now, when.at(d)) &&
+                  region.towns.some(({ code }) => under(row).has(code)),
+              ),
+          },
+        ];
+      })
+      .sort((a, b) => b.feels - a.feels);
   };
 
   const shades = 52,
@@ -1297,7 +1405,9 @@
     storm: '<path d="M13 3 6 13.5h5L10 21l7-10.5h-5z"/>',
     station:
       '<path d="M12 21v-9M8 21h8M7.8 14.2a6 6 0 0 1 0-8.4m8.4 0a6 6 0 0 1 0 8.4M5 17A10 10 0 0 1 5 3m14 0a10 10 0 0 1 0 14"/><circle cx="12" cy="10" r="1.5"/>',
-    heat: '<path d="M10 14.2V5a2.2 2.2 0 1 1 4.4 0v9.2a4.3 4.3 0 1 1-4.4 0zM12.2 9v8M18 5h2.5M18 9h2.5"/>',
+    work: '<path d="M4 16a8 8 0 0 1 16 0M2.5 16h19v3h-19zM10 8.3V5h4v3.3"/>',
+    visit:
+      '<path d="M5.5 3.5h3.7l1.6 4.4-2.1 1.6a11.5 11.5 0 0 0 5.8 5.8l1.6-2.1 4.4 1.6v3.7a2 2 0 0 1-2 2A15 15 0 0 1 3.5 5.5a2 2 0 0 1 2-2z"/>',
   };
   const picture = (name, size = 21) =>
     `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${drawings[name]}</svg>`;
@@ -1341,6 +1451,14 @@
           "comparamos o ICON com as medições de 88 aeroportos, de 10 a 31 de dezembro de 2026. Com um dia de antecedência, ele errou em média de 2° a 2,5° no litoral e no interior e quase 3° na Amazônia. Deixou de marcar cerca de metade das horas de 39° ou mais e, na Amazônia, cerca de três em cada quatro. Por isso o mapa não dá horário para o calor perigoso.",
           "we compared ICON with the readings of 88 airports, from 10 to 31 December 2026. One day ahead it was off by 2 to 2.5° on average on the coast and inland, and by almost 3° in the Amazon. It missed about half of the hours of 39° or more and, in the Amazon, about three in four. That is why the map gives no hours for dangerous heat.",
         ),
+      t(
+        "A Defesa Civil pede para evitar sol e atividade física das 10h às 17h. Este mapa aumenta esse intervalo quando a previsão chega a 31° ou a umidade cai a 30% ou menos antes ou depois dele. As horas que vêm da previsão são aproximadas.",
+        "Civil Defense asks people to avoid sun and exercise from 10:00 to 17:00. This map makes that interval longer when the forecast reaches 31° or humidity falls to 30% or less before or after it. The hours that come from the forecast are approximate.",
+      ),
+      t(
+        "O aviso de onda de calor do INMET usa outra medida: temperatura 5° acima da média por mais de 5 dias. Por isso um lugar muito quente pode estar sem aviso. O fim de um aviso não quer dizer que o calor passou.",
+        "An INMET heat wave warning uses another measure: 5° above the average for more than 5 days. So a very hot place may have no warning. The end of a warning does not mean that the heat is over.",
+      ),
       t("Cuidados: ", "Advice: ") +
         ["health", "defense", "who"]
           .map((id) => ext(sources[id][2], t(...sources[id])))
@@ -1992,7 +2110,11 @@
 
     // ---- The panel.
     const mark = ({ mark, level }) =>
-      drawings[mark] ? picture(mark) : inmet.sign(level);
+      drawings[mark]
+        ? picture(mark)
+        : mark === "heat"
+          ? icon("heat", 21)
+          : inmet.sign(level);
     const line = (fact) => {
       const inner =
         `<span class="heat-mark">${mark(fact)}</span><div><b>${esc(fact.title)}</b><small>${esc(fact.text)}</small></div>` +
@@ -2006,16 +2128,19 @@
     const chip = (v) =>
       `<span class="heat-chip" style="background:${colorOf(v) || "#eef1f6"};color:${inkOf(v)}">${deg(v)}</span>`;
     const linked = ([who, url]) =>
-      `<a href="${url}" target="_blank" rel="noopener">${esc(who)}</a>`;
+      url
+        ? `<a href="${url}" target="_blank" rel="noopener">${esc(who)}</a>`
+        : esc(who);
     const todo = (list) =>
       '<ul class="heat-todo">' +
       list
         .map(
           ({ mark, text, from }) =>
             `<li><span class="heat-mark">${picture(mark)}</span><div>${esc(text)}<small>` +
-            from
-              .map((id) => linked([t(...sources[id]), sources[id][2]]))
-              .join(t(" e ", " and ")) +
+            listed(
+              from.map((id) => linked([t(...sources[id]), sources[id][2]])),
+              t,
+            ) +
             "</small></div></li>",
         )
         .join("") +
@@ -2092,41 +2217,10 @@
         help()
       );
     }
-    // The hottest hour of each region on one of its days, hottest first.
     const ranking = (k) =>
-      regions
-        .flatMap((region) => {
-          const when = calendar(region.clock, forecast.first, Date.now()),
-            list = forecast.hours.get(region.code);
-          let top = null;
-          for (let h = 0; list && h < 24; h++) {
-            const feels = list[when.index(k, h)]?.feels;
-            if (feels === undefined) return [];
-            if (!top || feels > top.feels) top = { h, feels };
-          }
-          const under32 = !top || top.feels < 32;
-          return top
-            ? [
-                {
-                  region,
-                  ...top,
-                  free:
-                    official.state === "ok" &&
-                    !under32 &&
-                    !official.rows.some(
-                      (row) =>
-                        isHeat(row) &&
-                        row.start < when.at(k + 1) &&
-                        row.end > when.at(k) &&
-                        region.towns.some(({ code }) => under(row).has(code)),
-                    ),
-                },
-              ]
-            : [];
-        })
-        .sort((a, b) => b.feels - a.feels);
-    const rankRow = ({ region, feels, h, free }) =>
-      `<button class="row heat-row" data-region="${region.code}">${chip(feels)}<div><b>${esc(host.cityName(region.main))}</b><small>` +
+      hottest({ regions, forecast, official, day: k, now: Date.now() });
+    const rankRow = ({ region, town = region.main, feels, h, free }) =>
+      `<button class="row heat-row" data-region="${region.code}" data-town="${town}">${chip(feels)}<div><b>${esc(host.cityName(town))}</b><small>` +
       [
         feels < 37 && t("Pico ", "Peak ") + say.about(h),
         free && t("sem aviso de calor do INMET", "no INMET heat warning"),
@@ -2607,6 +2701,7 @@
     felt,
     hourIn,
     keeper,
+    hottest,
     levelLine,
     report,
     stateNote,
