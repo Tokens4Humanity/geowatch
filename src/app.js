@@ -3979,6 +3979,13 @@
     '">' +
     esc(txt) +
     "</a>";
+  // Published text with its web addresses as links. The address stays visible,
+  // so a shortened one still looks shortened.
+  const linked = (text) =>
+    text
+      .split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/i)
+      .map((part, i) => (i % 2 ? ext(part, part) : esc(part)))
+      .join("");
   const massUrl = "https://massoutage.com/";
   const gaPower = "https://outagemap.georgiapower.com/";
   const emc = "https://georgiaemc.com/page/outages";
@@ -4220,7 +4227,7 @@
       esc(a.text) +
       "</p>" +
       (a.instruction
-        ? '<p class="instruction">' + esc(a.instruction) + "</p>"
+        ? '<p class="instruction">' + linked(a.instruction) + "</p>"
         : "") +
       "<b>" +
       t("Válido até ", "Valid until ") +

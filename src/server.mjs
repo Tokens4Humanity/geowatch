@@ -38,6 +38,7 @@ export default {
         "/geowatch-v37.js",
         "/geowatch-v38.js",
         "/geowatch-v39.js",
+        "/geowatch-v40.js",
       ].includes(url.pathname)
         ? "/app.js"
         : url.pathname;

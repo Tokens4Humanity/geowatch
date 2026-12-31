@@ -4431,7 +4431,9 @@ test("a Brazilian alert shows its official instruction once, as published", asyn
     usual = "Siga as orientações da defesa civil local. Em caso de emergência, ligue 199 ou 193.",
     long = "Evite áreas alagadas. ".repeat(300).trim(),
     tag = (name, text) => `<${name}>${text}</${name}>`,
-    calor = tag("description", "Calor.");
+    calor = tag("description", "Calor."),
+    link = (url) => `<a target="_blank" rel="noopener noreferrer" href="${url}">${url}</a>`,
+    parana = (url) => `- Veja a área do alerta: -\n- ${url("https://www.defesacivil.pr.gov.br/alertas-vigentes")} -\n- ${url("https://bit.ly/2W1BZxy")}`;
   const cases = {
     advice: [calor + tag("instruction", advice), "Calor.", advice],
     usual: [calor + tag("instruction", usual), "Calor.", usual],
@@ -4444,6 +4446,11 @@ test("a Brazilian alert shows its official instruction once, as published", asyn
     empty: [calor + tag("instruction", " "), "Calor."],
     closed: [calor + "<instruction/>", "Calor."],
     markup: [calor + tag("instruction", "&lt;img src=x&gt; 5 &amp; 6"), "Calor.", "&lt;img src=x&gt; 5 &amp; 6"],
+    // Only web addresses become links, and each one shows where it goes.
+    links: [calor + tag("instruction", parana(String)), "Calor.", parana(link)],
+    sentence: [calor + tag("instruction", "Veja (http://a.br/x?b=1&amp;c=2). Fim."), "Calor.", `Veja (${link("http://a.br/x?b=1&amp;c=2")}). Fim.`],
+    quoted: [calor + tag("instruction", "https://a.br/\"onclick=x&gt;y"), "Calor.", link("https://a.br/") + "&quot;onclick=x&gt;y"],
+    other: [calor + tag("instruction", "javascript:alert(1) data:text/html,x www.a.br https://"), "Calor.", "javascript:alert(1) data:text/html,x www.a.br https://"],
   };
   const entries = Object.entries(cases).map(
     ([id, [text]]) =>
