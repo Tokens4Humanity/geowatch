@@ -84,10 +84,18 @@ const localHour = (ms, { clock }) => new Date(ms + clock * hour).getUTCHours();
 const reportOf = (
   code,
   forecast,
-  { say = pt, official = quiet, k = 0, at = now } = {},
+  { say = pt, official = quiet, k = 0, at = now, seen } = {},
 ) =>
   heat.report(
-    { place: towns.get(code), town: code, day: k, now: at, forecast, official },
+    {
+      place: towns.get(code),
+      town: code,
+      day: k,
+      now: at,
+      forecast,
+      official,
+      seen,
+    },
     say,
   );
 const words = ({ title, facts, note, advice, share }) => [
@@ -960,6 +968,36 @@ test("a station is shown only while its reading is recent", () => {
     heat.stationLine(seen(), -3, pt).title.slice(0, 11),
     "37,3° no ar",
   );
+});
+
+test("a reading that INMET does not renew leaves the panel when it is over 3 hours old", async () => {
+  const forecast = await forecastOf(() => hot),
+    // Read at 14:00. INMET stops answering after it.
+    seen = stationOf(rio),
+    told = (time, options) =>
+      reportOf(rio, forecast, {
+        at: Date.parse(time + ":00-03:00"),
+        seen,
+        ...options,
+      }),
+    measured = /Medido|Measured|37[.,]3/;
+  for (const time of ["2026-12-31T14:05", "2026-12-31T17:00"]) {
+    const titles = told(time).facts.map(({ title }) => title);
+    assert.ok(titles.includes("37,3° no ar, umidade de 39%"), time);
+    // It says how it is now, so it is not in a message that is read later.
+    assert.doesNotMatch(told(time).share, measured, time);
+  }
+  assert.match(text(told("2026-12-31T17:00", { say: en })), /Measured at 14:00/);
+  for (const time of [
+    "2026-12-31T17:01",
+    "2026-12-31T23:59",
+    "2027-01-01T03:28",
+    "2027-01-01T13:30",
+    "2027-01-01T14:05",
+  ])
+    for (const say of [pt, en])
+      assert.doesNotMatch(text(told(time, { say })), measured, time);
+  assert.doesNotMatch(text(told("2026-12-31T14:05", { k: 1 })), measured);
 });
 
 test("the distance of a station is from the city and not the one that INMET gives", () => {

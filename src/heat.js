@@ -280,6 +280,8 @@
     };
   };
 
+  // A reading says something about now for 3 hours. The panel checks it again each time, because INMET may have stopped answering.
+  const recent = (time, now) => time <= now + hour && now - time <= 3 * hour;
   // The INMET station of a municipality, only while its reading says something about here and now.
   // INMET picks it, and measures it, from the middle of the municipality, which can be more than 100 km from the city.
   // `away` gives the meters from the city to a point.
@@ -303,8 +305,7 @@
           ":00Z",
       );
     return km <= 60 &&
-      time <= now + hour &&
-      now - time <= 3 * hour &&
+      recent(time, now) &&
       air > -20 &&
       air < 55 &&
       damp > 0 &&
@@ -600,7 +601,11 @@
   });
 
   // Everything the panel and the shared message say of one place on one day.
-  const report = ({ place, town, day: k, now, forecast, official }, host) => {
+  // `seen` is the last reading of the station. INMET may not have answered since.
+  const report = (
+    { place, town, day: k, now, forecast, official, seen },
+    host,
+  ) => {
     const { t, cities, cityName } = host,
       say = phrases(host),
       zone = clockOf(place, town),
@@ -1033,6 +1038,15 @@
       return list;
     };
 
+    const facts = factsOf(
+      " " + (k ? say.on(cal.at(k), zone) : t("hoje", "today")),
+    );
+    if (!k && seen && recent(seen.time, now))
+      facts.splice(
+        facts.findLastIndex(({ mark }) => mark === "clock") + 1,
+        0,
+        stationLine(seen, zone, host),
+      );
     const title = cityName(town || place.main),
       next = say.on(cal.at(1), zone),
       // A message is read on another day, so it names the date and not "today".
@@ -1072,7 +1086,7 @@
       ].join("\n");
     return {
       title,
-      facts: factsOf(" " + (k ? say.on(cal.at(k), zone) : t("hoje", "today"))),
+      facts,
       note:
         forecast.state === "late" && all.length
           ? stateNote(forecast, now, host)
@@ -2324,6 +2338,7 @@
           now: Date.now(),
           forecast: { ...forecast, reading: reading === place.code },
           official,
+          seen: measured.get(town || place.main)?.reading,
         },
         host,
       );
@@ -2343,18 +2358,10 @@
     }
     function placeHTML() {
       const { title, facts, note: state, advice } = summary(),
-        k = today(),
-        seen = !k && measured.get(town || place.main)?.reading,
-        lines = facts.map(line);
-      if (seen)
-        lines.splice(
-          facts.findLastIndex(({ mark }) => mark === "clock") + 1,
-          0,
-          line(stationLine(seen, zone(), host)),
-        );
+        k = today();
       return (
         `<div class="line heat-head"><span id="heatNow" class="heat-now" role="status"></span><div class="kind"><h2 tabindex="-1">${esc(title)}</h2><small id="heatLevel"></small></div><button id="back" aria-label="${t("Fechar", "Close")}">${icon("close")}</button></div>` +
-        `<div class="heat-facts">${lines.join("")}</div>` +
+        `<div class="heat-facts">${facts.map(line).join("")}</div>` +
         note(state) +
         (advice.length
           ? '<div class="line highlights"><h2>' +
