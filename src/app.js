@@ -3983,7 +3983,7 @@
   // so a shortened one still looks shortened.
   const linked = (text) =>
     text
-      .split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/i)
+      .split(/(https?:\/\/[^\s<>"“”‘’«»…]*[^\s<>"“”‘’«»…'.,;:!?)\]])/i)
       .map((part, i) => (i % 2 ? ext(part, part) : esc(part)))
       .join("");
   const massUrl = "https://massoutage.com/";

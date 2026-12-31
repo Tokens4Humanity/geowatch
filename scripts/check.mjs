@@ -4450,6 +4450,8 @@ test("a Brazilian alert shows its official instruction once, as published", asyn
     links: [calor + tag("instruction", parana(String)), "Calor.", parana(link)],
     sentence: [calor + tag("instruction", "Veja (http://a.br/x?b=1&amp;c=2). Fim."), "Calor.", `Veja (${link("http://a.br/x?b=1&amp;c=2")}). Fim.`],
     quoted: [calor + tag("instruction", "https://a.br/\"onclick=x&gt;y"), "Calor.", link("https://a.br/") + "&quot;onclick=x&gt;y"],
+    curly: [calor + tag("instruction", "Veja “HTTPS://a.br/x”, «https://b.br/y» e https://c.br/z…"), "Calor.", `Veja “${link("HTTPS://a.br/x")}”, «${link("https://b.br/y")}» e ${link("https://c.br/z")}…`],
+    ends: [calor + tag("instruction", "https://a.br/x, https://b.br/y; https://c.br/z! https://d.br/olho-d'agua"), "Calor.", `${link("https://a.br/x")}, ${link("https://b.br/y")}; ${link("https://c.br/z")}! ${link("https://d.br/olho-d&#39;agua")}`],
     other: [calor + tag("instruction", "javascript:alert(1) data:text/html,x www.a.br https://"), "Calor.", "javascript:alert(1) data:text/html,x www.a.br https://"],
   };
   const entries = Object.entries(cases).map(
