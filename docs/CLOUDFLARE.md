@@ -167,7 +167,9 @@ A forecast replaces the previous one only when it is whole: 510 places in the or
 | `Forecast values` | An hour is empty or impossible. |
 | `Forecast model` | The grid is not that of ICON. |
 
-On 31 December 2026 the two answers had 2.5 MB. The snapshot had 166 KB, or 86 KB with gzip, and checking and packing the answers took 20 to 65 ms of processor time in Node on a laptop. The forecast runs after the other feeds in its queue message. In local workerd, with the forecast service hanging, a feed in the same message was published after one second and the forecast gave up after 31.
+A run that is stopped, or that cannot write to D1 or R2, leaves `last_error` as it was and is not repeated for three hours. So a `last_ok` older than three hours with an empty `last_error` points to the Worker or to storage, not to Open-Meteo. In the [Worker logs](#observability) a storage failure leaves `queue_retry` and then a `poll` of `heat` with the result `skipped`. The last good forecast stays in place, as in any other failure.
+
+On 31 December 2026 the two answers had 2.5 MB. The snapshot had 166 KB, or 86 KB with gzip, and checking and packing the answers took 15 to 65 ms of processor time in Node on a laptop. That is above the 10 ms of the Workers Free plan, and it was not measured on Cloudflare. The forecast runs after the other feeds in its queue message. In local workerd, with the forecast service hanging, a feed in the same message was published after one second and the forecast gave up after 31.
 
 To turn it off, set `enabled=0` for `heat`. `/api/heat` then answers 503.
 
