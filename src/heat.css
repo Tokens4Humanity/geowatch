@@ -459,27 +459,6 @@ a.heat-row {
   .detail.heat-mode #legends {
     display: none;
   }
-  /* Narrow, to stay clear of the south of Brazil. */
-  #heatKey {
-    width: min-content;
-    padding: 7px 9px 6px;
-    font-size: 11px;
-    line-height: 15px;
-  }
-  #heatKey thead th {
-    vertical-align: bottom;
-  }
-  #heatKey thead th:first-child {
-    white-space: normal;
-  }
-  #heatKey tr:not(.gone) > th[scope="row"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   .heat-town span {
     font-size: 10px;
     line-height: 11px;
@@ -507,14 +486,42 @@ a.heat-row {
   body.heat-mode:not(.expanded):not(.detail) main > .heat-state {
     display: block;
   }
+}
+@media (max-width: 740px), (max-height: 500px) {
+  /* Narrow, to stay clear of the south of Brazil. */
+  #heatKey {
+    width: min-content;
+    padding: 7px 9px 6px;
+    font-size: 11px;
+    line-height: 15px;
+  }
+  #heatKey thead th {
+    vertical-align: bottom;
+  }
+  #heatKey thead th:first-child {
+    white-space: normal;
+  }
+  #heatKey tr:not(.gone) > th[scope="row"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   /* Bolivia and Paraguay leave the room that the key needs. The north of Brazil does not. */
-  .heat-mode #stage:not(:has(#modes:not([hidden]))) #legends {
+  .heat-mode #legends {
     top: auto;
     bottom: calc(var(--strip, 0px) + 44px);
     left: 10px;
     width: auto;
     max-width: min(204px, calc(100% - 76px));
-    max-height: calc(100% - var(--strip, 0px) - 108px);
+    max-height: calc(100% - var(--strip, 0px) - 52px);
+  }
+}
+@media (max-width: 740px) and (max-height: 760px) {
+  .heat-mode.detail #nav {
+    display: none;
   }
 }
 @media (max-width: 740px) and (max-height: 700px) {
@@ -534,12 +541,105 @@ a.heat-row {
   body.heat-mode.detail {
     --panel: 236px;
   }
-  .heat-mode.detail #nav {
+  .heat-mode:has(.heat-state) #nav {
+    display: none;
+  }
+}
+/* What a small phone leaves under the bars of its browser. */
+@media (max-width: 740px) and (max-height: 600px), (max-height: 500px) {
+  .heat-mode :is(#nav, #scale) {
+    display: none;
+  }
+  #heatKey {
+    line-height: 14px;
+  }
+  #heatKey :is(th, td) {
+    padding-block: 0;
+  }
+  #heatTime {
+    padding-block: 5px 4px;
+  }
+  #heatTime:not(.wide) .heat-track {
+    margin-top: 4px;
+  }
+  .heat-track {
+    height: 57px;
+  }
+  .heat-track canvas {
+    height: 24px;
+  }
+  .heat-days button,
+  #heatPlay {
+    height: 32px;
+  }
+  .heat-days canvas {
     display: none;
   }
 }
 @media (max-width: 740px) and (max-height: 600px) {
-  .heat-mode #nav {
-    display: none;
+  body.heat-mode:not(.detail):has(.heat-state) {
+    --panel: 200px;
+  }
+}
+/* A phone on its side, or a window enlarged: one line of controls above and one below. */
+@media (min-width: 520px) and (max-width: 740px) and (max-height: 500px) {
+  .heat-mode header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+  }
+  .heat-mode .top {
+    display: contents;
+  }
+  .heat-mode .search {
+    flex: 1;
+    order: 1;
+    margin: 0;
+  }
+  .heat-mode .right {
+    order: 2;
+  }
+  .heat-mode #stage {
+    height: calc(
+      100dvh - 56px - var(--panel) + 15px - env(safe-area-inset-bottom)
+    );
+  }
+  body.heat-mode.expanded #panel {
+    height: calc(100dvh - 61px);
+  }
+  .heat-mode #handle {
+    height: 18px;
+  }
+  .heat-mode #viewSwitch {
+    margin-bottom: 2px;
+  }
+  body.heat-mode.detail,
+  body.heat-mode:not(.detail),
+  body.heat-mode:not(.detail):has(.heat-state) {
+    --panel: 118px;
+  }
+  .heat-mode:not(.expanded):not(.detail) main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .heat-mode:not(.expanded):not(.detail) main > :is(.heat-facts, .heat-state) {
+    flex: 1 1 0;
+    margin: 0;
+  }
+  .heat-mode:not(.expanded):not(.detail) main > .heat-facts {
+    min-width: 330px;
+  }
+  .heat-mode #legends {
+    bottom: calc(var(--strip, 0px) + 38px);
+    max-height: calc(100% - var(--strip, 0px) - 40px);
+  }
+  #heatKey {
+    padding-block: 3px;
+    line-height: 13px;
+  }
+  #heatKey thead th:first-child {
+    white-space: nowrap;
   }
 }

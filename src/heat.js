@@ -2065,7 +2065,10 @@
       if (strip.hidden) return;
       range.setAttribute("aria-label", t("Hora da previsão", "Forecast hour"));
       tabs.setAttribute("aria-label", t("Dia da previsão", "Forecast day"));
-      wide = strip.clientWidth - 76 >= span * 6;
+      // A low screen has no room for the row of days.
+      wide =
+        strip.clientWidth - 76 >=
+        span * (matchMedia("(max-height: 500px)").matches ? 4 : 6);
       strip.classList.toggle("wide", wide);
       tabs.innerHTML = wide
         ? ""
@@ -2518,15 +2521,25 @@
       if (found ? code !== (town || place?.main) : place)
         open(found || null, found && code, { travel: true, write: false });
     }
-    const pads = () => ({
-      paddingTopLeft: mobile() ? [16, 16] : [40, 40],
-      paddingBottomRight: [
-        mobile() ? 16 : 84,
-        (strip.hidden ? 0 : strip.offsetHeight) + 44,
-      ],
-      animate: false,
-    });
-    const fit = () => map.fitBounds(bounds, pads());
+    const pads = () => {
+      const top = Math.min(mobile() ? 16 : 40, map.getSize().y * 0.06);
+      return {
+        paddingTopLeft: [mobile() ? 16 : 40, top],
+        paddingBottomRight: [
+          mobile() ? 16 : 84,
+          // The bar may cover most of a low screen, and the map keeps some height of its own.
+          Math.max(
+            0,
+            Math.min(
+              (strip.hidden ? 0 : strip.offsetHeight) + 44,
+              map.getSize().y - top - 80,
+            ),
+          ),
+        ],
+        animate: false,
+      };
+    };
+    const fit = () => map.fitBounds(bounds, { ...pads(), maxZoom: 6 });
     function show(region) {
       map.invalidateSize({ pan: false });
       map.fitBounds(
@@ -2747,6 +2760,8 @@
     window.addEventListener("hashchange", readAddress);
     const watch = new ResizeObserver(() => stripFrame());
     watch.observe(strip);
+    // Brazil is smaller than the first zoom of the app on a small phone.
+    map.setMinZoom(2);
     stripFrame();
     fit();
     start();
@@ -2778,9 +2793,9 @@
         label();
       },
       resized() {
-        if (place && mobile()) show(place);
-        else if (!place && map.getZoom() < 6) fit();
         stripFrame();
+        if (place && mobile()) show(place);
+        else if (!place && map.getZoom() <= 6) fit();
         label();
       },
       remove() {
@@ -2798,6 +2813,7 @@
         for (const { group } of marks) group.remove();
         for (const node of [names, layer, ink, key, strip, tip]) node?.remove();
         document.body.classList.remove("heat-mode");
+        map.setMinZoom(3);
         map.getContainer().style.cursor = "";
         delete $("#main").dataset.view;
       },
