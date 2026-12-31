@@ -1,0 +1,587 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = (path) => readFileSync(path, "utf8"),
+  app = read("src/app.js"),
+  cities = JSON.parse(read("src/cities.json")),
+  between = (code, from, to) =>
+    code.slice(code.indexOf(from), code.indexOf(to)),
+  decodeLine = vm.runInNewContext(
+    between(app, "function decodeLine(", "const geometry = {}") + ";decodeLine",
+  ),
+  encodeLine = vm.runInNewContext(
+    between(
+      read("src/feeds.mjs"),
+      "function encodeLine(",
+      "// Lossless delta",
+    ) + ";encodeLine",
+  );
+const module = (name) => {
+  const env = { window: {}, Date, URL, Intl };
+  vm.runInNewContext(read("src/" + name), env);
+  return Object.values(env.window)[0];
+};
+const heat = module("heat.js"),
+  inmet = module("inmet.js"),
+  cityName = (code) => cities[code][0],
+  { regions, towns } = heat.unpack(JSON.parse(read("src/heat-br.json")), {
+    cities,
+    decodeLine,
+  });
+const hour = 3600000,
+  day = 24 * hour,
+  // 16:20 in Brasília on New Year's Eve, and the midnight before it.
+  now = Date.parse("2026-12-31T19:20:00Z"),
+  first = Date.parse("2026-12-31T03:00:00Z");
+const nice = vm.runInNewContext(
+    between(app, "const nice =", "const cityName =") + ";nice",
+  ),
+  host = { cities, cityName, inmet, nice },
+  pt = { ...host, t: (p) => p, locale: () => "pt-BR" },
+  en = { ...host, t: (_, e) => e, locale: () => "en-US" };
+// Air and humidity whose heat index is known from the published table.
+const mild = [24, 60], // 24° below caution
+  warm = [30, 50], // 86 °F and 50%: 88 °F, or 31°
+  hot = [32, 50], // 90 °F and 50%: 95 °F, or 35°
+  danger = [38, 45]; // 100 °F and 45%: 114 °F, or 45°
+const feedOf = (weather, extra) => ({
+  at: now - hour,
+  model: "icon_global",
+  first,
+  rows: regions
+    .filter(({ island }) => !island)
+    .map((place) => [
+      place.code,
+      encodeLine(
+        Array.from({ length: 146 }, (_, h) => {
+          const [air, damp] = weather(first + h * hour, place);
+          return [Math.round(air * 10), Math.round(damp)];
+        }),
+      ),
+    ]),
+  ...extra,
+});
+const silent = async () => {
+  throw Error("No answer");
+};
+async function forecastOf(weather, extra) {
+  const kept = heat.keeper({
+    regions,
+    decodeLine,
+    now: () => now,
+    server: async () => feedOf(weather, extra),
+    ask: silent,
+  });
+  await kept.load([]);
+  return kept.view();
+}
+const quiet = { state: "ok", rows: [] };
+const reportOf = (
+  code,
+  forecast,
+  { say = pt, official = quiet, k = 0, at = now } = {},
+) =>
+  heat.report(
+    { place: towns.get(code), town: code, day: k, now: at, forecast, official },
+    say,
+  );
+const words = ({ title, facts, note, advice, share }) => [
+  title,
+  ...facts.flatMap((line) => [line.title, line.text]),
+  note,
+  ...advice.map(({ text }) => text),
+  ...share.split("\n"),
+];
+const text = (report) => words(report).filter(Boolean).join("\n");
+const rio = "3304557",
+  acre = "1200401",
+  tabatinga = "1304062",
+  manaus = "1302603",
+  recife = "2611606",
+  noronha = "2605459";
+
+test("the felt temperature matches the published table of the US National Weather Service", () => {
+  // https://www.weather.gov/ama/heatindex in °F, by air temperature and humidity.
+  const airs = [
+      80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110,
+    ],
+    table = {
+      40: [
+        80, 81, 83, 85, 88, 91, 94, 97, 101, 105, 109, 114, 119, 124, 130, 136,
+      ],
+      50: [81, 83, 85, 88, 91, 95, 99, 103, 108, 113, 118, 124, 131, 137],
+      60: [82, 84, 88, 91, 95, 100, 105, 110, 116, 123, 129, 137],
+      70: [83, 86, 90, 95, 100, 105, 112, 119, 126, 134],
+      80: [84, 89, 94, 100, 106, 113, 121, 129],
+      90: [86, 91, 98, 105, 113, 122, 131],
+      100: [87, 95, 103, 112, 121, 132],
+    };
+  for (const [damp, row] of Object.entries(table))
+    row.forEach((expected, i) => {
+      const got = heat.felt((airs[i] - 32) / 1.8, +damp) * 1.8 + 32;
+      // The table comes from the equation without its later correction for very damp air.
+      const room =
+        damp > 85 && airs[i] <= 87
+          ? 1 + ((damp - 85) / 10) * ((87 - airs[i]) / 5)
+          : 1;
+      assert.ok(
+        Math.abs(got - expected) <= room,
+        `${airs[i]} °F, ${damp}%: ${got}`,
+      );
+    });
+  // Dry air takes some off, and below the range of the table the index stays near the air.
+  assert.ok(heat.felt(40, 8) < 37.5);
+  assert.ok(Math.abs(heat.felt(15, 60) - 14.3) < 0.5);
+});
+
+test("every municipality opens the region whose forecast covers it, and an island far away opens none", async () => {
+  const forecast = await forecastOf(() => hot);
+  assert.equal(regions.filter(({ island }) => !island).length, 510);
+  for (const code of Object.keys(cities)) assert.ok(towns.get(code), code);
+  assert.equal(
+    towns.get(noronha).people +
+      regions.reduce((n, r) => n + (r.island ? 0 : r.people), 0),
+    regions.reduce((n, r) => n + r.people, 0),
+  );
+  // A small town is told which city the hours are for.
+  const small = reportOf("3301801", forecast);
+  assert.equal(small.title, cities["3301801"][0]);
+  assert.match(
+    text(small),
+    new RegExp("Previsão para " + cities[towns.get("3301801").main][0]),
+  );
+  assert.match(text(reportOf(noronha, forecast)), /Sem previsão para a ilha/);
+  assert.doesNotMatch(text(reportOf(noronha, forecast)), /Previsão para|\d° /);
+});
+
+test("the hours are those of the clock on the wall in each place", async () => {
+  // Hot at the same instants everywhere: from 13:00 to 21:00 in Greenwich.
+  const forecast = await forecastOf((ms) => {
+    const utc = new Date(ms).getUTCHours();
+    return utc >= 13 && utc <= 21 ? hot : mild;
+  });
+  for (const [code, a, b] of [
+    [acre, 8, 17],
+    [tabatinga, 8, 17],
+    [manaus, 9, 18],
+    [recife, 10, 19],
+  ]) {
+    const line = `Muito cuidado hoje, mais ou menos das ${a}h às ${b}h`;
+    assert.equal(
+      reportOf(code, forecast).facts.find(({ mark }) => mark === "clock").title,
+      line,
+    );
+  }
+  assert.doesNotMatch(text(reportOf(noronha, forecast)), /\d+h/);
+  // At 00:30 of New Year in Brasília it is still the 31st in Rio Branco and Manaus, and past one in Noronha.
+  const late = Date.parse("2027-01-01T03:30:00Z"),
+    date = (code) =>
+      reportOf(code, forecast, { at: late })
+        .share.split("\n")[0]
+        .match(/\d+\/\d+/)[0];
+  assert.deepEqual([acre, tabatinga, manaus, recife, noronha].map(date), [
+    "31/12",
+    "31/12",
+    "31/12",
+    "01/01",
+    "01/01",
+  ]);
+  assert.deepEqual(
+    [acre, tabatinga, manaus, recife, noronha].map((code) =>
+      heat.hourIn(towns.get(code).clock, late),
+    ),
+    [22, 22, 23, 0, 1],
+  );
+  // One municipality of a region may keep another clock than its main city.
+  assert.equal(heat.clockOf(towns.get("1302306"), "1302306"), -5);
+});
+
+const localHour = (ms, { clock }) => new Date(ms + clock * hour).getUTCHours();
+test("the hours go from the first to the last of 31° or more, across a storm", async () => {
+  const hoursOf = async (weather, say = pt) =>
+    reportOf(
+      rio,
+      await forecastOf((ms, place) => weather(localHour(ms, place))),
+      { say },
+    ).facts.find(({ mark }) => mark === "clock").title;
+  // Heat, a storm from 14:00 to 16:00, and heat again.
+  const split = (h) =>
+    h === 9 || h === 19
+      ? warm
+      : h > 9 && h < 14
+        ? hot
+        : h > 16 && h < 19
+          ? hot
+          : mild;
+  assert.equal(
+    await hoursOf(split),
+    "Muito cuidado hoje, mais ou menos das 9h às 20h",
+  );
+  assert.equal(
+    await hoursOf(split, en),
+    "Extreme caution today, from about 09:00 to 20:00",
+  );
+  // Hours belong to the 32° level only.
+  assert.equal(
+    await hoursOf((h) => (h > 9 && h < 16 ? warm : mild)),
+    "Atenção hoje",
+  );
+  assert.equal(await hoursOf(() => mild), "Menos de 27° hoje");
+  assert.equal(await hoursOf(() => hot), "Muito cuidado hoje, o dia todo");
+  assert.equal(
+    await hoursOf((h) => (h < 14 ? hot : mild)),
+    "Muito cuidado hoje, até por volta das 14h",
+  );
+  assert.equal(
+    await hoursOf((h) => (h > 0 ? hot : mild)),
+    "Muito cuidado hoje, mais ou menos da 1h à meia-noite",
+  );
+  // The advice covers the same hours, and never less than 10:00 to 17:00.
+  const { advice } = reportOf(
+    rio,
+    await forecastOf((ms, p) => split(localHour(ms, p))),
+    { k: 1 },
+  );
+  assert.match(
+    advice[0].text,
+    /^Mais ou menos das 9h às 20h, fique em lugar fresco/,
+  );
+  assert.match(
+    advice[1].text,
+    /vá até por volta das 9h ou espere até por volta das 20h\.$/,
+  );
+});
+
+test("the forecast error stands beside the hours, and is larger in the Amazon", async () => {
+  const forecast = await forecastOf(() => hot),
+    beside = (code, say) =>
+      reportOf(code, forecast, { say }).facts.find(
+        ({ mark }) => mark === "clock",
+      ).text;
+  assert.match(
+    beside(rio),
+    /erra em média de 2° a 2,5° e mostra menos horas de calor perigoso do que acontecem/,
+  );
+  assert.match(
+    beside(manaus),
+    /Na Amazônia a previsão erra em média quase 3° e deixa de mostrar a maior parte das horas de calor perigoso/,
+  );
+  assert.match(
+    beside(rio, en),
+    /off by 2 to 2\.5° on average and shows fewer hours of dangerous heat/,
+  );
+  assert.match(
+    beside(manaus, en),
+    /almost 3° on average and misses most hours of dangerous heat/,
+  );
+});
+
+test("no text gives an hour for 39° or more", async () => {
+  // Every region at another strength, from mild to extreme, with a storm in some.
+  const forecast = await forecastOf((ms, place) => {
+    const h = localHour(ms, place),
+      top = 26 + (+place.code % 17);
+    return h % 24 === 15 && +place.code % 3 === 0
+      ? mild
+      : [Math.max(22, top - Math.abs(h - 14) * 0.9), 45 + (+place.code % 40)];
+  });
+  const official = { state: "ok", rows: [warningIn([rio, manaus, acre])] };
+  let dangerous = 0;
+  for (const place of regions)
+    for (const say of [pt, en])
+      for (const k of [0, 1, 4]) {
+        const report = heat.report(
+            { place, town: null, day: k, now, forecast, official },
+            say,
+          ),
+          hours =
+            forecast.hours.get(place.code)?.map(({ feels }) => feels) || [],
+          from = (3 + place.clock) * -1 + k * 24,
+          peak = Math.max(...hours.slice(from, from + 24));
+        if (peak >= 37 && k) {
+          dangerous++;
+          assert.match(
+            text(report),
+            /Pode chegar a calor perigoso|May reach dangerous heat/,
+            place.main,
+          );
+        }
+        for (const line of words(report).filter(Boolean)) {
+          const clock = line
+            .replace(/https?:\S+/g, "")
+            .match(/\b\d{1,2}(h|:\d\d)\b|midnight|meia-noite/);
+          if (!clock || /INMET/.test(line)) continue;
+          assert.doesNotMatch(
+            line.replace(
+              / e mostra menos.*| e deixa de.*| and shows.*| and misses.*/,
+              "",
+            ),
+            /perigos|dangerous|extremo|(39|[4-9]\d)°/i,
+            line,
+          );
+          // The hour of a peak could only be read as the hour of danger.
+          if (peak >= 37) assert.doesNotMatch(line, /pico|peak/i, line);
+        }
+        if (!hours.length) continue;
+        const chip = heat.levelLine(peak, 14, say);
+        assert.equal(/14/.test(chip), peak < 39, chip);
+      }
+  assert.ok(dangerous > 500);
+});
+
+function warningIn(codes, extra = {}) {
+  return {
+    id: "1",
+    event: "Onda de Calor",
+    level: "Grande Perigo",
+    start: now - day,
+    end: Date.parse("2027-01-02T23:59:00-03:00"),
+    parts: [],
+    risks: [],
+    advice: [],
+    places: [],
+    cities: codes,
+    ...extra,
+  };
+}
+
+test("the reader is told which of the four forecasts they are looking at", async () => {
+  let clock = now,
+    answer = async () => feedOf(() => hot);
+  const asked = [],
+    model = (url) => new URL(url).searchParams.get("models"),
+    keeper = heat.keeper({
+      regions,
+      decodeLine,
+      now: () => clock,
+      server: () => answer(),
+      ask: async (url) => {
+        asked.push(url);
+        const query = new URL(url).searchParams,
+          lats = query.get("latitude").split(","),
+          lngs = query.get("longitude").split(","),
+          midnight = Math.floor(clock / day - 0.125) * day,
+          time = Array.from({ length: 168 }, (_, h) =>
+            new Date(midnight + h * hour).toISOString().slice(0, 16),
+          );
+        return lats.map((lat, i) => ({
+          latitude: +lat,
+          longitude: +lngs[i],
+          utc_offset_seconds: -10800,
+          hourly_units: { temperature_2m: "°C", relative_humidity_2m: "%" },
+          hourly: {
+            time,
+            temperature_2m: time.map(() => hot[0]),
+            relative_humidity_2m: time.map(() => hot[1]),
+          },
+        }));
+      },
+    });
+  assert.equal(keeper.view().state, "loading");
+  await keeper.load([]);
+  assert.equal(keeper.view().state, "fresh");
+  assert.equal(heat.stateNote(keeper.view(), clock, pt), "");
+  answer = async () => feedOf(() => hot, { delayed: true, at: now - 9 * hour });
+  await keeper.load([]);
+  assert.equal(keeper.view().state, "late");
+  assert.match(
+    heat.stateNote(keeper.view(), clock, pt),
+    /Previsão lida há 9 h/,
+  );
+  assert.match(
+    heat.stateNote(keeper.view(), clock, en),
+    /Forecast read 9 h ago/,
+  );
+  // The server stops answering: the copy in hand lasts until it is a day old, and no visitor asks for the country.
+  answer = silent;
+  clock = now + 14 * hour;
+  await keeper.load([]);
+  assert.equal(keeper.view().state, "late");
+  assert.equal(asked.length, 0);
+  clock = now + 16 * hour;
+  await keeper.load([towns.get(rio).code, towns.get(manaus).code]);
+  const own = keeper.view();
+  assert.equal(own.state, "own");
+  assert.deepEqual([...own.hours.keys()].sort(), [
+    towns.get(manaus).code,
+    towns.get(rio).code,
+  ]);
+  assert.match(
+    heat.stateNote(own, clock, pt),
+    /Previsão nacional indisponível.* 2 regiões/,
+  );
+  // One visitor may not spend the free quota of their address, however long they wander.
+  for (let i = 0; i < 6; i++)
+    await keeper.load(
+      regions.slice(i * 60, i * 60 + 60).map(({ code }) => code),
+    );
+  assert.ok(keeper.view().hours.size <= 240);
+  assert.ok(asked.length && asked.every((url) => model(url) === "icon_global"));
+  // Nothing answers: warnings and advice stay, and no hour or degree is made up.
+  const none = heat.keeper({
+    regions,
+    decodeLine,
+    now: () => now,
+    server: silent,
+    ask: silent,
+  });
+  await none.load([towns.get(rio).code]);
+  assert.equal(none.view().state, "none");
+  assert.match(heat.stateNote(none.view(), now, pt), /Horas indisponíveis/);
+  const report = reportOf(rio, none.view(), {
+    official: { state: "ok", rows: [warningIn([rio])] },
+  });
+  assert.match(text(report), /Onda de calor, Grande Perigo/);
+  assert.ok(report.advice.length >= 4);
+  for (const { text } of report.advice)
+    assert.doesNotMatch(text, /\d+h|meia-noite/);
+});
+
+test("a copy that is short, old or from another model is not shown", async () => {
+  for (const extra of [
+    { model: "best_match" },
+    { at: now - 25 * hour },
+    { rows: feedOf(() => hot).rows.slice(1) },
+    {
+      rows: feedOf(() => hot).rows.map(([code, line]) => [
+        code,
+        line.slice(0, 40),
+      ]),
+    },
+  ])
+    assert.equal(
+      (await forecastOf(() => hot, extra)).state,
+      "none",
+      JSON.stringify(extra).slice(0, 60),
+    );
+});
+
+test("an INMET that does not answer never reads as no warning", async () => {
+  const forecast = await forecastOf(() => hot),
+    calm = /Sem aviso|Ainda sem aviso|No INMET heat warning/;
+  assert.match(text(reportOf(rio, forecast)), /Sem aviso de calor do INMET/);
+  assert.match(
+    text(reportOf(rio, forecast, { k: 2 })),
+    /Ainda sem aviso de calor do INMET/,
+  );
+  for (const state of ["failed", "partial", "loading"])
+    for (const say of [pt, en])
+      for (const k of [0, 2]) {
+        const seen = text(
+          reportOf(rio, forecast, { official: { state, rows: [] }, say, k }),
+        );
+        assert.doesNotMatch(seen, calm, state);
+        if (state === "failed")
+          assert.match(seen, /INMET sem resposta|No answer from INMET/);
+      }
+});
+
+test("a warning is told with its end by the local clock and the part of the region under it", async () => {
+  const forecast = await forecastOf(() => hot),
+    line = (code, rows, options) =>
+      reportOf(code, forecast, {
+        official: { state: "ok", rows },
+        ...options,
+      }).facts.find(({ mark }) => mark === "flag");
+  const rioTowns = towns.get(rio).towns.map(({ code }) => code);
+  assert.match(line(rio, [warningIn([rio])]).text, /2\sjan.*23:59/);
+  // Two hours behind Brasília.
+  assert.match(
+    line(acre, [warningIn([acre])]).text,
+    /2\sjan.*21:59, hora local/,
+  );
+  const place = towns.get(rio),
+    part = heat.report(
+      {
+        place,
+        town: null,
+        day: 0,
+        now,
+        forecast,
+        official: { state: "ok", rows: [warningIn(rioTowns.slice(0, 1))] },
+      },
+      pt,
+    ).facts[0];
+  assert.match(part.text, new RegExp(`1 de ${rioTowns.length} municípios`));
+  // A town outside the warning is not told it is inside one.
+  const outside = rioTowns.find((code) => code !== rio);
+  assert.match(
+    text(
+      reportOf(outside, forecast, {
+        official: { state: "ok", rows: [warningIn([rio])] },
+      }),
+    ),
+    /Sem aviso de calor/,
+  );
+  // The next warning starts tomorrow.
+  const tomorrow = [warningIn([rio], { start: now + day })];
+  assert.match(
+    text(
+      reportOf(rio, forecast, { official: { state: "ok", rows: tomorrow } }),
+    ),
+    /Sem aviso de calor/,
+  );
+  assert.match(line(rio, tomorrow, { k: 1 }).title, /Onda de calor/);
+});
+
+test("INMET warnings carry the municipalities they name", () => {
+  const { rows } = inmet.parse({
+    hoje: [
+      {
+        id: 56934,
+        id_aviso: 1,
+        id_sequencia: 1,
+        inicio: "2026-12-27 08:45",
+        fim: "2027-01-02 23:59",
+        descricao: "Onda de Calor",
+        severidade: "Grande Perigo",
+        poligono:
+          '{"type":"Polygon","coordinates":[[[-50,-20],[-40,-20],[-40,-10],[-50,-20]]]}',
+        geocodes: "3304557,3300407",
+      },
+    ],
+    futuro: [],
+  });
+  assert.equal([...rows[0].cities].join(), "3304557,3300407");
+});
+
+test("a station is shown only when it is near and its reading is recent", () => {
+  const answer = (extra) => ({
+      estacao: {
+        NOME: "RIO DE JANEIRO - JACAREPAGUA",
+        DISTANCIA_EM_KM: "6",
+        ...extra,
+      },
+      dados: {
+        TEM_INS: "37.3",
+        UMD_INS: "39",
+        DT_MEDICAO: "2026-12-31",
+        HR_MEDICAO: "1700",
+        ...extra,
+      },
+    }),
+    seen = (extra) => heat.station(answer(extra), now);
+  assert.equal(seen().air, 37.3);
+  assert.equal(seen().km, 6);
+  assert.equal(new Date(seen().time).toISOString(), "2026-12-31T17:00:00.000Z");
+  assert.equal(seen({ DISTANCIA_EM_KM: "61" }), null);
+  assert.equal(seen({ HR_MEDICAO: "1600" }), null);
+  assert.equal(seen({ TEM_INS: null }), null);
+  assert.equal(seen({ UMD_INS: null }), null);
+  assert.equal(heat.station({}, now), null);
+  const line = heat.stationLine(seen(), -3, pt);
+  assert.match(line.title, /37,3° no ar/);
+  assert.match(line.text, /Medido às 14h.*Rio de Janeiro.*6 km/);
+});
+
+test("the alerts of Brazil ask for nothing of the heat view", () => {
+  assert.doesNotMatch(read("src/index.html"), /heat\.(js|css)|heat-br/);
+  // One loader holds every address, and only the heat view calls it.
+  for (const file of ["/heat.js", "/heat.css"])
+    assert.equal(app.split(file).length, 2, file);
+  for (const file of ["heat-br.json", "api/heat"])
+    assert.ok(!app.includes(file), file);
+  assert.ok(!read("src/inmet.js").includes("heat-br"));
+});

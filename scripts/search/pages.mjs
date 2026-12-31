@@ -84,6 +84,7 @@ export function buildDirectory() {
       list("Explore the map", [
         a("/power-plants", "Power plants"),
         a("/grid", "Transmission grid"),
+        a("/heat", "Heat in Brazil"),
         a(flood.en, floodTitle.en),
       ]) +
       para(
@@ -109,6 +110,61 @@ export function buildDirectory() {
         "Brazilian routes link substations along estimated corridors. The US map uses archived line geometry. Zoom in to inspect partial regional coverage below 230 kV. For service interruptions see the outage layer.",
       ),
     { view: "grid" },
+  );
+  // One view of Brazil with an address in each language.
+  const heat = {
+      route: { region: "br", view: "heat" },
+      alternate: { "pt-BR": "/br/heat", en: "/heat" },
+    },
+    heatLevels = (names) =>
+      fact(["27° - 31°", "32° - 38°", "39° - 51°", "52°+"].map((v, i) => [names[i], v]));
+  add(
+    "/br/heat",
+    "Calor e sensação térmica hora a hora | Brasil",
+    "Veja a sensação térmica hora a hora em 510 regiões do Brasil por cinco dias, os avisos de onda de calor do INMET e o que fazer. Os horários são aproximados.",
+    para(
+      "A sensação é à sombra, calculada com a temperatura e a umidade previstas pelo ICON, do serviço de meteorologia da Alemanha, para a cidade principal de cada região imediata do IBGE. Sob sol direto ela é maior.",
+    ) +
+      heatLevels(["Atenção", "Muito cuidado", "Calor perigoso", "Calor extremo"]) +
+      para(
+        "A previsão erra em média de 2° a 2,5° no litoral e no interior e quase 3° na Amazônia. Ela deixa de marcar cerca de metade das horas de 39° ou mais e, na Amazônia, cerca de três em cada quatro. Por isso o mapa não dá horário para o calor perigoso.",
+      ) +
+      para(
+        "Os avisos são os do Instituto Nacional de Meteorologia, com os municípios da lista oficial. A previsão não substitui um aviso.",
+      ) +
+      list("Neste mapa", [
+        a("/br/weather-warnings", "Avisos meteorológicos"),
+        a("/br", "Alertas do Brasil"),
+        a("/heat", "Heat in Brazil (English)"),
+      ]),
+    {},
+    [["/br", "Brasil"]],
+    "alert",
+    heat,
+  );
+  add(
+    "/heat",
+    "Heat in Brazil: how hot it feels hour by hour",
+    "See how hot it feels hour by hour in 510 regions of Brazil for five days, the heat wave warnings of its weather institute, INMET, and what to do. Hours are approximate.",
+    para(
+      "The feeling is in the shade, worked out from the temperature and humidity that ICON, the model of the German weather service, forecasts for the main city of each region. In direct sun it is hotter.",
+    ) +
+      heatLevels(["Caution", "Extreme caution", "Dangerous heat", "Extreme heat"]) +
+      para(
+        "The forecast is off by 2 to 2.5° on average on the coast and inland, and by almost 3° in the Amazon. It misses about half of the hours of 39° or more and, in the Amazon, about three in four. That is why the map gives no hours for dangerous heat.",
+      ) +
+      para(
+        "Warnings are those of INMET, with the municipalities of the official list. A forecast does not replace a warning.",
+      ) +
+      list("On this map", [
+        a("/br/weather-warnings", "Weather warnings in Brazil"),
+        a("/", "Geowatch"),
+        a("/br/heat", "Calor no Brasil (português)"),
+      ]),
+    {},
+    [],
+    "alert",
+    { ...heat, lang: "en" },
   );
 
   for (const [region, c] of Object.entries(countries)) {
@@ -142,7 +198,7 @@ export function buildDirectory() {
     const topics =
       list(
         t("Alertas e medições", "Alerts and observations"),
-        links(c.layers),
+        [...links(c.layers), ...(br ? [a("/br/heat", "Calor hora a hora")] : [])],
       ) + list(t("Sobreposições", "Map overlays"), links(c.overlays));
     const infrastructure = list(t("Energia", "Electricity"), [
       a(path, plantTitle),
@@ -510,7 +566,7 @@ export function searchAssets(template) {
   );
   const bands = voltages.map(([part]) => "/grid/" + part);
   for (const [path, page] of pages) {
-    const { description, title, route, body, crumbs, image, layout } = page;
+    const { description, title, route, body, crumbs, image, layout, alternate = {} } = page;
     const c = countries[route.region],
       lang = page.lang || c?.lang || "en";
     const canonical = origin + path;
@@ -541,7 +597,8 @@ export function searchAssets(template) {
         })),
       };
     const head = `<title>${escape(title)} | Geowatch</title>
-    <link data-page rel="canonical" href="${canonical}" />
+    <link data-page rel="canonical" href="${canonical}" />${Object.entries(alternate).map(([code, path]) => `
+    <link data-page rel="alternate" hreflang="${code}" href="${origin + path}" />`).join("")}
     <meta data-page name="description" content="${escape(description)}" />
     <meta data-page property="og:type" content="website" />
     <meta data-page property="og:site_name" content="Geowatch" />
