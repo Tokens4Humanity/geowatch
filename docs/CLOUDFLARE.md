@@ -148,7 +148,7 @@ The standalone preview (`npm start`) never reads CEMADEN: it has no storage to k
 
 ## Heat forecast
 
-[heat-feed.mjs](../src/heat-feed.mjs) reads the hourly forecast for the 510 regions of Brazil from Open-Meteo every three hours and stores one snapshot, which `/api/heat` serves. Nothing on the map uses it yet. [SOURCES.md](SOURCES.md#heat-forecast-in-brazil) has the model, its measured errors and the terms.
+[heat-feed.mjs](../src/heat-feed.mjs) reads the hourly forecast for the 510 regions of Brazil from Open-Meteo every three hours and stores one snapshot, which `/api/heat` serves to the [heat view](SOURCES.md#heat-view-in-brazil). When it answers 503, each open view reads a few regions from Open-Meteo by itself, against the free limit of that visitor. [SOURCES.md](SOURCES.md#heat-forecast-in-brazil) has the model, its measured errors and the terms.
 
 One run makes two requests of 255 locations each, one after the other. Eight runs a day make 16 requests and **4,080 locations, against 10,000 a day in the free service**. Each request of a failed run adds 45 minutes to the wait, because the service may have counted it. The next turn is also set when a run starts, so a run that is stopped does not ask again after five minutes. In a simulated day the largest total was 8,160, with every run failing at its second request. The number of visitors does not change these totals.
 

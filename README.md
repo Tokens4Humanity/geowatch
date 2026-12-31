@@ -10,6 +10,8 @@ Created by [@igmarinelli on X](https://x.com/igmarinelli). The map is for situat
 
 [Explore US wind farms](https://geowatch.cc/usa/power-plants/wind). Open a farm for its monthly generation history, then zoom in to select individual turbines. The map shows turbine models, rated power, hub height and rotor diameter where available. Generation is reported for the farm. Animation does not indicate live operation.
 
+[Heat in Brazil](https://geowatch.cc/heat) shows how hot it feels in the shade, hour by hour for five days, in 510 regions. Drag the time bar, or press play, and select a region for its INMET warning, its approximate hours, the night and what to do. The fill is a forecast and the red outline is an official warning. The forecast is off by 2 to 3 °C on average and misses about half of the hours at 39 °C or more, so the map gives no hours for that level. It never triggers alerts or emails. See [the source notes](docs/SOURCES.md#heat-view-in-brazil).
+
 [How to contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [Report an issue](https://github.com/Tokens4Humanity/geowatch/issues/new)
 
 ## Get started

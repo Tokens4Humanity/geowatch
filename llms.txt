@@ -9,6 +9,7 @@
 - [Power plants](https://geowatch.cc/power-plants) links to country, state, generation source and plant profiles.
 - [US wind farms](https://geowatch.cc/usa/power-plants/wind) links monthly farm generation to turbine locations and specifications. Individual turbine output is unavailable.
 - [The May 2024 flood of the Taquari](https://geowatch.cc/river-levels/mucum-2024) shows how one river in Brazil rose hour by hour, and what official pages had published by then. It is a past event.
+- [Heat in Brazil](https://geowatch.cc/heat) shows how hot it feels in the shade hour by hour in 510 regions for five days, and the heat wave warnings of the weather institute. Hours are approximate. No hours are given for 39° or more, because the forecast misses about half of them. Each region has a link by the IBGE code of its main city, such as [Rio de Janeiro](https://geowatch.cc/heat#3304557).
 - [Transmission grid](https://geowatch.cc/grid) covers line routes, substations and voltage filters.
 - [Rain warnings and disasters](https://geowatch.cc/weather-warnings/before-or-after) shows whether the weather institute of Brazil had sent a rain warning before 34 deadly disasters of 2021 to 2025. The hour of each one is a range, and 12 have none.
 - [Sitemap](https://geowatch.cc/sitemap.xml) lists all public map pages.
