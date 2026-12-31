@@ -64,7 +64,7 @@
         0.00000199 * f * f * damp * damp;
       if (damp < 13 && f <= 112)
         index -= ((13 - damp) / 4) * Math.sqrt((17 - Math.abs(f - 95)) / 17);
-      else if (damp > 85 && f <= 87)
+      else if (damp > 85 && f >= 80 && f <= 87)
         index += ((damp - 85) / 10) * ((87 - f) / 5);
     }
     // Two decimals, so that the degree on a label never contradicts its color.

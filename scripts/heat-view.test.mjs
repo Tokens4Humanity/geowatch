@@ -134,6 +134,16 @@ test("the felt temperature matches the published table of the US National Weathe
   // Dry air takes some off, and below the range of the table the index stays near the air.
   assert.ok(heat.felt(40, 8) < 37.5);
   assert.ok(Math.abs(heat.felt(15, 60) - 14.3) < 0.5);
+  // Very damp air adds some between 80 and 87 °F only. Worked out by hand from the page of the service.
+  for (const [air, damp, expected] of [
+    [26.1, 95, 28.52],
+    [26.6, 94, 29.93],
+    [28, 95, 35.16],
+  ])
+    assert.ok(
+      Math.abs(heat.felt(air, damp) - expected) < 0.02,
+      `${air}°, ${damp}%: ${heat.felt(air, damp)}`,
+    );
 });
 
 test("every municipality opens the region whose forecast covers it, and an island far away opens none", async () => {
