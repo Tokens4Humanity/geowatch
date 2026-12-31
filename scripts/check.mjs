@@ -3619,7 +3619,11 @@ async function rainPage({
     document,
     fetch,
     L,
-    window: loose({ geowatchSatellite: () => layer(), addEventListener() {} }),
+    window: loose({
+      geowatchSatellite: () => layer(),
+      geowatchInmet: { read: async () => ({ rows: [], time: Date.now() }) },
+      addEventListener() {},
+    }),
     matchMedia: () => ({ matches: false }),
     MutationObserver: class {
       observe() {}
@@ -6127,6 +6131,7 @@ test("the map joins a perimeter to its incident, draws it and renders again once
       updateFooter() {},
       normalize() {},
       main() {},
+      readHeatWarnings() {},
       draw: () => draws.push(page.data.perimeter),
       decodeLine: (line, scale) => [line, scale],
       get: async (path) => {
@@ -6466,6 +6471,7 @@ test("mobile sheet follows touch motion, snaps both ways and yields to scrolling
     },
     matchMedia: () => ({ matches: true }),
     mobile: () => true,
+    readHeatWarnings() {},
   });
   const touch = (type, y, time, target = handle) => {
     let blocked = false;

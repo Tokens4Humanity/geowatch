@@ -2477,6 +2477,9 @@ main p.instruction {
     font-size: 12px;
   }
 }
+#heatRow .badge svg {
+  width: 20px;
+}
 .plant-mode main small.grid-caption {
   display: block;
   margin-top: 5px;

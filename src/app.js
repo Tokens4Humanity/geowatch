@@ -2178,7 +2178,7 @@
   let inmetAttempt = 0,
     inmet = null,
     inmetOn = false;
-  // The overlay and the heat view read the same warnings.
+  // The overlay, the heat view and the highlights read the same warnings.
   async function loadInmet() {
     try {
       if (!window.geowatchInmet)
@@ -5086,6 +5086,58 @@
         : t("Carregando previsão…", "Loading forecast…")) +
       "</p></div>";
   }
+  // INMET heat warnings in force, first in the highlights of Brazil. Without an answer the row says so.
+  let heatWarned = null;
+  async function readHeatWarnings() {
+    if (us || plantMode || gridMode || heatMode) return;
+    // On a phone the highlights are out of sight until the sheet opens.
+    if (mobile() && !document.body.classList.contains("expanded")) return;
+    try {
+      heatWarned = await (await loadInmet()).read();
+    } catch {
+      heatWarned = { rows: [], fails: 1 };
+    }
+    if (!plantMode && !gridMode && !heatMode && !selected) main();
+  }
+  function heatRow() {
+    if (us || !heatWarned) return "";
+    const now = Date.now(),
+      { rows, partial, time } = heatWarned,
+      // As long as the overlay takes to call a reading delayed.
+      silent = !(now - time < 2700000),
+      hot = rows.filter(
+        (row) => /calor/i.test(row.event) && row.start <= now && row.end > now,
+      ),
+      // The rows arrive with the highest level first.
+      level = hot[0]?.level,
+      count = new Set(
+        hot.filter((row) => row.level === level).flatMap((row) => row.cities),
+      ).size;
+    if (!level && !silent && !partial) return "";
+    return (
+      '<button class="row" id="heatRow"><span class="badge">' +
+      (window.geowatchInmet?.sign(level) || icon("heat", 17)) +
+      "</span><div><b>" +
+      t("Onda de calor", "Heat wave") +
+      "</b><small>INMET: " +
+      (level
+        ? num(count) +
+          (count === 1
+            ? t(" município em ", " municipality on ")
+            : t(" municípios em ", " municipalities on ")) +
+          {
+            "Grande Perigo": t("vermelho", "red"),
+            Perigo: t("laranja", "orange"),
+            "Perigo Potencial": t("amarelo", "yellow"),
+          }[level]
+        : silent
+          ? t("sem resposta", "no answer")
+          : t("avisos incompletos", "incomplete warnings")) +
+      "</small></div>" +
+      icon("chev", 17) +
+      "</button>"
+    );
+  }
   function main() {
     updateFooter();
     if (plantMode) return plantPanel();
@@ -5165,6 +5217,7 @@
       '</h2><button class="text" id="see">' +
       t("Ver lista", "View list") +
       "</button></div>" +
+      heatRow() +
       (featured.map((a) => row(a)).join("") ||
         "<p>" +
           (loading
@@ -5184,6 +5237,7 @@
       draw();
     };
     $("#see").onclick = () => list();
+    if ($("#heatRow")) $("#heatRow").onclick = () => setView("heat");
     all("[data-k]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -5828,8 +5882,8 @@
         ext("https://avisos.inmet.gov.br/", t("Avisos meteorológicos", "Weather warnings")) +
         ": " +
         t(
-          "avisos meteorológicos do Instituto Nacional de Meteorologia (INMET), lidos direto da fonte quando a camada ou o calor estão na tela. São previsões e não substituem os alertas da Defesa Civil.",
-          "weather warnings from Brazil's National Institute of Meteorology (INMET), read straight from the source while the overlay or the heat view is on screen. They are forecasts and do not replace civil defense alerts.",
+          "avisos meteorológicos do Instituto Nacional de Meteorologia (INMET), lidos direto da fonte quando a camada, o calor ou os destaques estão na tela. São previsões e não substituem os alertas da Defesa Civil.",
+          "weather warnings from Brazil's National Institute of Meteorology (INMET), read straight from the source while the overlay, the heat view or the highlights are on screen. They are forecasts and do not replace civil defense alerts.",
         ) +
         "</p><p>" +
         ext(
@@ -6911,6 +6965,7 @@
       panel.classList.remove("dragging");
       if (dismiss) clear();
       classes.toggle("expanded", open);
+      if (open) readHeatWarnings();
       handle.setAttribute("aria-expanded", String(open));
       if (!open && !classes.contains("detail")) list.scrollTop = 0;
       const to = height();
@@ -7297,6 +7352,7 @@
     checked = Date.now();
     loading = false;
     updateFooter();
+    readHeatWarnings();
     if (selected?.k === "river") {
       if (us) loadStage(selected);
       else loadReport(selected);

@@ -585,3 +585,60 @@ test("the alerts of Brazil ask for nothing of the heat view", () => {
     assert.ok(!app.includes(file), file);
   assert.ok(!read("src/inmet.js").includes("heat-br"));
 });
+test("the highlights put a heat wave first and never read silence as no warning", () => {
+  const now = Date.now(),
+    warning = (level, cities, change) => ({
+      event: "Onda de Calor",
+      level,
+      cities,
+      start: now - hour,
+      end: now + hour,
+      ...change,
+    }),
+    row = (heatWarned) =>
+      vm
+        .runInNewContext(
+          between(app, "  function heatRow() {", "  function main() {") +
+            ";heatRow()",
+          {
+            us: false,
+            heatWarned,
+            window: {},
+            icon: () => "",
+            num: String,
+            t: (pt) => pt,
+          },
+        )
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+  const answered = { time: now, partial: false };
+  assert.equal(
+    row({
+      ...answered,
+      rows: [
+        warning("Grande Perigo", ["1", "2"]),
+        warning("Grande Perigo", ["2", "3"]),
+        warning("Perigo", ["4"]),
+      ],
+    }),
+    "Onda de calor INMET: 3 municípios em vermelho",
+  );
+  assert.equal(
+    row({
+      ...answered,
+      rows: [
+        warning("Perigo", ["1"], { event: "Tempestade" }),
+        warning("Perigo", ["1"], { end: now - 1 }),
+      ],
+    }),
+    "",
+  );
+  const silent = "Onda de calor INMET: sem resposta";
+  assert.equal(row({ rows: [], time: 0, fails: 1 }), silent);
+  assert.equal(row({ rows: [], time: now - hour, fails: 5 }), silent);
+  assert.equal(
+    row({ ...answered, rows: [], partial: true }),
+    "Onda de calor INMET: avisos incompletos",
+  );
+});
