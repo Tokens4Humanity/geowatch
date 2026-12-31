@@ -43,6 +43,8 @@ function openMeteo(url, change = () => {}) {
       return {
         latitude: cell[i][0],
         longitude: cell[i][1],
+        // The first place has no number.
+        ...(n && { location_id: n }),
         utc_offset_seconds: ask.get("timezone") === "America/Sao_Paulo" ? -10800 : 0,
         hourly_units: { time: "iso8601", temperature_2m: "°C", relative_humidity_2m: "%" },
         hourly: {
@@ -143,6 +145,7 @@ test("visitors read the ICON forecast of the 510 regions as the service gave it"
 const each = (field, value) => (list) => {
   for (const { hourly } of list) hourly[field] = hourly[field].map(value);
 };
+const apart = (a, b) => Math.hypot(a.latitude - b.latitude, a.longitude - b.longitude);
 const refusals = {
   "a refusal": [() => new Response("", { status: 429 }), "Upstream 429"],
   "a long refusal": [
@@ -162,8 +165,16 @@ const refusals = {
   ],
   "an error with status 200": [() => Response.json({ error: true, reason: "x" }), "Forecast count"],
   "a place missing": [(url) => openMeteo(url, (list) => list.slice(1)), "Forecast count"],
-  "places in another order": [
-    (url) => openMeteo(url, (list) => [...list.slice(1), list[0]]),
+  "two neighbors in each other's place": [
+    (url) =>
+      openMeteo(url, (list) => {
+        const n = list.findIndex((a, i) => i && apart(a, list[i - 1]) < 0.3);
+        return list.with(n, list[n - 1]).with(n - 1, list[n]);
+      }),
+    "Forecast place",
+  ],
+  "a place far from its city": [
+    (url) => openMeteo(url, (list) => void (list[9].longitude += 20)),
     "Forecast place",
   ],
   "another model": [(url) => openMeteo(url.replace("icon_global", "best_match")), "Forecast model"],

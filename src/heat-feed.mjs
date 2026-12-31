@@ -50,8 +50,10 @@ function heat(list, at) {
   const rows = list.map((answer, i) => {
     const [id, lat, lng] = heatPlaces[i],
       { hourly, hourly_units: units } = answer ?? {};
+    // Each request numbers its places from zero and leaves the zero out. Neighbors can share the distance below.
     // The answer carries the center of a cell of about 13 km, on land and at a similar height.
     if (
+      (answer?.location_id ?? 0) !== i % (list.length / 2) ||
       !(Math.abs(answer?.latitude - lat) < 0.3) ||
       !(Math.abs(answer.longitude - lng) < 0.3)
     )

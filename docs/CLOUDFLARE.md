@@ -161,7 +161,7 @@ A forecast replaces the previous one only when it is whole: 510 places in the or
 | `Upstream` with a status | Open-Meteo refused the request. |
 | `Forecast fetch` | No answer, or not a whole one, within 30 seconds. |
 | `Forecast parse` | The answer was cut short or is not JSON. |
-| `Forecast count`, `place` | There are not 510 places, or one is more than 0.3 degree from its city. |
+| `Forecast count`, `place` | There are not 510 places, or one is out of order or more than 0.3 degree from its city. |
 | `Forecast format` | The unit or the time zone changed. |
 | `Forecast hours` | It starts on another day or has too few hours. |
 | `Forecast values` | An hour is empty or impossible. |
