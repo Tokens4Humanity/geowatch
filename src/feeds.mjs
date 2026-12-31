@@ -542,6 +542,27 @@ async function rainFeed(
     await save().catch(() => {});
   }
 }
+// The differences between whole-number pairs as text. decodeLine in app.js reads it.
+function encodeLine(pairs) {
+  let x = 0,
+    y = 0,
+    line = "";
+  function emit(n) {
+    n = n < 0 ? -2 * n - 1 : 2 * n;
+    while (n >= 32) {
+      line += String.fromCharCode(95 + (n & 31));
+      n >>= 5;
+    }
+    line += String.fromCharCode(63 + n);
+  }
+  for (const [a, b] of pairs) {
+    emit(a - x);
+    emit(b - y);
+    x = a;
+    y = b;
+  }
+  return line;
+}
 // Lossless delta encoding for the coordinates published at thousandth-degree precision.
 function compactAlerts(rows) {
   for (const row of rows) {
@@ -555,28 +576,14 @@ function compactAlerts(rows) {
       )
     )
       continue;
-    row.encoded = row.paths.map((path) => {
-      let x = 0,
-        y = 0,
-        line = "";
-      function emit(n) {
-        n = n < 0 ? -2 * n - 1 : 2 * n;
-        while (n >= 32) {
-          line += String.fromCharCode(95 + (n & 31));
-          n >>= 5;
-        }
-        line += String.fromCharCode(63 + n);
-      }
-      for (const [lat, lng] of path) {
-        const a = Math.round(lat * 1000),
-          b = Math.round(lng * 1000);
-        emit(a - x);
-        emit(b - y);
-        x = a;
-        y = b;
-      }
-      return line;
-    });
+    row.encoded = row.paths.map((path) =>
+      encodeLine(
+        path.map(([lat, lng]) => [
+          Math.round(lat * 1000),
+          Math.round(lng * 1000),
+        ]),
+      ),
+    );
     delete row.paths;
   }
   return rows;
