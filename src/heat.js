@@ -401,7 +401,6 @@
         zone === brasilia ? "" : t(", hora local", ", local time");
     return {
       clock,
-      time,
       at: (h) => t(at(h), "at " + clock(h)),
       about: (h) => t("por volta " + from(h), "at about " + clock(h)),
       until: (h) => t("até por volta " + from(h), "until about " + clock(h)),
@@ -415,6 +414,11 @@
         ", " +
         date(ms, zone, { day: "2-digit", month: "2-digit" }),
       moment: (ms, zone) => moment(ms, zone) + local(zone),
+      // When something was read. On another day the hour alone would sound like today's.
+      read: (ms, now, zone) =>
+        date(ms, zone) === date(now, zone)
+          ? t("lido às ", "read at ") + time(ms, zone)
+          : t("lido em ", "read on ") + moment(ms, zone),
       // A warning that has not started is told with its start.
       term: ({ start, end }, now, zone) =>
         (start > now
@@ -672,9 +676,7 @@
               `, in ${count} of ${members.length} municipalities`,
             )
           : "") +
-        (official.stale
-          ? t(", lido às ", ", read at ") + say.time(official.stale, zone)
-          : ""),
+        (official.stale ? ", " + say.read(official.stale, now, zone) : ""),
     });
 
     // How far the forecast was from 88 airports: docs/SOURCES.md.
@@ -2418,10 +2420,7 @@
         doubt =
           (state === "partial"
             ? t(", lista incompleta", ", incomplete list")
-            : "") +
-          (stale
-            ? t(", lido às ", ", read at ") + say.time(stale, brasilia)
-            : ""),
+            : "") + (stale ? ", " + say.read(stale, now, brasilia) : ""),
         facts = heatLines(
           rows
             .filter((row) => isHeat(row) && row.end > (k ? when.at(k) : now))

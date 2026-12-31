@@ -877,6 +877,14 @@ test("an INMET answer from hours ago is not one for now, also while INMET is ask
     after(100, { rows: [warningIn([rio])] }),
     /Onda de calor, Grande Perigo\nINMET, até .*, lido às 14:40\nConsultando o INMET/,
   );
+  // Read on another day, it says the day. The hour alone would read as today's.
+  const before = { rows: [warningIn([rio])], fails: 1 };
+  assert.match(after(17 * 60, before), /, lido em qua, 30\sdez, 23:20\n/);
+  assert.match(after(24 * 60, before), /, lido em qua, 30\sdez, 16:20\n/);
+  assert.match(
+    after(24 * 60, before, { say: en }),
+    /, read on Wed, Dec\s30, 16:20\n/,
+  );
   // The list of the hottest places says that one has no warning only while that is known.
   const free = (minutes) =>
     heat
