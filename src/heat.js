@@ -714,23 +714,37 @@
                 ),
               },
         ];
-      const reach = t(
-          "Pode chegar a calor perigoso",
-          "May reach dangerous heat",
-        ),
-        of = t("Previsão para ", "Forecast for ") + city;
+      const of = t("Previsão para ", "Forecast for ") + city,
+        // From 37° the usual error is enough to reach dangerous heat. From 39° the forecast has it, and the line says so.
+        // Neither gives an hour, and both hold until the day ends.
+        danger = (feels, when, its) =>
+          feels < 39
+            ? t("Pode chegar a calor perigoso", "May reach dangerous heat") +
+              when
+            : levelName(feels, t) +
+              t(" na previsão ", " in ") +
+              its +
+              t("", " forecast");
       if (today.length < 24) {
         // A forecast read just after midnight in Brasília starts in the evening of the west. The rest of that day is told.
-        const { feels } = !k && today.length === 24 - past ? most(today) : {};
+        const { feels } = !k && today.length === 24 - past ? most(today) : {},
+          when = on
+            ? t(" hoje à noite", " tonight")
+            : t(" à noite", " at night");
         return [
           {
             mark: "clock",
-            title: feels
-              ? (feels >= 37 ? reach : levelName(feels, t)) +
-                (on
-                  ? t(" hoje à noite", " tonight")
-                  : t(" à noite", " at night"))
-              : t("Previsão incompleta", "Incomplete forecast") + on,
+            title: !feels
+              ? t("Previsão incompleta", "Incomplete forecast") + on
+              : feels < 37
+                ? levelName(feels, t) + when
+                : danger(
+                    feels,
+                    when,
+                    on
+                      ? t("de hoje à noite", "tonight's")
+                      : t("da noite", "the night's"),
+                  ),
             text: feels ? of + ". " + error(feels >= 32) : "",
           },
         ];
@@ -740,11 +754,24 @@
           `pico de ${deg(top.feels)} à sombra`,
           `peak of ${deg(top.feels)} in the shade`,
         ),
-        // The errors above are why 37° already counts, and why no hour is given.
-        danger = top.feels >= 37,
+        // Heat that may be dangerous has no hour, not even the one of the peak.
+        risk = top.feels >= 37,
+        weekday = say.weekday(cal.at(k), zone),
         run = today.filter(({ feels }) => feels >= 31).map(({ h }) => h);
       return [
-        danger && { mark: "heat", title: reach + on, text: of + ": " + shade },
+        risk && {
+          mark: "heat",
+          title: danger(
+            top.feels,
+            on,
+            !on
+              ? t("do dia", "the day's")
+              : k
+                ? t("de " + weekday, weekday + "'s")
+                : t("de hoje", "today's"),
+          ),
+          text: of + ": " + shade,
+        },
         {
           mark: "clock",
           title:
@@ -757,7 +784,7 @@
                   ", " +
                   say.hours(run[0], run.at(-1) + 1),
           text:
-            (danger
+            (risk
               ? ""
               : of +
                 ": " +

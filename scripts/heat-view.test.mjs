@@ -45,7 +45,9 @@ const nice = vm.runInNewContext(
 const mild = [24, 60], // 24° below caution
   warm = [30, 50], // 86 °F and 50%: 88 °F, or 31°
   hot = [32, 50], // 90 °F and 50%: 95 °F, or 35°
-  danger = [38, 45]; // 100 °F and 45%: 114 °F, or 45°
+  near = [34, 50], // 38°, under dangerous heat by less than the usual error
+  danger = [38, 45], // 100 °F and 45%: 114 °F, or 45°
+  extreme = [42, 40]; // over the 52° of extreme heat
 const feedOf = (weather, { first: from = first, ...extra } = {}) => ({
   at: now - hour,
   model: "icon_global",
@@ -281,21 +283,102 @@ test("a peak just after midnight is not told as tonight, and one that is over is
   assert.equal(heat.levelLine(33, 0, pt), "Muito cuidado à 0h");
 });
 
-test("a day with a forecast peak of 37° or more may reach dangerous heat until it ends", async () => {
+// The line about dangerous heat of a day whose forecast has one hour of `peak`, at 14:00.
+const dangerOf = async (peak, code, options) => {
   const forecast = await forecastOf((ms, place) =>
-    localHour(ms, place) === 14 ? danger : mild,
+    localHour(ms, place) === 14 ? peak : mild,
   );
-  for (const time of ["09:10", "14:30", "18:30", "23:50"]) {
-    const { facts } = reportOf(rio, forecast, {
-        at: Date.parse(`2026-12-31T${time}:00-03:00`),
-      }),
-      line = facts.find(({ mark }) => mark === "heat");
-    assert.equal(line?.title, "Pode chegar a calor perigoso hoje", time);
+  return reportOf(code, forecast, options).facts.find(
+    ({ mark }) => mark === "heat",
+  );
+};
+const moments = ["09:10", "14:30", "18:30", "23:50"].map((time) =>
+  Date.parse(`2026-12-31T${time}:00-03:00`),
+);
+
+test("a forecast peak from 37° to just under 39° may reach dangerous heat until the day ends", async () => {
+  for (const at of moments) {
+    const line = await dangerOf(near, rio, { at });
+    assert.equal(line?.title, "Pode chegar a calor perigoso hoje");
+    assert.match(
+      line.text,
+      /^Previsão para Rio de Janeiro: pico de 38° à sombra$/,
+    );
+  }
+  const title = async (options) => (await dangerOf(near, rio, options))?.title;
+  assert.equal(await title({ say: en }), "May reach dangerous heat today");
+  assert.equal(await title({ k: 1 }), "Pode chegar a calor perigoso na sexta");
+  assert.equal(await dangerOf(hot, rio), undefined);
+});
+
+test("a forecast peak of 39° or more is told as what the forecast has, before, during and after it", async () => {
+  for (const at of moments) {
+    const line = await dangerOf(danger, rio, { at });
+    assert.equal(line?.title, "Calor perigoso na previsão de hoje");
     assert.equal(
       line.text,
       "Previsão para Rio de Janeiro: pico de 45° à sombra",
     );
   }
+  const title = async (options, peak = danger) =>
+    (await dangerOf(peak, rio, options))?.title;
+  assert.equal(await title({ k: 1 }), "Calor perigoso na previsão de sexta");
+  assert.equal(await title({ k: 2 }), "Calor perigoso na previsão de sábado");
+  assert.equal(await title({ say: en }), "Dangerous heat in today's forecast");
+  assert.equal(
+    await title({ say: en, k: 1 }),
+    "Dangerous heat in Friday's forecast",
+  );
+  // The name is the one of the level beside the degree.
+  assert.equal(await title({}, extreme), "Calor extremo na previsão de hoje");
+});
+
+test("a shared message tells dangerous heat as the panel does", async () => {
+  const shared = async (peak, say) => {
+    const forecast = await forecastOf((ms, place) =>
+      localHour(ms, place) === 14 ? peak : mild,
+    );
+    return reportOf(rio, forecast, { say }).share.split("\n");
+  };
+  assert.ok(
+    (await shared(danger, pt)).includes(
+      "Calor perigoso na previsão do dia. Previsão para Rio de Janeiro: pico de 45° à sombra",
+    ),
+  );
+  assert.ok(
+    (await shared(danger, en)).includes(
+      "Dangerous heat in the day's forecast. Forecast for Rio de Janeiro: peak of 45° in the shade",
+    ),
+  );
+  assert.match(
+    (await shared(near, pt)).join("\n"),
+    /^Pode chegar a calor perigoso\. Previsão para Rio de Janeiro: pico de 38° à sombra$/m,
+  );
+});
+
+test("the rest of a night in the west tells dangerous heat in the same two ways", async () => {
+  // 00:30 in Brasília and 22:30 of the day before in Rio Branco, whose day has two hours left.
+  const clock = Date.parse("2027-01-01T03:30:00Z"),
+    first = Date.parse("2027-01-01T03:00:00Z"),
+    night = async (peak, say) => {
+      const forecast = await forecastOf(
+          (ms) => (ms < first + 2 * hour ? peak : mild),
+          { clock, at: clock - 0.4 * hour, first },
+        ),
+        { facts, share } = reportOf(acre, forecast, { at: clock, say });
+      return [facts.find(({ mark }) => mark === "clock").title, share];
+    };
+  const [late, message] = await night(danger, pt);
+  assert.equal(late, "Calor perigoso na previsão de hoje à noite");
+  assert.match(message, /^Calor perigoso na previsão da noite\. Previsão/m);
+  const [tonight, shared] = await night(danger, en);
+  assert.equal(tonight, "Dangerous heat in tonight's forecast");
+  assert.match(shared, /^Dangerous heat in the night's forecast\. Forecast/m);
+  assert.equal(
+    (await night(near, pt))[0],
+    "Pode chegar a calor perigoso hoje à noite",
+  );
+  assert.equal((await night(near, en))[0], "May reach dangerous heat tonight");
 });
 
 test("a forecast read just after midnight in Brasília still serves the west, where the day has not ended", async () => {
@@ -480,11 +563,13 @@ test("no text gives an hour for 39° or more", async () => {
           peak = Math.max(...hours.slice(from, from + 24));
         if (peak >= 37 && k) {
           dangerous++;
-          assert.match(
-            text(report),
-            /Pode chegar a calor perigoso|May reach dangerous heat/,
-            place.main,
-          );
+          const may = /Pode chegar a calor perigoso|May reach dangerous heat/,
+            has =
+              peak < 52
+                ? /Calor perigoso na previsão d|Dangerous heat in .+ forecast/
+                : /Calor extremo na previsão d|Extreme heat in .+ forecast/;
+          assert.match(text(report), peak < 39 ? may : has, place.main);
+          assert.doesNotMatch(text(report), peak < 39 ? has : may, place.main);
         }
         for (const line of words(report).filter(Boolean)) {
           const clock = line
