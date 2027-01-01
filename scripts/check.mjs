@@ -7070,7 +7070,7 @@ test("US gauge history uses observed feet, preserves gaps and caches by station"
     },
   };
   const { stageSeries, stageChart, loadStage } = vm.runInNewContext(
-    app.slice(app.indexOf("function stageSeries("), app.indexOf("function usRiverInfo(")) +
+    app.slice(app.indexOf("function isStageProduct("), app.indexOf("function usRiverInfo(")) +
       ";({stageSeries, stageChart, loadStage})", ctx);
   for (const primaryName of ["Stage", "Pool", "Tide Height"]) {
     assert.deepEqual(Array.from(stageSeries({ ...product, primaryName }, now), p => p[1]), [0, 1.5, 2, 3]);
@@ -7091,6 +7091,310 @@ test("US gauge history uses observed feet, preserves gaps and caches by station"
   ctx.us = false;
   await loadStage({ ...a, id: "BR123" });
   assert.equal(calls.length, 2);
+});
+
+async function forecastContext(extra = {}) {
+  const app = await fs.readFile("src/app.js", "utf8");
+  const ctx = {
+    us: true, AbortController, setTimeout, clearTimeout, selected: null,
+    t: (_, en) => en, esc: String, num: String, stamp: (time) => "@" + new Date(time).toISOString(),
+    $: () => null, detail: () => {}, ...extra,
+  };
+  return { ctx, app, ...vm.runInNewContext(
+    app.slice(app.indexOf("function isStageProduct("), app.indexOf("function usRiverInfo(")) +
+      ";({stageForecast, forecastInfo, loadForecast, loadStage, stageChart})", ctx) };
+}
+const forecastProduct = (now, levels, extra = {}) => ({
+  issuedTime: new Date(now - 3600000).toISOString(), primaryName: "Stage", primaryUnits: "ft",
+  data: levels.map((primary, i) => ({ validTime: new Date(now + (i + 1) * 3600000).toISOString(), primary })),
+  ...extra,
+});
+
+test("US river forecast keeps only usable future levels and separates no forecast from failure", async () => {
+  const { stageForecast: parse } = await forecastContext();
+  const stageForecast = (product, when, since = when) => parse(product, when, since);
+  const now = Date.now(), hour = 3600000;
+  const at = (hours, primary) => ({ validTime: new Date(now + hours * hour).toISOString(), primary });
+  const product = forecastProduct(now, [], { data: [
+    at(12, 3), at(6, 2), at(12, 4), at(-6, 90), at(0, 91), at(14 * 24, 92), at(18, -999),
+    at(19, -9999), at(20, null), at(21, "5"), null,
+  ] });
+  const parsed = stageForecast(product, now);
+  assert.equal(parsed.state, "forecast");
+  assert.equal(parsed.issued, now - hour);
+  assert.deepEqual(Array.from(parsed.points, p => [(p[0] - now) / hour, p[1]]), [[6, 2], [12, 4]]);
+  const state = (change, when = now) => stageForecast({ ...product, ...change }, when).state;
+  for (const primaryName of ["Pool", "Tide Height", "Elevation"]) assert.equal(state({ primaryName }), "forecast");
+  assert.equal(state({ primaryName: "Flow" }), "unusable");
+  assert.equal(state({ primaryName: "Water Height (MHHW)" }), "unusable");
+  assert.equal(state({ primaryUnits: "kcfs" }), "unusable");
+  const issued = (ms) => state({ issuedTime: new Date(now + ms).toISOString() });
+  assert.equal(issued(600000), "forecast");
+  assert.equal(issued(600001), "unusable");
+  assert.equal(issued(-30 * hour), "forecast");
+  assert.equal(issued(-30 * hour - 1), "unusable");
+  assert.equal(state({ issuedTime: "soon" }), "unusable");
+  assert.equal(state({ data: [at(6, 2), at(-1, 3)] }), "unusable");
+  assert.equal(state({ data: "" }), "unusable");
+  assert.equal(state({ data: [], issuedTime: "0001-01-01T00:00:00Z", primaryUnits: "" }), "none");
+  assert.equal(stageForecast(null, now).state, "failed");
+  // Points after the latest reading count even when passed, but the series must reach past now.
+  const since = now - 6 * hour;
+  const passed = stageForecast({ ...product, data: [at(-6, 1), at(-5, 2), at(0, 3), at(1, 4)] }, now, since);
+  assert.deepEqual(Array.from(passed.points, p => p[1]), [2, 3, 4]);
+  assert.equal(stageForecast({ ...product, data: [at(-2, 1), at(0, 2)] }, now, since).state, "unusable");
+  assert.equal(stageForecast({ ...product, data: [at(-1, 1), at(1, 2)] }, now, since).state, "forecast");
+});
+
+test("US river forecast words each case without promising safety, and expires cached points", async () => {
+  const now = Date.now(), hour = 3600000;
+  let product;
+  const { forecastInfo, loadForecast } = await forecastContext({
+    fetch: async () => ({ ok: true, json: async () => product }),
+  });
+  const when = (hours) => "@" + new Date(now + hours * hour).toISOString();
+  let n = 0;
+  const show = async (levels, stage, flood, extra) => {
+    product = forecastProduct(now, levels, extra);
+    const a = { k: "river", id: "GAGE" + n++, stage, flood, t: now };
+    assert.match(forecastInfo(a), /NWS forecast.*Loading forecast…/s);
+    await loadForecast(a);
+    return { a, html: forecastInfo(a) };
+  };
+  let { html } = await show([5, 9, 7], 4, 8);
+  assert.ok(html.includes("Highest forecast level: 9 ft · " + when(2) + "."));
+  assert.ok(html.includes("Forecast at or above flood stage by " + when(2) + "."));
+  assert.doesNotMatch(html, /peak may come later|safe|all.clear/i);
+  assert.match(html, /role="img" aria-label="River level forecast from [^"]*5 – 9 ft\. Flood stage 8 ft"/);
+  assert.match(html, /<line [^>]*stroke="#c2410c"\/><polyline [^>]*stroke-dasharray/);
+  assert.ok(html.includes("<span>" + when(1) + "</span><span>" + when(3) + "</span>"));
+  assert.match(html, /<\/span><\/small><small><svg [^>]*aria-hidden="true"><line [^>]*stroke="#c2410c"[^>]*\/><\/svg> Flood stage 8 ft<\/small><\/div>/);
+  assert.doesNotMatch(html, /<text/);
+  assert.match(html, /Official NWS forecast issued .*new rain or dam releases/);
+  ({ html } = await show([5, 6], 4, 8));
+  assert.ok(html.includes("highest at the end of the forecast, so the peak may come later."));
+  assert.ok(html.includes("Forecast below flood stage through " + when(2) + "."));
+  ({ html } = await show([3, 4], 4, null));
+  assert.ok(html.includes("The forecast does not go clearly above the latest reading through " + when(2) + "."));
+  assert.doesNotMatch(html, /Highest|peak|flood stage|<line /i);
+  ({ html } = await show([9, 7, 8.5, 7, 6], 10, 8));
+  assert.ok(html.includes("Forecast below flood stage from " + when(4) + "."));
+  ({ html } = await show([7, 9], 8, 8));
+  assert.ok(html.includes("Forecast at or above flood stage at its last point (" + when(2) + ")."));
+  ({ html } = await show([], 4, 8, { data: [] }));
+  assert.match(html, /NOAA has no forecast for this gauge right now\. That does not mean the river will not rise\./);
+  assert.doesNotMatch(html, /<svg/);
+  ({ html } = await show([5, 6], 4, 8, { primaryUnits: "kcfs" }));
+  assert.match(html, /NOAA's forecast for this gauge cannot be shown here\. That does not mean the river will not rise\./);
+  // The first crossing counts, and a point exactly at flood stage is at it.
+  ({ html } = await show([9, 7, 9, 7], 4, 8));
+  assert.ok(html.includes("Forecast at or above flood stage by " + when(1) + "."));
+  ({ html } = await show([8, 7], 4, 8));
+  assert.ok(html.includes("Forecast at or above flood stage by " + when(1) + "."));
+  ({ html } = await show([9, 8], 8.5, 8));
+  assert.ok(html.includes("Forecast at or above flood stage at its last point (" + when(2) + ")."));
+  ({ html } = await show([8, 7, 6], 9, 8));
+  assert.ok(html.includes("Forecast below flood stage from " + when(2) + "."));
+  ({ html } = await show([6, 5], 9, 8));
+  assert.ok(html.includes("Forecast below flood stage from " + when(1) + "."));
+  for (const flood of [100, -100]) {
+    ({ html } = await show([5, 6], 4, flood));
+    const y = Number(html.match(/<line x1="4" x2="276" y1="([^"]+)"/)[1]);
+    assert.ok(y >= 0 && y <= 66, "flood line at " + y);
+  }
+
+  // Less than 0.1 ft above the reading may only be NWS rounding. A flood crossing still stands.
+  for (const [stage, top, above] of [[3.57, 3.6, false], [3.51, 3.6, false], [3.5, 3.6, true],
+    [4, 4.1, true], [3.49, 3.6, true]]) {
+    ({ html } = await show([top, 3.4], stage, null));
+    assert.equal(html.includes("Highest forecast level: " + top), above, stage + " to " + top);
+    assert.equal(html.includes("does not go clearly above"), !above, stage + " to " + top);
+  }
+  ({ html } = await show([3.6, 3.4], 3.57, 3.6));
+  assert.ok(html.includes("does not go clearly above the latest reading through " + when(2)));
+  assert.ok(html.includes("Forecast at or above flood stage by " + when(1) + "."));
+
+  const cached = await show([12, 6, 5], 4, 8);
+  assert.ok(forecastInfo(cached.a, now + 2.5 * hour).includes("Highest forecast level: 12 ft · " + when(1)));
+  assert.match(forecastInfo(cached.a, now + 3 * hour), /cannot be shown here/);
+  assert.match(forecastInfo(cached.a, now + 30 * hour), /cannot be shown here/);
+
+  // STYV2: the crest falls between a reading 90 minutes old and now.
+  const at = (hours, primary) => ({ validTime: new Date(now + hours * hour).toISOString(), primary });
+  product = forecastProduct(now, [], { data: [at(-1, 14.7), at(5, 11.4), at(11, 11)] });
+  for (const [id, flood, sentence] of [["STYV2", null, null],
+    ["CROSS", 14.5, "Forecast at or above flood stage by " + when(-1) + "."]]) {
+    const a = { k: "river", id, stage: 14.08, flood, t: now - 1.5 * hour };
+    await loadForecast(a);
+    const html = forecastInfo(a);
+    assert.ok(html.includes("Highest forecast level: 14.7 ft · " + when(-1) + "."));
+    if (sentence) assert.ok(html.includes(sentence));
+  }
+});
+
+test("US river forecast in Portuguese reads every flood sentence as a forecast", async () => {
+  const now = Date.now();
+  let product;
+  const { forecastInfo, loadForecast } = await forecastContext({
+    t: (pt) => pt, fetch: async () => ({ ok: true, json: async () => product }),
+  });
+  const cases = [
+    [[5, 9], 4, /A previsão indica nível na cota de inundação ou acima dela já em @/],
+    [[5, 6], 4, /Até @[^,]+, a previsão fica abaixo da cota de inundação\./],
+    [[9, 7], 10, /Previsão abaixo da cota de inundação a partir de @/],
+    [[9, 10], 8, /Previsão na cota de inundação ou acima dela no último horário \(@/],
+    [[3.6, 3.4], 3.57, /Até @[^,]+, a previsão não mostra nível claramente acima da última leitura\./],
+  ];
+  for (const [i, [levels, stage, sentence]] of cases.entries()) {
+    product = forecastProduct(now, levels);
+    const a = { k: "river", id: "PTBR" + i, stage, flood: 8, t: now };
+    await loadForecast(a);
+    assert.match(forecastInfo(a), sentence);
+  }
+});
+
+test("US river forecast loads on its own, aborts on gauge change and skips Brazil", async () => {
+  const now = Date.now(), calls = [], section = { innerHTML: "" };
+  let renders = 0, respond;
+  const { ctx, app, loadForecast, loadStage, forecastInfo, stageChart } = await forecastContext({
+    $: (selector) => selector === "#nwsForecast" ? section : null,
+    detail: () => renders++,
+    fetch: (url, options) => {
+      calls.push([url, options]);
+      return respond(url, options);
+    },
+  });
+  const ok = (body) => ({ ok: true, json: async () => body });
+  const a = { k: "river", id: "ASTF1", stage: 4, t: now };
+  respond = async (url) => url.endsWith("/forecast") ? ok(forecastProduct(now, [5, 6])) : { ok: false };
+  ctx.selected = a;
+  await Promise.all([loadStage(a), loadForecast(a)]);
+  await loadForecast(a);
+  assert.deepEqual(calls.map(c => c[0]), [
+    "https://api.water.noaa.gov/nwps/v1/gauges/astf1/stageflow/observed",
+    "https://api.water.noaa.gov/nwps/v1/gauges/astf1/stageflow/forecast",
+  ]);
+  assert.equal(calls[1][1].credentials, "omit");
+  assert.equal(calls[1][1].referrerPolicy, "no-referrer");
+  assert.match(stageChart(a), /unavailable/);
+  assert.match(section.innerHTML, /Highest forecast level: 6 ft/);
+  assert.equal(renders, 1, "the forecast answer replaces only its own section");
+
+  const b = { ...a, id: "BBBB1" };
+  respond = async (url) => {
+    if (url.endsWith("/forecast")) throw new Error("offline");
+    return ok({ ...forecastProduct(now, []), data: [180, 120, 60].map(m =>
+      ({ validTime: new Date(now - m * 60000).toISOString(), primary: m / 60 })) });
+  };
+  ctx.selected = b;
+  await Promise.all([loadStage(b), loadForecast(b)]);
+  assert.match(stageChart(b), /24h range/);
+  assert.match(forecastInfo(b), /Forecast could not be loaded\. That does not mean the river will not rise\./);
+  for (const [id, answer] of [["HTTP1", { ok: false, json: async () => forecastProduct(now, [5, 6]) }],
+    ["TEXT1", { ok: true, json: async () => JSON.parse("<html>") }]]) {
+    respond = async () => answer;
+    await loadForecast({ ...a, id });
+    assert.match(forecastInfo({ ...a, id }), /Forecast could not be loaded/);
+  }
+
+  respond = (url, { signal }) => new Promise((resolve, reject) =>
+    signal.addEventListener("abort", () => reject(new Error("aborted"))));
+  const first = loadForecast({ ...a, id: "CCCC1" });
+  const signal = calls.at(-1)[1].signal;
+  let answer;
+  respond = () => new Promise((resolve) => answer = resolve);
+  const second = loadForecast({ ...a, id: "DDDD1" });
+  assert.equal(signal.aborted, true, "the newer gauge aborts the older request at once");
+  answer(ok({ data: [] }));
+  await Promise.all([first, second]);
+  assert.match(forecastInfo({ ...a, id: "CCCC1" }), /Loading forecast…/);
+
+  section.innerHTML = "untouched";
+  respond = async () => ok({ data: [] });
+  for (const selected of [{ ...a, id: "OTHER" }, { k: "city", id: "EEEE1" }, null]) {
+    ctx.selected = selected;
+    await loadForecast({ ...a, id: "EEEE" + calls.length });
+  }
+  assert.equal(section.innerHTML, "untouched");
+
+  const count = calls.length;
+  await loadForecast({ ...a, id: "../bad" });
+  ctx.us = false;
+  await loadForecast({ ...a, id: "BR123" });
+  assert.equal(calls.length, count);
+  assert.equal(app.match(/loadStage\(selected\);\s+loadForecast\(selected\);/g).length, 1);
+  assert.equal(app.match(/loadStage\(a\);\s+loadForecast\(a\);/g).length, 1);
+});
+
+test("US river forecast keeps a usable answer through failed refreshes and holds each for its time", async () => {
+  const start = Date.now(), minute = 60000;
+  let clock = start, calls = 0, respond;
+  class Clock extends Date { static now() { return clock; } }
+  const { loadForecast, forecastInfo } = await forecastContext({
+    Date: Clock, fetch: () => (calls++, respond()),
+  });
+  const ok = (body) => async () => ({ ok: true, json: async () => body });
+  const down = async () => { throw new Error("offline"); };
+  const usable = (levels) => ok(forecastProduct(start, levels));
+  const a = { k: "river", id: "KEEP1", stage: 4, t: start };
+  const show = () => forecastInfo(a, clock);
+  // Fetches after `hold` has passed, and not a millisecond before.
+  const after = async (hold, answer) => {
+    const count = calls;
+    respond = answer;
+    clock += hold - 1;
+    await loadForecast(a);
+    assert.equal(calls, count, "held for " + hold);
+    clock += 1;
+    await loadForecast(a);
+    assert.equal(calls, count + 1, "asked again after " + hold);
+  };
+  respond = usable([5, 6, 6, 6, 6, 6, 6, 6]);
+  await loadForecast(a);
+  await after(5 * minute, down);
+  assert.match(show(), /Highest forecast level: 6 ft/);
+  await after(minute, ok({ data: "broken" }));
+  assert.match(show(), /Highest forecast level: 6 ft/);
+  await after(minute, usable([5, 7, 7, 7, 7, 7, 7, 7]));
+  assert.match(show(), /Highest forecast level: 7 ft/);
+  await after(5 * minute, ok({ data: [] }));
+  assert.match(show(), /NOAA has no forecast/);
+  await after(5 * minute, down);
+  assert.match(show(), /could not be loaded/);
+  await after(minute, ok({ data: "broken" }));
+  assert.match(show(), /cannot be shown here/);
+  await after(minute, usable([5, 6]));
+  assert.match(show(), /Highest forecast level: 6 ft/);
+
+  // An expired answer being refreshed reads as loading.
+  clock += 5 * minute;
+  let answer;
+  respond = () => new Promise((resolve) => answer = resolve);
+  const pending = loadForecast(a);
+  assert.match(show(), /Loading forecast…/);
+  answer({ ok: false });
+  await pending;
+
+  // Once the kept forecast has run out, the failure shows.
+  clock = start + 3 * 3600000;
+  respond = down;
+  await loadForecast(a);
+  assert.match(show(), /could not be loaded/);
+});
+
+test("US gauge history and forecast both accept tailwater and forebay elevation", async () => {
+  const { stageForecast } = await forecastContext();
+  const app = await fs.readFile("src/app.js", "utf8");
+  const stageSeries = vm.runInNewContext(app.slice(app.indexOf("function isStageProduct("),
+    app.indexOf("// An empty data array", app.indexOf("function stageSeries("))) + ";stageSeries");
+  const now = Date.now();
+  for (const primaryName of ["Tailwater", "Forebay Elevation"]) {
+    const product = forecastProduct(now, [5, 6], { primaryName });
+    assert.equal(stageForecast(product, now, now).state, "forecast", primaryName);
+    assert.equal(stageSeries(product, now + 7200000).length, 2, primaryName);
+  }
+  const datum = forecastProduct(now, [5, 6], { primaryName: "Water Height (MHHW)" });
+  assert.equal(stageSeries(datum, now + 7200000).length, 0);
 });
 
 test("US transmission archive serves decodable routes connected at both ends", async () => {

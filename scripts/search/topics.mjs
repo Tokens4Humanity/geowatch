@@ -117,8 +117,8 @@ export const countries = {
       river: [
         "river-levels",
         "River levels and flood stages",
-        "Explore US river gauges and flood stages. Pick a station to compare observed water levels with local flood thresholds and available history.",
-        "Each gauge has its own reference height. Compare a reading against that station’s flood stages before comparing rivers.",
+        "Explore US river gauges and flood stages. Compare observed levels with local flood thresholds and the official NWS forecast where NOAA has one.",
+        "Each gauge has its own reference height. Compare a reading against that station’s flood stages before comparing rivers. A forecast is not a warning, and a missing one is not an all-clear.",
       ],
       power: [
         "power-outages",

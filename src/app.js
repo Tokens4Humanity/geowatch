@@ -4487,9 +4487,12 @@
               encodeURIComponent(a.id)
             : "https://api.weather.gov/alerts/" + encodeURIComponent(a.id);
   // Fetch only the selected U.S. gauge. A forecast is never a stage observation.
+  function isStageProduct(product) {
+    return product?.primaryUnits === "ft" && /^(stage|pool|tide height|water level|elevation|lake level|reservoir elevation|tailwater|forebay elevation)$/i.test(product.primaryName) &&
+      Array.isArray(product.data);
+  }
   function stageSeries(product, now) {
-    if (product?.primaryUnits !== "ft" || !/^(stage|pool|tide height|water level|elevation|lake level|reservoir elevation)$/i.test(product.primaryName) ||
-        !Array.isArray(product.data)) return [];
+    if (!isStageProduct(product)) return [];
     const readings = new Map();
     for (const p of product.data) {
       const t = Date.parse(p?.validTime);
@@ -4502,43 +4505,87 @@
     if (!end || end < now - 86400000) return [];
     return points.filter(([t]) => t >= end - 86400000);
   }
-  const stageCache = new Map();
-  let activeStage = null;
-  async function loadStage(a) {
+  // An empty data array is a valid answer: NOAA publishes no forecast for the gauge.
+  // Points after `since` (the latest reading) are kept even if passed, so a crest after that reading still shows.
+  function stageForecast(product, now, since) {
+    if (!product) return { state: "failed" };
+    if (Array.isArray(product.data) && !product.data.length) return { state: "none" };
+    const unusable = { state: "unusable" };
+    if (!isStageProduct(product)) return unusable;
+    const issued = Date.parse(product.issuedTime);
+    if (!(issued <= now + 600000 && issued >= now - 30 * 3600000)) return unusable;
+    const levels = new Map();
+    for (const p of product.data) {
+      const t = Date.parse(p?.validTime);
+      if (t > since && t <= issued + 14 * 86400000 && Number.isFinite(p.primary) && p.primary > -999)
+        levels.set(t, p.primary);
+    }
+    const points = [...levels].sort((a, b) => a[0] - b[0]);
+    if (points.length < 2 || points.at(-1)[0] <= now) return unusable;
+    return { state: "forecast", issued, points };
+  }
+  const observed = { cache: new Map(), active: null };
+  const forecasts = { cache: new Map(), active: null };
+  // One request per store for the selected gauge. A newer gauge aborts the older request.
+  // `settle` picks what to cache, and for how long, from the new value and the previous one.
+  async function loadGauge(a, store, product, read, settle, done) {
     if (!us || a.k !== "river" || !/^[a-z0-9]{3,8}$/i.test(a.id)) return;
-    const cached = stageCache.get(a.id);
-    if (activeStage?.id === a.id || cached?.until > Date.now()) return;
-    activeStage?.controller.abort();
+    const cached = store.cache.get(a.id);
+    if (store.active?.id === a.id || cached?.until > Date.now()) return;
+    store.active?.controller.abort();
     const controller = new AbortController();
-    const request = activeStage = { id: a.id, controller };
+    const request = store.active = { id: a.id, controller };
     const timeout = setTimeout(() => controller.abort(), 14000);
-    let points = [];
+    let value = null;
     try {
       const response = await fetch(
-        "https://api.water.noaa.gov/nwps/v1/gauges/" + a.id.toLowerCase() + "/stageflow/observed",
+        "https://api.water.noaa.gov/nwps/v1/gauges/" + a.id.toLowerCase() + "/stageflow/" + product,
         { signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer" },
       );
-      if (response.ok && a.t >= Date.now() - 86400000)
-        points = stageSeries(await response.json(), Math.min(Date.now(), a.t));
+      if (response.ok) value = await read(response);
     } catch {
       // Leave the national snapshot and official thresholds in place.
     } finally {
       clearTimeout(timeout);
     }
-    if (activeStage !== request) return;
-    activeStage = null;
-    stageCache.delete(a.id);
-    if (stageCache.size >= 32) stageCache.delete(stageCache.keys().next().value);
-    stageCache.set(a.id, { points, until: Date.now() + (points.length > 2 ? 300000 : 60000) });
-    if (selected?.k === "river" && selected.id === a.id) detail();
+    if (store.active !== request) return;
+    store.active = null;
+    store.cache.delete(a.id);
+    if (store.cache.size >= 32) store.cache.delete(store.cache.keys().next().value);
+    const [kept, hold] = settle(value, cached?.value);
+    store.cache.set(a.id, { value: kept, until: Date.now() + hold });
+    if (selected?.k === "river" && selected.id === a.id) done();
+  }
+  function loadStage(a) {
+    return loadGauge(a, observed, "observed",
+      async (response) => a.t >= Date.now() - 86400000
+        ? stageSeries(await response.json(), Math.min(Date.now(), a.t))
+        : [],
+      (points) => [points, points?.length > 2 ? 300000 : 60000],
+      () => detail());
+  }
+  // The forecast is judged again at render time, so the answer itself is cached.
+  function loadForecast(a) {
+    const state = (product) => stageForecast(product, Date.now(), Math.min(a.t, Date.now())).state;
+    return loadGauge(a, forecasts, "forecast",
+      (response) => response.json(),
+      (product, previous) => ["forecast", "none"].includes(state(product))
+        ? [product, 300000]
+        // A failed or unusable refresh does not erase a forecast that can still be shown.
+        : [state(previous) === "forecast" ? previous : product, 60000],
+      () => {
+        // Replace only this section to keep the reader's scroll and focus.
+        const section = $("#nwsForecast");
+        if (section) section.innerHTML = forecastInfo(selected);
+      });
   }
   function stageChart(a) {
-    const cached = stageCache.get(a.id);
-    if (!cached || (cached.until <= Date.now() && activeStage?.id === a.id)) {
+    const cached = observed.cache.get(a.id);
+    if (!cached || (cached.until <= Date.now() && observed.active?.id === a.id)) {
       if (/^[a-z0-9]{3,8}$/i.test(a.id))
         return "<p><small>" + t("Consultando histórico…", "Loading gauge history…") + "</small></p>";
     }
-    const points = cached?.points || [];
+    const points = cached?.value || [];
     const unavailable = "<p><small>" +
       t("Histórico de 24 h indisponível nesta estação.", "24-hour history unavailable for this gauge.") +
       "</small></p>";
@@ -4569,6 +4616,92 @@
       (end === a.t ? "" : '<small>' + t("Até ", "Through ") + stamp(end) + '</small>') +
       '</div>';
   }
+  function forecastInfo(a, now = Date.now()) {
+    if (!/^[a-z0-9]{3,8}$/i.test(a.id)) return "";
+    const heading = '<h2 class="near">' + t("Previsão do NWS", "NWS forecast") + "</h2>";
+    const note = (text) => heading + "<p>" + text + "</p>";
+    const cached = forecasts.cache.get(a.id);
+    if (!cached || (cached.until <= now && forecasts.active?.id === a.id))
+      return note(t("Carregando a previsão…", "Loading forecast…"));
+    const { state, issued, points } = stageForecast(cached.value, now, Math.min(a.t, now));
+    if (state === "none")
+      return note(t(
+        "A NOAA não tem previsão para esta estação agora. Isso não significa que o rio não vai subir.",
+        "NOAA has no forecast for this gauge right now. That does not mean the river will not rise.",
+      ));
+    if (state === "failed")
+      return note(t(
+        "Não foi possível carregar a previsão. Isso não significa que o rio não vai subir.",
+        "Forecast could not be loaded. That does not mean the river will not rise.",
+      ));
+    if (state === "unusable")
+      return note(t(
+        "A previsão da NOAA para esta estação não pode ser mostrada aqui. Isso não significa que o rio não vai subir.",
+        "NOAA's forecast for this gauge cannot be shown here. That does not mean the river will not rise.",
+      ));
+    const [start] = points[0], [end, final] = points.at(-1);
+    const values = points.map((p) => p[1]), max = Math.max(...values);
+    const peak = points.find((p) => p[1] === max)[0];
+    // NWS often rounds to 0.1 ft, so a smaller difference is not a clear rise. The margin absorbs float error.
+    let text = max - a.stage > 0.1 - 1e-6
+      ? t("Maior nível previsto: ", "Highest forecast level: ") + num(max) + " ft · " + stamp(peak) + "." +
+        (final === max
+          ? " " + t(
+              "O nível é o mais alto no fim da previsão, então o pico pode vir depois.",
+              "The level is highest at the end of the forecast, so the peak may come later.",
+            )
+          : "")
+      : t(
+          "Até " + stamp(end) + ", a previsão não mostra nível claramente acima da última leitura.",
+          "The forecast does not go clearly above the latest reading through " + stamp(end) + ".",
+        );
+    if (a.flood != null) {
+      let flood;
+      if (a.stage < a.flood) {
+        const first = points.find((p) => p[1] >= a.flood);
+        flood = first
+          ? t("A previsão indica nível na cota de inundação ou acima dela já em ", "Forecast at or above flood stage by ") +
+            stamp(first[0])
+          : t(
+              "Até " + stamp(end) + ", a previsão fica abaixo da cota de inundação",
+              "Forecast below flood stage through " + stamp(end),
+            );
+      } else {
+        flood = final < a.flood
+          ? t("Previsão abaixo da cota de inundação a partir de ", "Forecast below flood stage from ") +
+            stamp(points[points.findLastIndex((p) => p[1] >= a.flood) + 1][0])
+          : t("Previsão na cota de inundação ou acima dela no último horário (", "Forecast at or above flood stage at its last point (") +
+            stamp(end) + ")";
+      }
+      text += "</p><p>" + flood + ".";
+    }
+    // The flood stage is part of the scale, so its line is always inside the chart.
+    const scale = a.flood == null ? values : [...values, a.flood];
+    const lo = Math.min(...scale), hi = Math.max(...scale);
+    const y = (feet) => +(hi === lo ? 36 : 58 - 44 * (feet - lo) / (hi - lo)).toFixed(2);
+    const line = points.map(([time, feet]) => [+(4 + 272 * (time - start) / (end - start)).toFixed(2), y(feet)]);
+    const label = t("Previsão do nível do rio de ", "River level forecast from ") + stamp(start) +
+      t(" a ", " to ") + stamp(end) + ": " + num(Math.min(...values)) + " – " + num(max) + " ft" +
+      (a.flood == null ? "" : ". " + t("Cota de inundação", "Flood stage") + " " + num(a.flood) + " ft");
+    return note(text) +
+      '<div class="stage-history"><svg class="graph" role="img" aria-label="' + esc(label) + '" viewBox="0 0 280 66">' +
+      (a.flood == null
+        ? ""
+        : '<line x1="4" x2="276" y1="' + y(a.flood) + '" y2="' + y(a.flood) + '" stroke="#c2410c"/>') +
+      '<polyline fill="none" stroke="#1683ef" stroke-width="2" stroke-dasharray="5 4" points="' + line.join(" ") +
+      '"/></svg><small class="line"><span>' + stamp(start) + "</span><span>" + stamp(end) + "</span></small>" +
+      // The legend sits outside the chart, where it cannot overlap the forecast line.
+      (a.flood == null
+        ? ""
+        : '<small><svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke="#c2410c" stroke-width="2"/></svg> ' +
+          t("Cota de inundação", "Flood stage") + " " + num(a.flood) + " ft</small>") +
+      "</div>" +
+      "<small>" + t("Previsão oficial do NWS emitida em ", "Official NWS forecast issued ") + stamp(issued) + ". " +
+      t(
+        "Os níveis podem mudar com novas chuvas ou liberações de barragens.",
+        "Levels can change with new rain or dam releases.",
+      ) + "</small>";
+  }
   function usRiverInfo(a) {
     return (
       "<h3>" +
@@ -4597,7 +4730,10 @@
           t("Cota de inundação", "Flood stage") +
           "<b>" +
           num(a.flood) +
-          " ft</b></p>")
+          " ft</b></p>") +
+      '<div id="nwsForecast">' +
+      forecastInfo(a) +
+      "</div>"
     );
   }
   function usFireInfo(a) {
@@ -4719,8 +4855,8 @@
         ) +
         "<p>" +
         t(
-          "Estações com leitura nas últimas 6 horas. Níveis em pés. Ao abrir uma estação, consultamos as últimas 24 horas de observações da NOAA.",
-          "Stations with a reading within 6 hours. Flood thresholds are shown when available. Stages are in feet. Opening a gauge requests 24 hours of observed levels from NOAA.",
+          "Estações com leitura nas últimas 6 horas. Níveis em pés. Ao abrir uma estação, consultamos as últimas 24 horas de observações da NOAA e a previsão oficial do NWS, quando a NOAA publica uma. Uma previsão não é uma observação nem um alerta, e a falta dela não significa que não há risco.",
+          "Stations with a reading within 6 hours. Flood thresholds are shown when available. Stages are in feet. Opening a gauge requests 24 hours of observed levels from NOAA, and the official NWS forecast where NOAA publishes one. A forecast is not an observation or a warning, and a missing one is not an all-clear.",
         ) +
         "</p>" +
         line("NIFC · WFIGS", "fire", "https://data-nifc.opendata.arcgis.com/") +
@@ -5379,8 +5515,10 @@
     else if (mobile()) map.panTo(placeOf(a), { animate: false });
     draw();
     main();
-    if (us && a.k === "river") loadStage(a);
-    else if (!us && a.k === "river" && !reportData[a.q]) loadReport(a);
+    if (us && a.k === "river") {
+      loadStage(a);
+      loadForecast(a);
+    } else if (!us && a.k === "river" && !reportData[a.q]) loadReport(a);
   }
   async function loadReport(a) {
     if (reportPending.has(a.q) || reportData[a.q]) return;
@@ -7451,8 +7589,10 @@
     updateFooter();
     readHeatWarnings();
     if (selected?.k === "river") {
-      if (us) loadStage(selected);
-      else loadReport(selected);
+      if (us) {
+        loadStage(selected);
+        loadForecast(selected);
+      } else loadReport(selected);
     }
   }
   $("#refresh").onclick = () => {

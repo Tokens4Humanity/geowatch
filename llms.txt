@@ -16,7 +16,7 @@
 
 ## Interpreting reports
 
-Use the timestamp and source in each record. Capacity, output and availability are different measurements. A missing reading does not establish a power outage. City profiles use a reference point. They cannot establish impact at an address.
+Use the timestamp and source in each record. Capacity, output and availability are different measurements. US river gauges show the official NWS forecast where NOAA has one. It is not an observation or a warning, and a missing forecast is not an all-clear. A missing reading does not establish a power outage. City profiles use a reference point. They cannot establish impact at an address.
 
 ## For contributors
 

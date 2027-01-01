@@ -58,7 +58,7 @@ The following references are for further work. Current US coverage is documented
 
 | Layer | Government source | First integration test |
 |---|---|---|
-| River gauges | [NOAA National Water Prediction Service](https://api.water.noaa.gov/nwps/v1/docs/) | Compare gauge metadata, local flood categories, observed stage and forecast stage. Preserve the datum and units. |
+| River gauges | [NOAA National Water Prediction Service](https://api.water.noaa.gov/nwps/v1/docs/) | Observed and forecast stage are shown for the selected gauge. Still to do: check datums and compare past forecasts with what happened. |
 | Fire detections | [NASA FIRMS area API](https://firms.modaps.eosdis.nasa.gov/content/academy/data_api/firms_api_use.html) | Obtain a free MAP_KEY server-side. Test a VIIRS bounding box and retain acquisition time and confidence. |
 | Public warnings | [National Weather Service](https://www.weather.gov/documentation/services-web-api) | Use /alerts/active and resolve zone references for records without a polygon. Respect cancellations and expiry. |
 | Outages | [Oak Ridge National Laboratory EAGLE-I 2025](https://www.osti.gov/biblio/3012826) | Benchmark county records at 15-minute intervals. This public dataset is historical. Evaluate fresh state feeds such as [California](https://catalog.data.gov/dataset/power-outages-by-county) separately. |
@@ -115,7 +115,7 @@ Country and interface language are independent. On first visit the app requests 
 
 Select **Grid** to explore transmission infrastructure. Both countries show a 230 kV and higher overview. Zoom in for 100–229 kV regional lines and then 69–99 kV local lines. Filter by voltage or search for a city or endpoint. US searches also support counties and line owners. Coverage is partial. A gap does not establish a loss of power. See [sources and limits](docs/SOURCES.md#transmission-grid) for coverage. Neither grid reports live line outages.
 
-Open a US river gauge for a 24-hour chart where NOAA has enough recent water-level measurements. All times are UTC. A missing chart does not remove the latest reading or the official thresholds.
+Open a US river gauge for a 24-hour chart where NOAA has enough recent water-level measurements. The panel also shows the official NWS forecast where NOAA has one: the highest forecast level, how it compares with the flood stage and a dashed chart. All times are UTC. A missing chart or forecast does not remove the latest reading or the official thresholds. A forecast is not an observation or a warning and never triggers an email. A missing forecast is not an all-clear. See [US river forecasts](docs/SOURCES.md#us-river-forecasts).
 
 US alert coverage includes the 50 states and DC. The initial viewport shows the contiguous states. AK and HI shortcuts jump to Alaska and Hawaii. Times are UTC. The browser requests fresh data every five minutes. An unavailable source is marked unavailable. US river comparisons against a local seven-day mean are unavailable.
 
