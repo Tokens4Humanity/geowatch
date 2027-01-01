@@ -80,15 +80,22 @@ def months(days):
     return pd.factorize(days.year * 100 + days.month, sort=True)[0]
 
 
-def totals(dead, expected, hot, days, lag=1):
-    """Seen and expected deaths over each hot day and the `lag` days after it, by place and month."""
+def totals(dead, expected, hot, days, lag=1, once=False):
+    """Seen and expected deaths over each hot day and the `lag` days after it, by place and month.
+
+    In a run of hot days, the middle ones are also the day after another. With `once` they count one time.
+    """
     size, block = dead.shape[1], months(days)
-    use = hot[:, :size - lag].copy()
-    for i in range(lag + 1):
-        use &= np.isfinite(expected[:, i:size - lag + i])
-    seen = sum(dead[:, i:size - lag + i] for i in range(lag + 1)) * use
-    wait = sum(np.nan_to_num(expected[:, i:size - lag + i]) for i in range(lag + 1)) * use
-    add = lambda x: np.stack([np.bincount(block[:size - lag], line, block[-1] + 1) for line in x])
+    if once:
+        use = back(hot, lag) & np.isfinite(expected)
+        seen, wait = dead * use, np.nan_to_num(expected) * use
+    else:
+        use = hot[:, :size - lag].copy()
+        for i in range(lag + 1):
+            use &= np.isfinite(expected[:, i:size - lag + i])
+        seen = sum(dead[:, i:size - lag + i] for i in range(lag + 1)) * use
+        wait = sum(np.nan_to_num(expected[:, i:size - lag + i]) for i in range(lag + 1)) * use
+    add = lambda x: np.stack([np.bincount(block[:x.shape[1]], line, block[-1] + 1) for line in x])
     return add(seen), add(wait), use.sum(1)
 
 

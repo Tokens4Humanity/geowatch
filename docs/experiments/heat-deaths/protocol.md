@@ -139,4 +139,17 @@ Only totals of many years are published, and none under 100 deaths.
 
 ## Changes
 
-None.
+The rule above is as it was before the deaths were opened, at [commit 76fd6de](https://github.com/tupizz/geowatch/blob/76fd6ded7f84369998bcfd8de40d11b17c66e606/docs/experiments/heat-deaths/protocol.md).
+It was run once like that, and [first-run.csv](first-run.csv) has what came out: 391 regions with a rise, 18 with no clear rise and 101 where we cannot tell.
+Then a separate agent tried to knock that result down.
+The changes below came after seeing the deaths, on January 1, 2027.
+None may create a rise: a region that had none in the first run cannot gain one.
+
+1. **Each day counts once.** In a run of hot days, the middle ones were counted twice: as a hot day, and as the day after another. Counted once, the rise of the country goes from +9.2% to +7.9%.
+2. **A rise starts above +1%.** Dates that were not hot gave up to one point above or below the usual, so a range that starts at +0.3% proves nothing. The range of the area's own count, before it borrows, must start above +1% too. In the first run, 32 regions had a rise only after borrowing. With both ranges ending below +5% the page says "no clear rise".
+3. **The second method is fitted in each region and then averaged.** For a state, it was fitted on the share of the state that was hot, which follows the days when almost the whole state is hot. Those days are worse, so it came out higher and dropped areas where both methods show a rise. The 61 regions that it dropped in the first run stay dropped.
+4. **The way of borrowing is the one chosen in the first run**, the region drawn toward its intermediate region and state. With each day counted once, the other one of the last two is ahead by a difference that chance explains.
+5. **One test was added.** The test of the labels passes even with the regions shuffled, because the whole country has a rise. The slope is now also measured inside each state. It opens no number.
+6. **The page does not compare a coming day with this record.** ICON passes the test above in 438 of the 510 regions, but that test uses its archive of short-range forecasts and not forecasts of several days ahead. Beside a count of deaths, such a comparison would also read as an alert.
+
+January to June 2026 was still closed when these changes were published.

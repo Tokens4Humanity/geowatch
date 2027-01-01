@@ -1,0 +1,511 @@
+region,name,state,level,rise,low,high,verdict,reason
+110001,Porto Velho,RO,region,5.06,1.23,9.04,rise,
+110002,Ariquemes,RO,state,5.63,2.54,8.81,rise,
+110003,Jaru,RO,state,5.63,2.54,8.81,rise,
+110004,Ji-Paraná,RO,middle,6.33,2.57,10.23,rise,
+110005,Cacoal,RO,middle,6.33,2.57,10.23,rise,
+110006,Vilhena,RO,middle,6.33,2.57,10.23,rise,
+120001,Rio Branco,AC,region,1.83,-2.26,6.09,cannot tell,the range is too wide
+120002,Brasiléia,AC,middle,2.57,-1.42,6.72,cannot tell,the range is too wide
+120003,Sena Madureira,AC,middle,2.57,-1.42,6.72,cannot tell,the range is too wide
+120004,Cruzeiro do Sul,AC,state,3.47,0.06,6.99,rise,
+120005,Tarauacá,AC,state,3.47,0.06,6.99,rise,
+130001,Manaus,AM,region,6.28,3.65,8.98,rise,
+130002,São Gabriel da Cachoeira,AM,middle,6.26,3.67,8.93,rise,
+130003,Coari,AM,middle,6.26,3.67,8.93,rise,
+130004,Manacapuru,AM,middle,6.26,3.67,8.93,rise,
+130005,Tefé,AM,state,5.55,3.14,8.02,rise,
+130006,Tabatinga,AM,state,5.55,3.14,8.02,rise,
+130007,Eirunepé,AM,state,5.55,3.14,8.02,rise,
+130008,Lábrea,AM,state,5.55,3.14,8.02,rise,
+130009,Manicoré,AM,state,5.55,3.14,8.02,rise,
+130010,Parintins,AM,state,5.55,3.14,8.02,rise,
+130011,Itacoatiara,AM,state,5.55,3.14,8.02,rise,
+140001,Boa Vista,RR,region,1.86,-2.08,5.96,cannot tell,the range is too wide
+140002,Pacaraima,RR,middle,1.96,-1.55,5.59,cannot tell,the range is too wide
+140003,Rorainópolis,RR,state,2.48,-1.02,6.11,cannot tell,the second method disagrees
+140004,Caracaraí,RR,state,2.48,-1.02,6.11,cannot tell,the second method disagrees
+150001,Belém,PA,region,1.27,-0.84,3.43,no clear rise,
+150002,Cametá,PA,middle,1.59,-0.49,3.71,no clear rise,
+150003,Abaetetuba,PA,middle,1.59,-0.49,3.71,no clear rise,
+150004,Castanhal,PA,region,4.51,0.78,8.39,rise,
+150005,Bragança,PA,middle,3.14,0.49,5.86,rise,
+150006,Capanema,PA,middle,3.14,0.49,5.86,rise,
+150007,Paragominas,PA,middle,3.14,0.49,5.86,rise,
+150008,Capitão Poço,PA,middle,3.14,0.49,5.86,rise,
+150009,Marabá,PA,region,1.8,-1.46,5.16,cannot tell,the range is too wide
+150010,Parauapebas,PA,middle,2.78,-0.4,6.06,cannot tell,the range is too wide
+150011,Tucuruí,PA,middle,2.78,-0.4,6.06,cannot tell,the range is too wide
+150012,Redenção,PA,state,2.85,1.25,4.47,rise,
+150013,Tucumã - São Félix do Xingu,PA,state,2.85,1.25,4.47,rise,
+150014,Xinguara,PA,state,2.85,1.25,4.47,rise,
+150015,Santarém,PA,region,7.27,3.94,10.71,rise,
+150016,Itaituba,PA,middle,5.69,3.01,8.43,rise,
+150017,Oriximiná,PA,middle,5.69,3.01,8.43,rise,
+150018,Altamira,PA,state,2.85,1.25,4.47,rise,
+150019,Almeirim - Porto de Moz,PA,state,2.85,1.25,4.47,rise,
+150020,Breves,PA,state,2.85,1.25,4.47,rise,
+150021,Soure-Salvaterra,PA,state,2.85,1.25,4.47,rise,
+160001,Macapá,AP,none,,,,cannot tell,too few deaths
+160002,Laranjal do Jari,AP,none,,,,cannot tell,too few deaths
+160003,Oiapoque,AP,none,,,,cannot tell,too few deaths
+160004,Porto Grande,AP,none,,,,cannot tell,too few deaths
+170001,Palmas,TO,state,7.44,3.59,11.44,rise,
+170002,Porto Nacional,TO,state,7.44,3.59,11.44,rise,
+170003,Paraíso do Tocantins,TO,state,7.44,3.59,11.44,rise,
+170004,Miracema do Tocantins,TO,state,7.44,3.59,11.44,rise,
+170005,Araguaína,TO,state,7.44,3.59,11.44,rise,
+170006,Guaraí,TO,state,7.44,3.59,11.44,rise,
+170007,Colinas do Tocantins,TO,state,7.44,3.59,11.44,rise,
+170008,Tocantinópolis,TO,state,7.44,3.59,11.44,rise,
+170009,Araguatins,TO,state,7.44,3.59,11.44,rise,
+170010,Gurupi,TO,state,7.44,3.59,11.44,rise,
+170011,Dianópolis,TO,state,7.44,3.59,11.44,rise,
+210001,São Luís,MA,region,-0.6,-2.97,1.83,no clear rise,
+210002,Pinheiro,MA,middle,0.43,-1.52,2.42,no clear rise,
+210003,Chapadinha,MA,middle,0.43,-1.52,2.42,no clear rise,
+210004,Itapecuru Mirim,MA,middle,0.43,-1.52,2.42,no clear rise,
+210005,Viana,MA,middle,0.43,-1.52,2.42,no clear rise,
+210006,Barreirinhas,MA,middle,0.43,-1.52,2.42,no clear rise,
+210007,Tutóia - Araioses,MA,middle,0.43,-1.52,2.42,no clear rise,
+210008,Cururupu,MA,middle,0.43,-1.52,2.42,no clear rise,
+210009,Santa Inês,MA,region,-0.13,-3.58,3.45,no clear rise,
+210010,Bacabal,MA,middle,2.28,-0.86,5.52,cannot tell,the range is too wide
+210011,Governador Nunes Freire,MA,middle,2.28,-0.86,5.52,cannot tell,the range is too wide
+210012,Pedreiras,MA,middle,2.28,-0.86,5.52,cannot tell,the range is too wide
+210013,Caxias,MA,state,3.27,1.7,4.86,cannot tell,the second method disagrees
+210014,Timon,MA,state,3.27,1.7,4.86,cannot tell,the second method disagrees
+210015,Codó,MA,state,3.27,1.7,4.86,cannot tell,the second method disagrees
+210016,Presidente Dutra,MA,state,3.27,1.7,4.86,cannot tell,the second method disagrees
+210017,São João dos Patos,MA,state,3.27,1.7,4.86,cannot tell,the second method disagrees
+210018,Colinas,MA,state,3.27,1.7,4.86,cannot tell,the second method disagrees
+210019,Imperatriz,MA,region,7.12,3.59,10.77,rise,
+210020,Barra do Corda,MA,middle,7.93,4.7,11.26,rise,
+210021,Açailândia,MA,middle,7.93,4.7,11.26,rise,
+210022,Balsas,MA,middle,7.93,4.7,11.26,rise,
+220001,Teresina,PI,region,6.72,3.5,10.04,rise,
+220002,Amarante - Água Branca - Regeneração,PI,middle,7.14,4.25,10.1,rise,
+220003,Campo Maior,PI,middle,7.14,4.25,10.1,rise,
+220004,Valença do Piauí,PI,middle,7.14,4.25,10.1,rise,
+220005,Barras,PI,middle,7.14,4.25,10.1,rise,
+220006,Parnaíba,PI,middle,5.2,1.26,9.3,rise,
+220007,Piripiri,PI,middle,5.2,1.26,9.3,rise,
+220008,Esperantina,PI,middle,5.2,1.26,9.3,rise,
+220009,Picos,PI,state,7.4,5.16,9.68,rise,
+220010,Paulistana,PI,state,7.4,5.16,9.68,rise,
+220011,Oeiras,PI,state,7.4,5.16,9.68,rise,
+220012,Simplício Mendes,PI,state,7.4,5.16,9.68,rise,
+220013,São Raimundo Nonato,PI,state,7.4,5.16,9.68,rise,
+220014,São João do Piauí,PI,state,7.4,5.16,9.68,rise,
+220015,Corrente,PI,state,7.4,5.16,9.68,rise,
+220016,Bom Jesus,PI,state,7.4,5.16,9.68,rise,
+220017,Floriano,PI,state,7.4,5.16,9.68,rise,
+220018,Uruçuí,PI,state,7.4,5.16,9.68,rise,
+220019,Canto do Buriti,PI,state,7.4,5.16,9.68,rise,
+230001,Fortaleza,CE,region,1.57,0.02,3.15,cannot tell,depends on November 2023
+230002,Itapipoca,CE,middle,1.58,0.12,3.07,rise,
+230003,Redenção-Acarape,CE,middle,1.58,0.12,3.07,rise,
+230004,Canindé,CE,middle,1.58,0.12,3.07,rise,
+230005,Itapagé,CE,middle,1.58,0.12,3.07,rise,
+230006,Quixadá,CE,middle,5.47,2.74,8.26,rise,
+230007,Russas - Limoeiro do Norte,CE,region,5.64,1.78,9.64,rise,
+230008,Aracati,CE,middle,5.47,2.74,8.26,rise,
+230009,Iguatu,CE,region,6.32,2.31,10.49,rise,
+230010,Icó,CE,middle,6.32,2.71,10.05,rise,
+230011,Juazeiro do Norte,CE,region,6.14,3.05,9.32,rise,
+230012,Brejo Santo,CE,middle,6.08,3.33,8.9,rise,
+230013,Crateús,CE,region,3.5,-0.29,7.43,cannot tell,the range is too wide
+230014,Tauá,CE,middle,4.77,1.35,8.31,rise,
+230015,Sobral,CE,middle,3.89,1.22,6.63,rise,
+230016,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,CE,region,2.42,-0.83,5.77,cannot tell,the range is too wide
+230017,Acaraú,CE,middle,3.89,1.22,6.63,rise,
+230018,Camocim,CE,middle,3.89,1.22,6.63,rise,
+240001,Natal,RN,region,3.0,0.11,5.98,rise,
+240002,Santo Antônio - Passa e Fica - Nova Cruz,RN,middle,3.38,0.86,5.96,rise,
+240003,Canguaretama,RN,middle,3.38,0.86,5.96,rise,
+240004,Santa Cruz,RN,middle,3.38,0.86,5.96,rise,
+240005,João Câmara,RN,middle,3.38,0.86,5.96,rise,
+240006,São Paulo do Potengi,RN,middle,3.38,0.86,5.96,rise,
+240007,Caicó,RN,state,4.19,1.98,6.44,rise,
+240008,Currais Novos,RN,state,4.19,1.98,6.44,rise,
+240009,Mossoró,RN,middle,5.46,2.1,8.94,rise,
+240010,Pau dos Ferros,RN,middle,5.46,2.1,8.94,rise,
+240011,Açu,RN,middle,5.46,2.1,8.94,rise,
+250001,João Pessoa,PB,middle,2.89,-0.41,6.29,cannot tell,the range is too wide
+250002,Guarabira,PB,middle,2.89,-0.41,6.29,cannot tell,the range is too wide
+250003,Mamanguape - Rio Tinto,PB,middle,2.89,-0.41,6.29,cannot tell,the range is too wide
+250004,Itabaiana,PB,middle,2.89,-0.41,6.29,cannot tell,the range is too wide
+250005,Campina Grande,PB,region,5.14,2.14,8.24,rise,
+250006,Cuité - Nova Floresta,PB,middle,5.06,2.4,7.78,rise,
+250007,Monteiro,PB,middle,5.06,2.4,7.78,rise,
+250008,Sumé,PB,middle,5.06,2.4,7.78,rise,
+250009,Patos,PB,middle,4.23,1.29,7.25,rise,
+250010,Itaporanga,PB,middle,4.23,1.29,7.25,rise,
+250011,Catolé do Rocha - São Bento,PB,middle,4.23,1.29,7.25,rise,
+250012,Pombal,PB,middle,4.23,1.29,7.25,rise,
+250013,Princesa Isabel,PB,middle,4.23,1.29,7.25,rise,
+250014,Sousa,PB,state,3.9,1.87,5.97,cannot tell,the second method disagrees
+250015,Cajazeiras,PB,state,3.9,1.87,5.97,cannot tell,the second method disagrees
+260001,Recife,PE,region,1.63,0.08,3.2,cannot tell,depends on November 2023
+260002,Goiana ¿ Timbaúba,PE,middle,2.15,0.43,3.9,rise,
+260003,Palmares,PE,middle,2.15,0.43,3.9,rise,
+260004,Limoeiro,PE,middle,2.15,0.43,3.9,rise,
+260005,Vitória de Santo Antão,PE,middle,2.15,0.43,3.9,rise,
+260006,Carpina,PE,middle,2.15,0.43,3.9,rise,
+260007,Barreiros - Sirinhaém,PE,middle,2.15,0.43,3.9,rise,
+260008,Surubim,PE,middle,2.15,0.43,3.9,rise,
+260009,Caruaru,PE,region,5.91,3.15,8.74,rise,
+260010,Garanhuns,PE,region,2.73,-1.02,6.63,cannot tell,the range is too wide
+260011,Arcoverde,PE,middle,5.59,3.15,8.1,cannot tell,the second method disagrees
+260012,Belo Jardim ¿ Pesqueira,PE,middle,5.59,3.15,8.1,cannot tell,the second method disagrees
+260013,Serra Talhada,PE,state,4.13,2.39,5.9,cannot tell,the second method disagrees
+260014,Afogados da Ingazeira,PE,state,4.13,2.39,5.9,cannot tell,the second method disagrees
+260015,Petrolina,PE,middle,8.96,5.26,12.78,rise,
+260016,Araripina,PE,middle,8.96,5.26,12.78,rise,
+260017,Salgueiro,PE,middle,8.96,5.26,12.78,rise,
+260018,Escada - Ribeirão,PE,middle,2.15,0.43,3.9,rise,
+270001,Maceió,AL,region,3.03,-0.01,6.16,cannot tell,the range is too wide
+270002,Porto Calvo - São Luís do Quitunde,AL,middle,3.97,1.33,6.69,rise,
+270003,Penedo,AL,middle,3.97,1.33,6.69,rise,
+270004,São Miguel dos Campos,AL,middle,3.97,1.33,6.69,rise,
+270005,União dos Palmares,AL,middle,3.97,1.33,6.69,rise,
+270006,Atalaia,AL,middle,3.97,1.33,6.69,rise,
+270007,Arapiraca,AL,region,7.43,3.76,11.22,rise,
+270008,Palmeira dos Índios,AL,middle,7.66,4.25,11.19,rise,
+270009,Delmiro Gouveia,AL,middle,7.66,4.25,11.19,rise,
+270010,Santana do Ipanema,AL,middle,7.66,4.25,11.19,rise,
+270011,Pão de Açúcar - Olho d'Água das Flores ¿ Batalha,AL,middle,7.66,4.25,11.19,rise,
+280001,Aracaju,SE,region,6.04,2.72,9.47,rise,
+280002,Estância,SE,middle,5.48,2.33,8.73,rise,
+280003,Propriá,SE,middle,5.48,2.33,8.73,rise,
+280004,Itabaiana,SE,middle,7.47,3.46,11.64,rise,
+280005,Lagarto,SE,middle,7.47,3.46,11.64,rise,
+280006,Nossa Senhora da Glória,SE,middle,7.47,3.46,11.64,rise,
+290001,Salvador,BA,region,2.27,0.66,3.91,rise,
+290002,Alagoinhas,BA,middle,2.61,1.17,4.07,rise,
+290003,Santo Antônio de Jesus,BA,region,2.5,-1.22,6.37,cannot tell,the range is too wide
+290004,Cruz das Almas,BA,middle,3.04,0.13,6.04,cannot tell,the second method disagrees
+290005,Valença,BA,middle,3.04,0.13,6.04,cannot tell,the second method disagrees
+290006,Nazaré ¿ Maragogipe,BA,middle,3.04,0.13,6.04,cannot tell,the second method disagrees
+290007,Ilhéus ¿ Itabuna,BA,region,3.98,0.76,7.3,rise,
+290008,Teixeira de Freitas,BA,region,4.58,1.24,8.03,rise,
+290009,Eunápolis - Porto Seguro,BA,middle,4.82,1.92,7.81,rise,
+290010,Camacan,BA,middle,4.82,1.92,7.81,rise,
+290011,Vitória da Conquista,BA,region,6.3,3.38,9.31,rise,
+290012,Jequié,BA,region,6.9,3.34,10.57,rise,
+290013,Brumado,BA,middle,7.23,4.7,9.83,rise,
+290014,Ipiaú,BA,middle,7.23,4.7,9.83,rise,
+290015,Itapetinga,BA,middle,7.23,4.7,9.83,rise,
+290016,Guanambi,BA,middle,15.05,11.57,18.64,rise,
+290017,Bom Jesus da Lapa,BA,middle,15.05,11.57,18.64,rise,
+290018,Barreiras,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290019,Santa Maria da Vitoria,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290020,Irecê,BA,region,8.22,4.5,12.08,rise,
+290021,Xique-Xique ¿ Barra,BA,middle,10.44,7.29,13.69,rise,
+290022,Juazeiro,BA,middle,10.97,7.41,14.65,rise,
+290023,Senhor do Bonfim,BA,middle,10.97,7.41,14.65,rise,
+290024,Paulo Afonso,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290025,Ribeira do Pombal,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290026,Euclides da Cunha,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290027,Cícero Dantas,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290028,Jeremoabo,BA,state,6.16,4.92,7.41,cannot tell,the second method disagrees
+290029,Feira de Santana,BA,region,7.45,4.37,10.63,rise,
+290030,Jacobina,BA,middle,7.94,5.42,10.53,rise,
+290031,Itaberaba,BA,middle,7.94,5.42,10.53,rise,
+290032,Conceição do Coité,BA,middle,7.94,5.42,10.53,rise,
+290033,Serrinha,BA,middle,7.94,5.42,10.53,rise,
+290034,Seabra,BA,middle,7.94,5.42,10.53,rise,
+310001,Belo Horizonte,MG,state,10.77,7.49,14.15,rise,
+310002,Sete Lagoas,MG,state,10.77,7.49,14.15,rise,
+310003,Santa Bárbara - Ouro Preto,MG,state,10.77,7.49,14.15,rise,
+310004,Curvelo,MG,state,10.77,7.49,14.15,rise,
+310005,Itabira,MG,state,10.77,7.49,14.15,rise,
+310006,Montes Claros,MG,middle,19.34,15.75,23.03,rise,
+310007,Janaúba,MG,middle,19.34,15.75,23.03,rise,
+310008,Salinas,MG,middle,19.34,15.75,23.03,rise,
+310009,Januária,MG,middle,19.34,15.75,23.03,rise,
+310010,Pirapora,MG,middle,19.34,15.75,23.03,rise,
+310011,São Francisco,MG,middle,19.34,15.75,23.03,rise,
+310012,Espinosa,MG,middle,19.34,15.75,23.03,rise,
+310013,Teófilo Otoni,MG,region,8.83,5.24,12.55,rise,
+310014,Capelinha,MG,middle,10.63,7.59,13.76,rise,
+310015,Almenara,MG,middle,10.63,7.59,13.76,rise,
+310016,Diamantina,MG,middle,10.63,7.59,13.76,rise,
+310017,Araçuaí,MG,middle,10.63,7.59,13.76,rise,
+310018,Pedra Azul,MG,middle,10.63,7.59,13.76,rise,
+310019,Águas Formosas,MG,middle,10.63,7.59,13.76,rise,
+310020,Governador Valadares,MG,middle,9.83,5.94,13.86,rise,
+310021,Guanhães,MG,middle,9.83,5.94,13.86,rise,
+310022,Mantena,MG,middle,9.83,5.94,13.86,rise,
+310023,Aimorés - Resplendor,MG,middle,9.83,5.94,13.86,rise,
+310024,Ipatinga,MG,region,7.92,3.98,12.02,rise,
+310025,Caratinga,MG,middle,7.72,4.33,11.22,rise,
+310026,João Monlevade,MG,middle,7.72,4.33,11.22,rise,
+310027,Juiz de Fora,MG,region,7.02,3.61,10.54,rise,
+310028,Manhuaçu,MG,middle,10.19,6.3,14.21,rise,
+310029,Ubá,MG,middle,10.19,6.3,14.21,rise,
+310030,Ponte Nova,MG,middle,10.19,6.3,14.21,rise,
+310031,Muriaé,MG,middle,10.19,6.3,14.21,rise,
+310032,Cataguases,MG,middle,10.19,6.3,14.21,rise,
+310033,Viçosa,MG,middle,10.19,6.3,14.21,rise,
+310034,Carangola,MG,middle,10.19,6.3,14.21,rise,
+310035,São João Nepomuceno - Bicas,MG,middle,10.19,6.3,14.21,rise,
+310036,Além Paraíba,MG,middle,10.19,6.3,14.21,rise,
+310037,Barbacena,MG,middle,8.29,5.05,11.63,rise,
+310038,Conselheiro Lafaiete,MG,middle,8.29,5.05,11.63,rise,
+310039,São João del Rei,MG,middle,8.29,5.05,11.63,rise,
+310040,Varginha,MG,middle,11.16,7.16,15.3,rise,
+310041,Passos,MG,middle,11.16,7.16,15.3,rise,
+310042,Alfenas,MG,middle,11.16,7.16,15.3,rise,
+310043,Lavras,MG,middle,11.16,7.16,15.3,rise,
+310044,Guaxupé,MG,middle,11.16,7.16,15.3,rise,
+310045,Três Corações,MG,middle,11.16,7.16,15.3,rise,
+310046,Três Pontas - Boa Esperança,MG,middle,11.16,7.16,15.3,rise,
+310047,São Sebastião do Paraíso,MG,middle,11.16,7.16,15.3,rise,
+310048,Campo Belo,MG,middle,11.16,7.16,15.3,rise,
+310049,Piumhi,MG,middle,11.16,7.16,15.3,rise,
+310050,Pouso Alegre,MG,middle,5.87,2.3,9.55,rise,
+310051,Poços de Caldas,MG,middle,5.87,2.3,9.55,rise,
+310052,Itajubá,MG,middle,5.87,2.3,9.55,rise,
+310053,São Lourenço,MG,middle,5.87,2.3,9.55,rise,
+310054,Caxambu - Baependi,MG,middle,5.87,2.3,9.55,rise,
+310055,Uberaba,MG,state,10.77,7.49,14.15,rise,
+310056,Araxá,MG,state,10.77,7.49,14.15,rise,
+310057,Frutal,MG,state,10.77,7.49,14.15,rise,
+310058,Iturama,MG,state,10.77,7.49,14.15,rise,
+310059,Uberlândia,MG,state,10.77,7.49,14.15,rise,
+310060,Ituiutaba,MG,state,10.77,7.49,14.15,rise,
+310061,Monte Carmelo,MG,state,10.77,7.49,14.15,rise,
+310062,Patos de Minas,MG,state,10.77,7.49,14.15,rise,
+310063,Unaí,MG,state,10.77,7.49,14.15,rise,
+310064,Patrocínio,MG,state,10.77,7.49,14.15,rise,
+310065,Divinópolis,MG,state,10.77,7.49,14.15,rise,
+310066,Formiga,MG,state,10.77,7.49,14.15,rise,
+310067,Dores do Indaiá,MG,state,10.77,7.49,14.15,rise,
+310068,Pará de Minas,MG,state,10.77,7.49,14.15,rise,
+310069,Oliveira,MG,state,10.77,7.49,14.15,rise,
+310070,Abaeté,MG,state,10.77,7.49,14.15,rise,
+320001,Vitória,ES,region,1.33,-0.91,3.62,no clear rise,
+320002,Afonso Cláudio - Venda Nova do Imigrante - Santa Maria de Jetibá,ES,middle,1.43,-0.58,3.49,no clear rise,
+320003,São Mateus,ES,middle,5.0,1.2,8.94,rise,
+320004,Linhares,ES,middle,5.0,1.2,8.94,rise,
+320005,Colatina,ES,state,3.55,1.98,5.14,rise,
+320006,Nova Venécia,ES,state,3.55,1.98,5.14,rise,
+320007,Cachoeiro de Itapemirim,ES,region,3.9,0.06,7.89,cannot tell,depends on November 2023
+320008,Alegre,ES,middle,4.03,0.66,7.51,rise,
+330001,Rio de Janeiro,RJ,region,11.03,8.36,13.77,rise,
+330002,Angra dos Reis,RJ,middle,10.72,8.11,13.39,rise,
+330003,Rio Bonito,RJ,middle,10.72,8.11,13.39,rise,
+330004,Volta Redonda - Barra Mansa,RJ,region,5.8,2.28,9.43,rise,
+330005,Resende,RJ,middle,5.82,3.09,8.62,rise,
+330006,Valença,RJ,middle,5.82,3.09,8.62,rise,
+330007,Petrópolis,RJ,region,0.64,-2.41,3.77,no clear rise,
+330008,Nova Friburgo,RJ,middle,1.3,-1.34,4.01,no clear rise,
+330009,Três Rios - Paraíba do Sul,RJ,middle,1.3,-1.34,4.01,no clear rise,
+330010,Campos dos Goytacazes,RJ,region,4.07,0.71,7.54,rise,
+330011,Itaperuna,RJ,middle,7.0,3.08,11.08,rise,
+330012,Santo Antônio de Pádua,RJ,middle,7.0,3.08,11.08,rise,
+330013,Cabo Frio,RJ,region,1.42,-1.52,4.45,no clear rise,
+330014,Macaé - Rio das Ostras,RJ,middle,2.11,-0.74,5.04,cannot tell,the range is too wide
+350001,São Paulo,SP,region,9.77,7.2,12.4,rise,
+350002,Santos,SP,middle,10.17,7.77,12.62,rise,
+350003,Sorocaba,SP,state,11.78,8.46,15.19,rise,
+350004,Itapeva,SP,state,11.78,8.46,15.19,rise,
+350005,Registro,SP,state,11.78,8.46,15.19,rise,
+350006,Itapetininga,SP,state,11.78,8.46,15.19,rise,
+350007,Avaré,SP,state,11.78,8.46,15.19,rise,
+350008,Tatuí,SP,state,11.78,8.46,15.19,rise,
+350009,Bauru,SP,state,11.78,8.46,15.19,rise,
+350010,Jaú,SP,state,11.78,8.46,15.19,rise,
+350011,Botucatu,SP,state,11.78,8.46,15.19,rise,
+350012,Lins,SP,state,11.78,8.46,15.19,rise,
+350013,Marília,SP,state,11.78,8.46,15.19,rise,
+350014,Assis,SP,state,11.78,8.46,15.19,rise,
+350015,Ourinhos,SP,state,11.78,8.46,15.19,rise,
+350016,Tupã,SP,state,11.78,8.46,15.19,rise,
+350017,Piraju,SP,state,11.78,8.46,15.19,rise,
+350018,Presidente Prudente,SP,state,11.78,8.46,15.19,rise,
+350019,Adamantina - Lucélia,SP,state,11.78,8.46,15.19,rise,
+350020,Dracena,SP,state,11.78,8.46,15.19,rise,
+350021,Presidente Epitácio-Presidente Venceslau,SP,state,11.78,8.46,15.19,rise,
+350022,Araçatuba,SP,state,11.78,8.46,15.19,rise,
+350023,Birigui - Penápolis,SP,state,11.78,8.46,15.19,rise,
+350024,Andradina,SP,state,11.78,8.46,15.19,rise,
+350025,São José do Rio Preto,SP,state,11.78,8.46,15.19,rise,
+350026,Catanduva,SP,state,11.78,8.46,15.19,rise,
+350027,Votuporanga,SP,state,11.78,8.46,15.19,rise,
+350028,Jales,SP,state,11.78,8.46,15.19,rise,
+350029,Fernandópolis,SP,state,11.78,8.46,15.19,rise,
+350030,Santa Fé do Sul,SP,state,11.78,8.46,15.19,rise,
+350031,Ribeirão Preto,SP,state,11.78,8.46,15.19,rise,
+350032,Barretos,SP,state,11.78,8.46,15.19,rise,
+350033,Franca,SP,state,11.78,8.46,15.19,rise,
+350034,São Joaquim da Barra ¿ Orlândia,SP,state,11.78,8.46,15.19,rise,
+350035,Ituverava,SP,state,11.78,8.46,15.19,rise,
+350036,Araraquara,SP,state,11.78,8.46,15.19,rise,
+350037,São Carlos,SP,state,11.78,8.46,15.19,rise,
+350038,Campinas,SP,state,11.78,8.46,15.19,rise,
+350039,Jundiaí,SP,state,11.78,8.46,15.19,rise,
+350040,Piracicaba,SP,state,11.78,8.46,15.19,rise,
+350041,Bragança Paulista,SP,state,11.78,8.46,15.19,rise,
+350042,Limeira,SP,state,11.78,8.46,15.19,rise,
+350043,Mogi Guaçu,SP,state,11.78,8.46,15.19,rise,
+350044,São João da Boa Vista,SP,state,11.78,8.46,15.19,rise,
+350045,Araras,SP,state,11.78,8.46,15.19,rise,
+350046,Rio Claro,SP,state,11.78,8.46,15.19,rise,
+350047,São José do Rio Pardo - Mococa,SP,state,11.78,8.46,15.19,rise,
+350048,Amparo,SP,state,11.78,8.46,15.19,rise,
+350049,São José dos Campos,SP,region,11.33,7.54,15.26,rise,
+350050,Taubaté - Pindamonhangaba,SP,middle,12.95,8.89,17.17,rise,
+350051,Caraguatatuba - Ubatuba - São Sebastião,SP,middle,12.95,8.89,17.17,rise,
+350052,Guaratinguetá,SP,middle,12.95,8.89,17.17,rise,
+350053,Cruzeiro,SP,middle,12.95,8.89,17.17,rise,
+410001,Curitiba,PR,region,7.42,5.27,9.61,rise,
+410002,Paranaguá,PR,middle,7.43,5.43,9.46,rise,
+410003,União da Vitória,PR,middle,7.43,5.43,9.46,rise,
+410004,Guarapuava,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410005,Pitanga,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410006,Cascavel,PR,middle,10.75,7.52,14.07,rise,
+410007,Foz do Iguaçu,PR,middle,10.75,7.52,14.07,rise,
+410008,Toledo,PR,middle,10.75,7.52,14.07,rise,
+410009,Francisco Beltrão,PR,middle,10.75,7.52,14.07,rise,
+410010,Pato Branco,PR,middle,10.75,7.52,14.07,rise,
+410011,Laranjeiras do Sul - Quedas do Iguaçu,PR,middle,10.75,7.52,14.07,rise,
+410012,Dois Vizinhos,PR,middle,10.75,7.52,14.07,rise,
+410013,Marechal Cândido Rondon,PR,middle,10.75,7.52,14.07,rise,
+410014,Maringá,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410015,Campo Mourão,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410016,Umuarama,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410017,Paranavaí,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410018,Cianorte,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410019,Paranacity - Colorado,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410020,Loanda,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410021,Londrina,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410022,Santo Antônio da Platina,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410023,Apucarana,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410024,Cornélio Procópio ¿ Bandeirantes,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410025,Ivaiporã,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410026,Ibaiti,PR,state,10.53,8.41,12.7,cannot tell,the second method disagrees
+410027,Ponta Grossa,PR,region,6.77,3.48,10.16,rise,
+410028,Telêmaco Borba,PR,middle,6.64,3.63,9.74,rise,
+410029,Irati,PR,middle,6.64,3.63,9.74,rise,
+420001,Florianópolis,SC,region,5.76,2.18,9.46,rise,
+420002,Criciúma,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420003,Tubarão,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420004,Araranguá,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420005,Lages,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420006,Curitibanos,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420007,Chapecó,SC,middle,9.51,5.66,13.51,rise,
+420008,Joaçaba - Herval d'Oeste,SC,middle,9.51,5.66,13.51,rise,
+420009,São Miguel do Oeste,SC,middle,9.51,5.66,13.51,rise,
+420010,Concórdia,SC,middle,9.51,5.66,13.51,rise,
+420011,Xanxerê,SC,middle,9.51,5.66,13.51,rise,
+420012,Maravilha,SC,middle,9.51,5.66,13.51,rise,
+420013,São Lourenço do Oeste,SC,middle,9.51,5.66,13.51,rise,
+420014,Caçador,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420015,Videira,SC,state,8.56,5.57,11.63,cannot tell,the second method disagrees
+420016,Joinville,SC,middle,7.94,4.21,11.81,rise,
+420017,Mafra,SC,middle,7.94,4.21,11.81,rise,
+420018,São Bento do Sul - Rio Negrinho,SC,middle,7.94,4.21,11.81,rise,
+420019,Blumenau,SC,middle,10.59,6.78,14.53,rise,
+420020,Itajaí,SC,region,9.79,6.13,13.57,rise,
+420021,Brusque,SC,middle,10.59,6.78,14.53,rise,
+420022,Rio do Sul,SC,middle,10.59,6.78,14.53,rise,
+420023,Ibirama - Presidente Getúlio,SC,middle,10.59,6.78,14.53,rise,
+420024,Ituporanga,SC,middle,10.59,6.78,14.53,rise,
+430001,Porto Alegre,RS,state,11.71,8.39,15.13,rise,
+430002,Novo Hamburgo - São Leopoldo,RS,state,11.71,8.39,15.13,rise,
+430003,Tramandaí - Osório,RS,state,11.71,8.39,15.13,rise,
+430004,Taquara - Parobé - Igrejinha,RS,state,11.71,8.39,15.13,rise,
+430005,Camaquã,RS,state,11.71,8.39,15.13,rise,
+430006,Charqueadas - Triunfo - São Jerônimo,RS,state,11.71,8.39,15.13,rise,
+430007,Montenegro,RS,state,11.71,8.39,15.13,rise,
+430008,Torres,RS,state,11.71,8.39,15.13,rise,
+430009,Pelotas,RS,region,9.59,6.21,13.08,rise,
+430010,Bagé,RS,middle,9.93,6.77,13.19,rise,
+430011,Santa Maria,RS,middle,15.65,12.06,19.36,rise,
+430012,São Gabriel - Caçapava do Sul,RS,middle,15.65,12.06,19.36,rise,
+430013,Cachoeira do Sul,RS,middle,15.65,12.06,19.36,rise,
+430014,Santiago,RS,middle,15.65,12.06,19.36,rise,
+430015,Uruguaiana,RS,state,11.71,8.39,15.13,rise,
+430016,Santana do Livramento,RS,state,11.71,8.39,15.13,rise,
+430017,São Borja,RS,state,11.71,8.39,15.13,rise,
+430018,Ijuí,RS,state,11.71,8.39,15.13,rise,
+430019,Santa Rosa,RS,state,11.71,8.39,15.13,rise,
+430020,Santo Ângelo,RS,state,11.71,8.39,15.13,rise,
+430021,Três Passos,RS,state,11.71,8.39,15.13,rise,
+430022,São Luiz Gonzaga,RS,state,11.71,8.39,15.13,rise,
+430023,Três de Maio,RS,state,11.71,8.39,15.13,rise,
+430024,Cerro Largo,RS,state,11.71,8.39,15.13,rise,
+430025,Passo Fundo,RS,middle,12.24,9.03,15.53,rise,
+430026,Erechim,RS,middle,12.24,9.03,15.53,rise,
+430027,Cruz Alta,RS,middle,12.24,9.03,15.53,rise,
+430028,Carazinho,RS,middle,12.24,9.03,15.53,rise,
+430029,Frederico Westphalen,RS,middle,12.24,9.03,15.53,rise,
+430030,Marau,RS,middle,12.24,9.03,15.53,rise,
+430031,Soledade,RS,middle,12.24,9.03,15.53,rise,
+430032,Tapejara - Sananduva,RS,middle,12.24,9.03,15.53,rise,
+430033,Lagoa Vermelha,RS,middle,12.24,9.03,15.53,rise,
+430034,Palmeira das Missões,RS,middle,12.24,9.03,15.53,rise,
+430035,Nonoai,RS,middle,12.24,9.03,15.53,rise,
+430036,Caxias do Sul,RS,region,8.12,4.77,11.58,rise,
+430037,Bento Gonçalves,RS,middle,9.62,6.29,13.06,rise,
+430038,Nova Prata - Guaporé,RS,middle,9.62,6.29,13.06,rise,
+430039,Vacaria,RS,middle,9.62,6.29,13.06,rise,
+430040,Santa Cruz do Sul,RS,state,11.71,8.39,15.13,rise,
+430041,Lajeado,RS,state,11.71,8.39,15.13,rise,
+430042,Sobradinho,RS,state,11.71,8.39,15.13,rise,
+430043,Encantado,RS,state,11.71,8.39,15.13,rise,
+500001,Campo Grande,MS,none,,,,cannot tell,too few deaths
+500002,Três Lagoas,MS,none,,,,cannot tell,too few deaths
+500003,Paranaíba - Chapadão do Sul - Cassilândia,MS,none,,,,cannot tell,too few deaths
+500004,Coxim,MS,none,,,,cannot tell,too few deaths
+500005,Dourados,MS,none,,,,cannot tell,too few deaths
+500006,Naviraí - Mundo Novo,MS,none,,,,cannot tell,too few deaths
+500007,Nova Andradina,MS,none,,,,cannot tell,too few deaths
+500008,Ponta Porã,MS,none,,,,cannot tell,too few deaths
+500009,Amambai,MS,none,,,,cannot tell,too few deaths
+500010,Corumbá,MS,none,,,,cannot tell,too few deaths
+500011,Jardim,MS,none,,,,cannot tell,too few deaths
+500012,Aquidauana - Anastácio,MS,none,,,,cannot tell,too few deaths
+510001,Cuiabá,MT,region,9.73,6.02,13.57,rise,
+510002,Tangará da Serra,MT,middle,8.66,5.03,12.43,rise,
+510003,Diamantino,MT,middle,8.66,5.03,12.43,rise,
+510004,Cáceres,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510005,Pontes e Lacerda - Comodoro,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510006,Mirassol D'oeste,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510007,Sinop,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510008,Sorriso,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510009,Juína,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510010,Alta Floresta,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510011,Peixoto de Azevedo - Guarantã do Norte,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510012,Juara,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510013,Barra do Garças,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510014,Confresa - Vila Rica,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510015,Água Boa,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510016,Rondonópolis,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510017,Primavera do Leste,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+510018,Jaciara,MT,state,7.22,3.97,10.58,cannot tell,the second method disagrees
+520001,Goiânia,GO,region,12.35,8.77,16.05,rise,
+520002,Anápolis,GO,region,11.75,8.1,15.53,rise,
+520003,Inhumas - Itaberaí - Anicuns,GO,middle,12.18,9.14,15.29,rise,
+520004,Catalão,GO,middle,12.18,9.14,15.29,rise,
+520005,Goiás - Itapuranga,GO,middle,12.18,9.14,15.29,rise,
+520006,Pires do Rio,GO,middle,12.18,9.14,15.29,rise,
+520007,Itumbiara,GO,state,11.98,9.14,14.89,rise,
+520008,Caldas Novas-Morrinhos,GO,state,11.98,9.14,14.89,rise,
+520009,Piracanjuba,GO,state,11.98,9.14,14.89,rise,
+520010,Rio Verde,GO,state,11.98,9.14,14.89,rise,
+520011,Jataí-Mineiros,GO,state,11.98,9.14,14.89,rise,
+520012,Quirinópolis,GO,state,11.98,9.14,14.89,rise,
+520013,São Luís de Montes Belos,GO,state,11.98,9.14,14.89,rise,
+520014,Iporá,GO,state,11.98,9.14,14.89,rise,
+520015,Palmeiras de Goiás,GO,state,11.98,9.14,14.89,rise,
+520016,Porangatu,GO,state,11.98,9.14,14.89,rise,
+520017,Uruaçu - Niquelândia,GO,state,11.98,9.14,14.89,rise,
+520018,Ceres - Rialma - Goianésia,GO,state,11.98,9.14,14.89,rise,
+520019,Luziânia,GO,middle,12.21,8.58,15.96,rise,
+520020,Águas Lindas de Goiás,GO,middle,12.21,8.58,15.96,rise,
+520021,Posse-Campos Belos,GO,middle,12.21,8.58,15.96,rise,
+520022,Flores de Goiás,GO,middle,12.21,8.58,15.96,rise,
+530001,Distrito Federal,DF,region,7.65,5.32,10.02,rise,

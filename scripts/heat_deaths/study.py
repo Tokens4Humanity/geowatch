@@ -1,4 +1,7 @@
-"""The study of the 510 regions, exactly as docs/experiments/heat-deaths/protocol.md says.
+"""The study of the 510 regions, as docs/experiments/heat-deaths/protocol.md says, with the changes written there.
+
+The first run, before the changes, is this file at commit 76fd6de. Its table is first-run.csv, beside the protocol:
+no change may turn into a rise a region that was not one there.
 
 Usage: python study.py DATA OUT              the real deaths, without 2026
        python study.py DATA OUT --open       also opens January to June 2026, once, at the end
@@ -22,6 +25,9 @@ import rise
 from grid import main_cities
 
 LIMIT, FEW, Z = 5.0, 100, 1.96
+# Dates that were not hot are up to one point away from usual, so a range that starts under +1% is not a clear rise.
+CLEAR = 1.0
+FIRST = Path(__file__).resolve().parent.parent.parent / "docs/experiments/heat-deaths/first-run.csv"
 LAST, OPENED = "2025-12-31", "2026-07-31"
 
 
@@ -61,9 +67,9 @@ class Country:
         self.lost = {"deaths used": kept, "without a known municipality": lost}
         return out
 
-    def count(self, years=None, series="n", heat="high", share=rise.SHARE, reach=rise.REACH, skip=None, lag=1, seasonal=True):
+    def count(self, years=None, series="n", heat="high", share=rise.SHARE, reach=rise.REACH, skip=None, lag=1, seasonal=True, once=True):
         """Seen and expected deaths by region and month. The limit of a hot day always comes from 2008 to 2025."""
-        key = (str(years), series, heat, share, reach, str(skip), lag, seasonal)
+        key = (str(years), series, heat, share, reach, str(skip), lag, seasonal, once)
         if key not in self.cache:
             high, dead = self.heat[heat], self.dead[series]
             _, limit = rise.hot_days(high[:, self.study], np.ones(self.study.sum(), bool), share)
@@ -74,7 +80,7 @@ class Country:
             calm = rise.ordinary(hot, np.isfinite(high), allowed)
             shape = rise.season(dead, calm, self.days, self.levels["state"][1]) if seasonal else None
             expected = rise.usual(dead, calm, allowed, reach, shape)
-            seen, wait, used = rise.totals(dead, expected, hot, self.days, lag)
+            seen, wait, used = rise.totals(dead, expected, hot, self.days, lag, once)
             self.cache[key] = seen, wait, hot, limit, expected, calm
         seen, wait = self.cache[key][:2]
         if years is None:
@@ -149,8 +155,16 @@ def choose(found, allowed=("state", "middle", "region"), limit=LIMIT):
     return shown
 
 
-def verdict(low, high):
-    return "rise" if low > 0 else "no clear rise" if high < 5 else "cannot tell"
+def verdict(own, shown):
+    """A rise has to be in the count of the area itself, and not only after it borrows from others."""
+    low, high = min(own[1], shown[1]), max(own[2], shown[2])
+    return "rise" if low > CLEAR else "no clear rise" if high < 5 else "cannot tell"
+
+
+def told(f, i):
+    """Number and range of area i after it borrows, and its verdict."""
+    shown = interval(f["guess"][i], f["error"][i])
+    return (*shown, verdict(interval(f["raw"][i], f["raw_error"][i]), shown))
 
 
 def read_out(found, shown):
@@ -160,10 +174,7 @@ def read_out(found, shown):
         if name == "none":
             table.append((None, None, None, "cannot tell"))
             continue
-        f = found[name]
-        i = f["member"][k]
-        mid, low, high = interval(f["guess"][i], f["error"][i])
-        table.append((mid, low, high, verdict(low, high)))
+        table.append(told(found[name], found[name]["member"][k]))
     return table
 
 
@@ -197,6 +208,22 @@ def holds(country, early, areas, test, weight, say):
     else:
         out["slope"] = [0.0, 0.0, 0.0]
     say(f"   {areas[-1]}: slope of the later rise on the earlier guess, 1 is perfect and 0 is no use:", out["slope"])
+    if areas[-1] == "region" and "drawn" not in out:
+        # Added after the deaths were seen. It tells whether regions differ inside one state, and opens no number.
+        _, state = country.levels["state"]
+
+        def inside(y, w):
+            total = np.maximum(np.bincount(state, w), 1e-12)
+            own, later = (x - (np.bincount(state, w * x) / total)[state] for x in (guess, y))
+            return np.sum(w * own * later) / np.sum(w * own ** 2)
+
+        again = [inside(np.where(np.isfinite(x), x, 0), w * np.isfinite(x)) for x in lines]
+        draw, mixed = np.random.default_rng(11), []
+        for _ in range(200):
+            at = np.lexsort((draw.random(510), state))[np.argsort(np.argsort(state, kind="stable"), kind="stable")]
+            mixed.append(inside(value[at], w[at]))
+        out["slope inside states"] = [round(float(x), 2) for x in (inside(value, w), *np.percentile(again, [2.5, 97.5]), max(mixed))]
+        say("   the same slope inside each state, its range, and the largest of 200 with the regions shuffled inside their states:", out["slope inside states"])
     return bool(out["labels"].get("rise", {"later": [0, -1]})["later"][1] > 0 and out["slope"][1] > 0), out
 
 
@@ -234,7 +261,7 @@ def main():
     out, say = {"lost": c.lost}, lambda *x: print(*x, flush=True)
 
     say("\n1. The whole country, deaths over the hot day and the next against usual, % (95% range)")
-    checks = {"main": {}, "28 days each side": {"reach": 28}, "without the shape of the season": {"seasonal": False}, "hottest 5% of days": {"share": 0.05}, "heat index": {"heat": "felt"}, "warm nights (lowest of the day)": {"heat": "low"},
+    checks = {"main": {}, "days in a row counted twice, as first frozen": {"once": False}, "28 days each side": {"reach": 28}, "without the shape of the season": {"seasonal": False}, "hottest 5% of days": {"share": 0.05}, "heat index": {"heat": "felt"}, "warm nights (lowest of the day)": {"heat": "low"},
               "without November 2023": {"skip": ("2023-11-01", "2023-11-30")}, "aged 65 or more": {"series": "old"}, "at home": {"series": "home"},
               "only to 2023": {"years": [("2008-01-01", "2023-12-31")]}, "2008 to 2018": {"years": LEARN}, "2019 to 2025": {"years": TEST}}
     out["country"] = {name: whole(c.count(**how), weight) for name, how in checks.items()}
@@ -263,19 +290,19 @@ def main():
 
     say("\n3. Which way of borrowing tells best the years it did not see? Learns from 2008 to 2018, scored on 2019 to 2025")
     learn, test = c.count(years=LEARN), c.count(years=TEST)
-    told, _, sizes = guesses(c, learn, weight, distance)
+    early_told, _, sizes = guesses(c, learn, weight, distance)
     o, e = test[0].sum(1), test[1].sum(1)
-    score = {name: float(borrow.misfit(o, e, g).sum()) for name, g in told.items()}
+    score = {name: float(borrow.misfit(o, e, g).sum()) for name, g in early_told.items()}
     best = min(score, key=score.get)
     out["borrowing"] = {"misfit": {k: round(v, 1) for k, v in score.items()}, "best": best, "sizes": sizes}
     for name, v in sorted(score.items(), key=lambda x: x[1]):
-        drawn = [borrow.misfit(a, b, told[name]).sum() - borrow.misfit(a, b, told[best]).sum() for a, b in ((test[0] @ w, test[1] @ w) for w in weight[:400])]
+        drawn = [borrow.misfit(a, b, early_told[name]).sum() - borrow.misfit(a, b, early_told[best]).sum() for a, b in ((test[0] @ w, test[1] @ w) for w in weight[:400])]
         say(f"   {name:8} {v:8.1f}  worse than the best by {v - score[best]:6.1f} (95% of draws {np.percentile(drawn, 2.5):+.1f} to {np.percentile(drawn, 97.5):+.1f})")
     say("   sizes of the real differences:", sizes)
 
     say("\n4. Do the labels and the differences hold on the years kept out?")
     # A count alone has no protection against chance, and a winner of a larger area means no numbers by region.
-    way = min(("nested", "nearby"), key=score.get) if best in ("nested", "nearby", "own") else "nested"
+    way = "nested"  # Chosen by this same test in the first run, and not chosen again.
     areas = {"country": ("country",), "state": ("state",), "middle": ("state", "middle")}.get(best, ("state", "middle", "region"))
     early = levels(c, learn, weight, way, distance)
     out["kept out"] = {}
@@ -297,33 +324,30 @@ def main():
 
     say("\n6. Checks of each number: the second method, and without November 2023")
     bare = levels(c, c.count(skip=("2023-11-01", "2023-11-30")), weight, way, distance)
-    second = {}
     study = np.flatnonzero(c.study)
     hot2 = rise.back(hot, 1).astype(float)[:, study]
-    for name in ("region", "middle", "state", "country"):
-        f = found[name]
-        need = sorted({f["member"][k] for k in np.flatnonzero(shown == name)})
-        lines = rise.group_sums(c.dead["n"][:, study], f["member"])
-        # In a group each region is hot on its own days, so the column is the share of its usual deaths that is hot.
-        size = c.dead["n"][:, study].sum(1)
-        mix = rise.group_sums(hot2 * size[:, None], f["member"]) / np.bincount(f["member"], size)[:, None]
-        if need:
-            slopes, adds = model.run(lines[need], lambda i: mix[need[i]][:, None], c.days[study], c.allowed[study])
-            second[name] = dict(zip(need, zip(slopes[:, 0], np.sqrt((adds ** 2).sum(1))[:, 0])))
+    slopes, _ = model.run(c.dead["n"][:, study], lambda k: hot2[k][:, None], c.days[study], c.allowed[study])
+    usual_hot = c.count()[1].sum(1)
+    second = {name: 100 * (np.bincount(f["member"], np.exp(slopes[:, 0]) * usual_hot) / np.bincount(f["member"], usual_hot) - 1) for name, f in found.items()}
+    first = {r["region"]: r for r in pd.read_csv(FIRST, dtype={"region": str}).to_dict("records")}
     final, reasons = [], []
     for k, (row, name) in enumerate(zip(table, shown)):
-        reason = "" if name != "none" else "too few deaths"
+        reason = "" if name != "none" else "no area is precise enough"
         if name != "none":
             i = found[name]["member"][k]
-            value = float(rise.percent(second[name][i][0]))
+            value = float(second[name][i])
             raw, wide = found[name]["raw"][i], Z * found[name]["raw_error"][i]
-            without = verdict(*interval(bare[name]["guess"][i], bare[name]["error"][i])[1:])
+            without = told(bare[name], i)[3]
             if not rise.percent(raw - wide) <= value <= rise.percent(raw + wide):
                 reason = "the second method disagrees"
             elif row[3] == "rise" and without != "rise":
                 reason = "depends on November 2023"
             elif row[3] == "cannot tell":
                 reason = "the range is too wide"
+            if not args.invented:
+                before = first[c.rows[k]["region"]]
+                if before["reason"] == "the second method disagrees" or (row[3] == "rise" and before["verdict"] != "rise" and not reason):
+                    reason = "dropped in the first run"
         final.append((*row[:3], "cannot tell" if reason else row[3]))
         reasons.append(reason)
     out["verdicts"] = {str(a): int(b) for a, b in zip(*np.unique([t[3] for t in final], return_counts=True))}
@@ -392,7 +416,7 @@ def main():
         say("\nInvented deaths: the range holds the true value in", round(100 * np.mean(truth), 1), "% of the regions shown")
     people = [sum(m.values()) for _, _, m in c.regions]
     frame = pd.DataFrame([{**r, "people": p, "temperature": d, "hot_from": round(float(x), 1), "hot_days": int((h & c.allowed & c.study).sum()), "level": s, "rise": t[0], "low": t[1], "high": t[2], "verdict": t[3], "reason": w,
-                           "deaths_seen": None if s == "none" else int(found[s]["seen"][found[s]["member"][k]]), "deaths_usual": None if s == "none" else int(round(found[s]["wait"][found[s]["member"][k]]))}
+                           "own_rise": None if s == "none" else interval(found[s]["raw"][found[s]["member"][k]], 0)[0], "deaths_seen": None if s == "none" else int(found[s]["seen"][found[s]["member"][k]]), "deaths_usual": None if s == "none" else int(round(found[s]["wait"][found[s]["member"][k]]))}
                           for k, (r, p, d, x, h, s, t, w) in enumerate(zip(c.rows, people, source, limit, hot, shown, final, reasons))])
     frame.to_csv(args.out / "regions.csv", index=False)
     (args.out / "results.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
