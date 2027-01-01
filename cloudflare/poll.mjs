@@ -56,7 +56,7 @@ export const activeCount = (id, rows, now = seconds()) =>
   ).length;
 // The first poll in each half hour fills the slot. Later ones write nothing.
 async function record(env, id, rows, now) {
-  if (id === "usfireperimeter") return;
+  if (id === "usfireperimeter" || id === "heat") return;
   const at = Math.floor(now / STEP) * STEP;
   await env.DB.prepare(
     `INSERT INTO feed_history(source,slot,at,n) VALUES(?,?,?,?)
@@ -101,7 +101,10 @@ export async function pollOne(env, body, collect, now = seconds) {
   const start = now();
   const row = await env.DB.prepare(
     // A rain run can take 240 seconds and runs last in its message, so its claim counts from its own start.
-    "UPDATE sources SET started=?1,lease_until=CASE id WHEN 'rain' THEN ?1+300 ELSE lease_until END WHERE id=?2 AND enabled=1 AND lease=?3 AND lease_until>?1 AND started IS NULL RETURNING interval_s,failures,object_key",
+    // So does a forecast, whose next turn is set here too: a run that is stopped must not ask again five minutes later.
+    `UPDATE sources SET started=?1,lease_until=CASE WHEN id IN ('heat','rain') THEN ?1+300 ELSE lease_until END,
+      due=CASE id WHEN 'heat' THEN ?1+interval_s ELSE due END
+      WHERE id=?2 AND enabled=1 AND lease=?3 AND lease_until>?1 AND started IS NULL RETURNING interval_s,failures,object_key`,
   )
     .bind(start, id, token)
     .first();
@@ -117,7 +120,7 @@ export async function pollOne(env, body, collect, now = seconds) {
       throw Error("Invalid result");
     if (id === "alert") keepAlerts(old, item);
   } catch (reason) {
-    const error = /^(Upstream [0-9]{3}|CEMADEN [a-z0-9 -]{1,20})$/.test(
+    const error = /^(Upstream [0-9]{3}|(CEMADEN|Forecast) [a-z0-9 -]{1,20})$/.test(
       reason?.message,
     )
       ? reason.message

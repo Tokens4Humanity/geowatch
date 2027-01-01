@@ -11,6 +11,7 @@ export function harness() {
     "0008_fire_perimeters",
     "0009_earthquakes",
     "0010_rain",
+    "0012_heat",
   ])
     db.exec(readFileSync("cloudflare/migrations/" + name + ".sql", "utf8"));
   const batches = [],

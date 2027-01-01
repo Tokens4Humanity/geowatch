@@ -21,7 +21,7 @@ npx wrangler d1 execute geowatch --local --command 'SELECT id, records, last_ok,
 curl -fsS http://localhost:8787/api/uspower
 ```
 
-A successful scheduled response only confirms dispatch. Wait for queue completion. A feed with no first snapshot returns HTTP 503. Check all 15 rows and open the map. The tests use local SQLite and in-memory object storage. The 2,904-row scheduler simulation exercises dispatch, duplicate suppression and work limits without contacting providers.
+A successful scheduled response only confirms dispatch. Wait for queue completion. A feed with no first snapshot returns HTTP 503. Check the 16 enabled rows and open the map. The first tick also reads the [heat forecast](#heat-forecast), which takes 510 of the 10,000 locations a day that Open-Meteo gives your address for free. Set `enabled` to 0 for `heat` if you often start from an empty database. The tests use local SQLite and in-memory object storage. The 2,904-row scheduler simulation exercises dispatch, duplicate suppression and work limits without contacting providers.
 
 ## First production deployment
 
@@ -92,8 +92,9 @@ The subscription records stay in the same D1 database. Browser storage belongs t
 | Brazil distribution feeds and US outage aggregation | 5 minutes | 15 minutes |
 | NIFC incidents and [perimeters](../cloudflare/migrations/0008_fire_perimeters.sql) | 10 minutes | 30 minutes |
 | INPE | 15 minutes | 60 minutes |
+| Heat forecast in Brazil | 3 hours | 24 hours |
 
-The [source registry](../cloudflare/migrations/0001_sources.sql), [river retention update](../cloudflare/migrations/0006_river_retention.sql) and [earthquake source](../cloudflare/migrations/0009_earthquakes.sql) define these limits. When a release adds a source, deploy the Worker and then apply the migrations. Until its row exists the new feed answers 503 and the layer reads Unavailable. Delayed gauge lists retain the station count and last check age. After 24 hours without a successful poll, only the archive timestamp remains. River emails require a successful, current poll under 30 minutes old and a reading under three hours old. All DB times are Unix seconds. Payload times are Unix milliseconds. Check status with the production config and the following query.
+The [source registry](../cloudflare/migrations/0001_sources.sql), [river retention update](../cloudflare/migrations/0006_river_retention.sql), [earthquake source](../cloudflare/migrations/0009_earthquakes.sql) and [heat forecast](../cloudflare/migrations/0012_heat.sql) define these limits. When a release adds a source, deploy the Worker and then apply the migrations. Until its row exists the new feed answers 503 and the layer reads Unavailable. Delayed gauge lists retain the station count and last check age. After 24 hours without a successful poll, only the archive timestamp remains. River emails require a successful, current poll under 30 minutes old and a reading under three hours old. All DB times are Unix seconds. Payload times are Unix milliseconds. Check status with the production config and the following query.
 
 ```sql
 SELECT id, records, partial, datetime(last_ok,'unixepoch') AS utc,
@@ -145,6 +146,33 @@ Once enabled the source also adds up to 48 rows and 48 writes a day to the `feed
 
 The standalone preview (`npm start`) never reads CEMADEN: it has no storage to keep the sign-in waits across restarts. To try the source locally use the Worker, whose local storage keeps them. Put both secrets in the git-ignored file `.dev.vars`, enable the row in the local database and start `npm run cf:local`. It counts against the same account.
 
+## Heat forecast
+
+[heat-feed.mjs](../src/heat-feed.mjs) reads the hourly forecast for the 510 regions of Brazil from Open-Meteo every three hours and stores one snapshot, which `/api/heat` serves. Nothing on the map uses it yet. [SOURCES.md](SOURCES.md#heat-forecast-in-brazil) has the model, its measured errors and the terms.
+
+One run makes two requests of 255 locations each, one after the other. Eight runs a day make 16 requests and **4,080 locations, against 10,000 a day in the free service**. Each request of a failed run adds 45 minutes to the wait, because the service may have counted it. The next turn is also set when a run starts, so a run that is stopped does not ask again after five minutes. In a simulated day the largest total was 8,160, with every run failing at its second request. The number of visitors does not change these totals.
+
+The limit applies to each address. Workers share their outgoing addresses with other Cloudflare customers, so a refusal can come from traffic that is not ours. This was not tested from Cloudflare. If `last_error` keeps showing `Upstream 429`, the choices are the paid service, which needs a key, or no forecast.
+
+A forecast replaces the previous one only when it is whole: 510 places in the order asked, today’s date, 146 hours each, the right units, plausible values and the grid of the model asked for. Otherwise the last good one stays, marked `delayed`, and after 24 hours `/api/heat` answers 503. No other model is ever used in its place. The row’s `last_error` says why a run failed:
+
+| `last_error` | Meaning |
+| --- | --- |
+| `Upstream` with a status | Open-Meteo refused the request. |
+| `Forecast fetch` | No answer, or not a whole one, within 30 seconds. |
+| `Forecast parse` | The answer was cut short or is not JSON. |
+| `Forecast count`, `place` | There are not 510 places, or one is out of order or more than 0.3 degree from its city. |
+| `Forecast format` | The unit or the time zone changed. |
+| `Forecast hours` | It starts on another day or has too few hours. |
+| `Forecast values` | An hour is empty or impossible. |
+| `Forecast model` | The grid is not that of ICON. |
+
+A run that is stopped, or that cannot write to D1 or R2, leaves `last_error` as it was and is not repeated for three hours. So a `last_ok` older than three hours with an empty `last_error` points to the Worker or to storage, not to Open-Meteo. In the [Worker logs](#observability) a storage failure leaves `queue_retry` and then a `poll` of `heat` with the result `skipped`. The last good forecast stays in place, as in any other failure.
+
+On 31 December 2026 the two answers had 2.5 MB. The snapshot had 166 KB, or 86 KB with gzip, and checking and packing the answers took 15 to 65 ms of processor time in Node on a laptop. That is above the 10 ms of the Workers Free plan, and it was not measured on Cloudflare. The forecast runs after the other feeds in its queue message. In local workerd, with the forecast service hanging, a feed in the same message was published after one second and the forecast gave up after 31.
+
+To turn it off, set `enabled=0` for `heat`. `/api/heat` then answers 503.
+
 ## Observability
 
 In Cloudflare Workers Logs for Geowatch, filter structured logs by `event` for `poll`, `queue_retry`, `feed_unavailable` or `feed_error`. Polls include the source ID and result. The application also emits delivery and cleanup warnings. Keep query redaction enabled and automatic invocation logs and traces off because one-click unsubscribe URLs carry deletion credentials in the path. Do not log request bodies, raw URLs, mailbox details or browser access tokens. Use the Worker metrics dashboard for request totals and latency.
@@ -171,9 +199,9 @@ The benchmark assumes instant successful consumers and makes no provider request
 
 Steady state is one current object per alert feed plus recently opened station reports. R2 holds neither the map tiles nor an archive of each poll. The first 13 current payloads totaled about 7.4 MB. The perimeter snapshot added later was 3 KB in December and 71 KB in a simulation of 10 August 2026. Its adapter stops adding outlines and reasons at 110 KB, so the stored object never exceeds that by more than its small envelope. This sample can grow with the number and size of incidents. An R2 lifecycle rule can remove an abandoned object after two days, even if it is still referenced. The application rejects stale data much sooner.
 
-[R2 Standard](https://developers.cloudflare.com/r2/pricing/) includes 10 GB-month, 1 million Class A and 10 million Class B operations per month across the account. The application has no independent cap on that account. Measure traffic and storage across the other projects as well. A healthy schedule has up to 4,704 feed writes per day before station reads, retries and user traffic. The perimeter poll makes two upstream requests each time, up to 288 per day on a healthy schedule. Retries after a failed poll can add more. Grouping up to three due feeds per small message reduces [queue operations](https://developers.cloudflare.com/queues/platform/pricing/). Each normal message incurs a write, read and deletion. Free allowances can change. Check actual billing and queue analytics before adding providers or reducing intervals.
+[R2 Standard](https://developers.cloudflare.com/r2/pricing/) includes 10 GB-month, 1 million Class A and 10 million Class B operations per month across the account. The application has no independent cap on that account. Measure traffic and storage across the other projects as well. A healthy schedule has up to 4,712 feed writes per day before station reads, retries and user traffic. The perimeter poll makes two upstream requests each time, up to 288 per day on a healthy schedule. Retries after a failed poll can add more. Grouping up to three due feeds per small message reduces [queue operations](https://developers.cloudflare.com/queues/platform/pricing/). Each normal message incurs a write, read and deletion. Free allowances can change. Check actual billing and queue analytics before adding providers or reducing intervals.
 
-The `feed_history` table backs the 24-hour curves under **Sources**. The first successful poll in each half hour stores one count per source. Each source has 48 slots that are overwritten a day later, so 14 sources never exceed 672 rows or about 672 writes per day. The perimeter source is polled but never recorded here, because a count of outlines is not a count of events. No cleanup job is needed. Missed polls appear as gaps. River counts include only gauges at action stage or above. Outage counts include only places with customers out. Earthquake counts include only events from the previous 24 hours. `/api/history` (Brazil) and `/api/ushistory` are cached at the edge for five minutes. The standalone preview has no history.
+The `feed_history` table backs the 24-hour curves under **Sources**. The first successful poll in each half hour stores one count per source. Each source has 48 slots that are overwritten a day later, so 14 sources never exceed 672 rows or about 672 writes per day. The perimeter and heat sources are polled but never recorded here, because a count of outlines or of regions is not a count of events. No cleanup job is needed. Missed polls appear as gaps. River counts include only gauges at action stage or above. Outage counts include only places with customers out. Earthquake counts include only events from the previous 24 hours. `/api/history` (Brazil) and `/api/ushistory` are cached at the edge for five minutes. The standalone preview has no history.
 
 The browser requests this history only when someone opens **Sources** from the alerts view. Map refreshes and the main sidebar do not request it.
 
