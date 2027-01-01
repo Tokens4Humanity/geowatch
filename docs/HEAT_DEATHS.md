@@ -3,9 +3,10 @@
 How many more people than usual die on very hot days, region by region?
 This note records how the question was answered, what the answer is and what it cannot say.
 
-On the hottest 3% of days from 2008 to 2025 and on the day after each, 7.9% more people died than usual for the time of year (95% range 6.6% to 9.3%).
-Of the 510 regions of the [heat map](https://geowatch.cc/br/heat), 307 have a clear rise, 42 have no clear rise and for 161 we cannot tell.
-January to June 2026 stayed closed until everything was decided, and does not confirm the rise: the regions with a clear one had +5.7%, but with only two hot days each the range goes from -20% to +39%.
+On the hottest 3% of days from 2008 to 2025 and on the day after each, 8.0% more people died than usual for the time of year (95% range 6.7% to 9.3%).
+Of the 510 regions of the [heat map](https://geowatch.cc/br/heat), 304 have a clear rise, 41 have no clear rise and for 165 we cannot tell.
+A count by Eduardo-Ferraz, with separate code, gives 7.8% for the country, and [the same words in 91% of the regions](#a-count-by-someone-else).
+January to June 2026 stayed closed until everything was decided, and does not confirm the rise: the regions with a clear one had +5.8%, but with only two hot days each the range goes from -20% to +39%.
 No person has checked these results yet.
 
 ![Map of Brazil with 510 regions. Rises of 10% or more are in Rio Grande do Sul, the interior of São Paulo and Goiás. Salvador, Fortaleza, Belém and most of Pará have no clear rise. Large parts of the Central-West, Paraná and the Northeast are marked as cannot tell](heat-deaths-map.png)
@@ -26,7 +27,7 @@ The regions of six state capitals have no clear rise:
 If there was one, it was likely under 5%.
 This does not mean that heat does no harm there.
 In the public count of the city of Salvador alone, from 2012 to 2025, the rise was +1.6% (-0.6 to +3.8).
-For its whole region and all the years it is +1.9% (+0.3 to +3.6), which is still inside the error of the method.
+For its whole region and all the years it is +2.0% (+0.4 to +3.6), which is still inside the error of the method.
 
 ## The days after
 
@@ -39,10 +40,10 @@ One model with the season, the day of the week and holidays adds up the effect o
 | Part of Brazil | Hot day and the next | First 7 days | 21 days |
 | --- | ---: | ---: | ---: |
 | Central-West | +8.6 ± 1.7 | +19.9 ± 2.9 | +21.4 ± 4.0 |
-| Southeast | +12.3 ± 1.6 | +18.0 ± 4.8 | +15.6 ± 5.2 |
-| South | +13.2 ± 2.0 | +15.6 ± 5.1 | +13.6 ± 5.1 |
-| Northeast | +4.5 ± 0.8 | +7.6 ± 1.3 | +6.8 ± 2.2 |
-| North | +4.5 ± 1.9 | +4.8 ± 2.8 | +3.1 ± 3.6 |
+| Southeast | +12.3 ± 1.6 | +18.0 ± 4.8 | +15.8 ± 5.2 |
+| South | +13.2 ± 2.0 | +15.7 ± 5.1 | +13.6 ± 5.1 |
+| Northeast | +4.6 ± 0.8 | +7.8 ± 1.4 | +6.8 ± 2.3 |
+| North | +4.6 ± 1.9 | +4.8 ± 2.7 | +3.7 ± 3.8 |
 
 In four parts, the three weeks that follow did not fully make up for the extra deaths.
 In the North we cannot tell.
@@ -54,7 +55,7 @@ In the North we cannot tell.
 - **Hot day:** the hottest 3% of the days of each region, about 11 a year, by the highest temperature of the day.
 - **Usual:** the average of the ordinary days up to 60 days before and after, moved to the place of the day in the season.
 - **Left out:** March 2020 to March 2022.
-- **Small regions:** a region shows its own number when its range is at most 5 points to each side. If not, it shows the number of its intermediate region of IBGE, or of its state. 34 of the 307 rises are of the region itself, 180 of the intermediate region and 93 of the state.
+- **Small regions:** a region shows its own number when its range is at most 5 points to each side. If not, it shows the number of its intermediate region of IBGE, or of its state. 33 of the 304 rises are of the region itself, 178 of the intermediate region and 93 of the state.
 - **Chance highs:** each number is drawn toward those of the same intermediate region and state. This told the later years better than the region's own count or one number for the country.
 
 [heat-deaths.csv](heat-deaths.csv) has one line for each region and [heat-deaths-days.csv](heat-deaths-days.csv) the days after for each area.
@@ -67,11 +68,11 @@ In the North we cannot tell.
 | Count again Rio and the 13 other published capitals with new code | Rio and the six together are the same to 0.1 point |
 | The same dates in years when they were not hot | 0.0% (-0.3 to +0.3) |
 | The hot dates moved by one to three years, by the second count | From -0.3% to +0.4% |
-| Regions with a clear rise by 2018, seen from 2019 to 2025 | +8.6% (+5.7 to +11.5) |
-| Do regions that differ by 2018 inside a state still differ later? | Slope 0.78 (0.51 to 1.00). The largest of 200 shuffles is 0.33 |
+| Regions with a clear rise by 2018, seen from 2019 to 2025 | +8.4% (+5.7 to +11.2) |
+| Do regions that differ by 2018 inside a state still differ later? | Slope 0.76 (0.50 to 0.97). The largest of 200 shuffles is 0.30 |
 | Invented deaths with a known answer | The ranges called 95% hold it in about 91% to 94% of the regions |
-| A second method, with the day of the week and holidays | Dropped 68 regions |
-| Without November 2023 | +7.5% (+6.4 to +8.7). Dropped 7 regions |
+| A second method, with the day of the week and holidays | Dropped 71 regions |
+| Without November 2023 | +7.6% (+6.4 to +8.7). Dropped 7 regions |
 
 A separate agent tried to knock the first run down.
 It moved the hot days by weeks and by years and borrowed those of distant regions, and the rise went away every time, as it should.
@@ -79,8 +80,8 @@ It also found that days in a row were counted twice, which made the rise 9.2%, a
 Both are corrected, and [the first run](experiments/heat-deaths/first-run.csv) is kept.
 
 Another agent wrote its own code from the rule alone, without seeing this code or its results.
-It gives the same number for the country, +7.9% (+6.6 to +9.3).
-All the 307 rises here are rises in its table too.
+It gives almost the same number for the country, +7.9% (+6.6 to +9.3).
+All the 304 rises here are rises in its table too.
 Salvador is the one place above where it says otherwise: +2.4% (+0.8 to +3.9), which the rule as first written calls a rise.
 It also found that the test of the same dates can hardly fail, because those dates help to make the usual.
 With the hot dates moved by one to three years and kept out of the usual, it gives from -0.3% to +0.4%.
@@ -88,26 +89,64 @@ All of this was done by one family of AI model, with the same files, so the coun
 
 | Other choices | Country |
 | --- | ---: |
-| 28 days each side | +7.9% |
-| Without the step of the season | +7.1% |
-| The hottest 5% of days | +6.8% |
+| 28 days each side | +8.0% |
+| Without the step of the season | +7.2% |
+| The hottest 5% of days | +6.9% |
 | Heat index in place of temperature | +7.0% |
 | The warmest nights | +6.4% |
-| Only to 2023 | +8.5% |
-| Only the regions whose temperature was checked | +7.7% |
-| People aged 65 or more | +10.0% |
-| Deaths at home | +11.3% |
+| Only to 2023 | +8.6% |
+| Only the regions whose temperature was checked | +7.8% |
+| People aged 65 or more | +10.1% |
+| Deaths at home | +11.4% |
+
+## A count by someone else
+
+Eduardo-Ferraz [counted again](https://github.com/Eduardo-Ferraz/geowatch/blob/7ae9419/heat-map/RESULTS.md) with separate code, from the public rule.
+How it read the rule, and [what would count as agreement](https://github.com/Eduardo-Ferraz/geowatch/blob/19cef62/heat-map/READING.md#when-the-two-counts-agree), was public before any new death was opened there.
+It compares the count of each area before it borrows from others.
+
+| Limit set before | Found at first | After the correction below |
+| --- | --- | --- |
+| The country within 0.5 points | **Yes:** 7.9% here, 7.8% there | **Yes:** 8.0% here, 7.8% there |
+| The same words in 95% of the regions | **No:** 90.4% | **No:** 91.2% |
+| The same area shown in 95%, without those near the limit of 5 points | **Yes:** 100% | **Yes:** 100% |
+
+The table is for each day counted once and a rise that starts above +1%, as on the page.
+With the rule as first posted, the country has 9.2% here and 9.1% there, and the words are the same in 92.7% of the regions at first and 92.0% after the correction.
+
+The comparison showed two errors here, in the readings of the stations.
+For 31 December, which is in the files of two years, the highest temperature was the average of two parts of the day.
+And a day with a single reading counted as a day measured.
+Both are corrected: a day now needs 20 readings.
+Four regions went to "cannot tell" (Cabo Frio, Iguatu, Itaituba and Oriximiná) and none gained a rise.
+
+Most of what still differs is in the choices that the rule left open:
+
+- **Close to a limit.** Of the 45 regions with other words, 26 have a range that ends within half a point of +1% or +5% in one of the counts.
+- **The season.** Here it is three waves a year, and there an average of 31 days. With theirs, this count gives 7.8% for the country too.
+- **The stations.** 59 regions use one here and 57 there, 47 of them the same regions. There, each of nine years needs 300 whole days. Here, nine years of whole days are enough, in any years. With their rule, none of the 510 answers of the page changes.
+
+With their season, their way of making the range and their rule for the years, the words are the same in 93.5% of the regions, still under 95%.
+The rest was not traced one by one. It is larger where a station is used, and the two counts fill its missing days in different ways.
+
+**Four regions of Paraíba need care: Campina Grande, Cuité - Nova Floresta, Monteiro and Sumé.**
+Here they have a rise of 4%, and there no clear rise.
+It comes from one thermometer: in Campina Grande, 59% of the hottest days of the best station are also in ERA5-Land here, and 61% there, and the limit to use a station is 60%.
+With ERA5-Land, this count gives +0.3% for Campina Grande in place of +4.3%.
+
+For the answers on the page, 296 of the 304 rises are also a rise there for the same area, and all the 41 with no clear rise are the same.
+Borrowing and the tests that remove a number were not repeated there.
 
 ## The temperature
 
 One point in each region, in its main city, from [ERA5-Land](https://registry.opendata.aws/open-meteo/).
 In the seven capitals repeated first, it gives +11.4% and the stations of INMET +11.2%.
-It misses the hottest days in part of the coast and of the dry Northeast, so 58 regions use their nearest station.
-For 110 regions no station with nine years of readings was found within 50 km, and the column `temperature` marks them.
+It misses the hottest days in part of the coast and of the dry Northeast, so 59 regions use their nearest station.
+For 115 regions no station with nine years of whole days was found within 50 km, and the column `temperature` marks them.
 One of them is Cuiabá, whose station has wrong coordinates in some of the yearly files.
 
 The live map reads another model, ICON.
-It agrees with this record on which days are the hottest in 438 regions, in its archive of short-range forecasts.
+It agrees with this record on which days are the hottest in 439 regions, in its archive of short-range forecasts.
 Forecasts of several days ahead were not tested, so the page does not say that a coming day is one of the hottest.
 
 ## What this cannot say
@@ -115,7 +154,7 @@ Forecasts of several days ahead were not tested, so the page does not say that a
 - **It is a record of the past.** It does not say how many people will die on a coming day, and nothing here sends an alert.
 - **It does not show that heat caused each death.** Smoke and dry air come with heat in much of the country and are not separated.
 - **A number of a state is not the number of each region in it.** Inside a state, regions differ by about 2 to 4 points.
-- **"We cannot tell" is not "no risk".** In 2019 to 2025 the regions marked so by 2018 had a rise too, of 5.2%. Of the 161, 61 were dropped because the second method, as first written, did not agree. Most of them show a rise in both methods, of different sizes.
+- **"We cannot tell" is not "no risk".** In 2019 to 2025 the regions marked so by 2018 had a rise too, of 5.5%. Of the 165, 62 were dropped because the second method, as first written, did not agree. Most of them show a rise in both methods, of different sizes.
 - **Mato Grosso do Sul.** It has one of the largest rises, +13% in the second count, and still no number here, because its range is wider than the rule accepts.
 - **Late records.** Deaths of 2024 and 2025 may still be revised.
 

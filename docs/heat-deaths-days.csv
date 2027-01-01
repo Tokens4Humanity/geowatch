@@ -7,14 +7,14 @@ region,Porto Velho,4,-3.8,10.7
 region,Porto Velho,5,-8.7,11.2
 region,Porto Velho,6,4.0,12.0
 region,Porto Velho,7,-6.8,12.3
-middle,Porto Velho,0,4.1,4.2
-middle,Porto Velho,1,1.4,6.6
-middle,Porto Velho,2,2.4,7.4
-middle,Porto Velho,3,1.3,7.9
-middle,Porto Velho,4,-4.3,8.5
-middle,Porto Velho,5,-7.4,9.0
-middle,Porto Velho,6,1.8,9.5
-middle,Porto Velho,7,-6.6,9.8
+middle,Porto Velho,0,2.2,4.2
+middle,Porto Velho,1,3.4,6.4
+middle,Porto Velho,2,5.6,7.2
+middle,Porto Velho,3,1.0,7.7
+middle,Porto Velho,4,-4.8,8.4
+middle,Porto Velho,5,-5.2,8.9
+middle,Porto Velho,6,1.0,9.4
+middle,Porto Velho,7,-3.3,9.7
 middle,Ji-Paraná,0,4.6,4.5
 middle,Ji-Paraná,1,11.0,7.5
 middle,Ji-Paraná,2,3.3,8.5
@@ -25,20 +25,20 @@ middle,Ji-Paraná,6,-1.3,10.5
 middle,Ji-Paraná,7,-3.1,10.9
 middle,Rio Branco,0,0.5,5.9
 middle,Rio Branco,1,1.9,9.4
-middle,Rio Branco,2,-10.0,10.6
+middle,Rio Branco,2,-10.1,10.6
 middle,Rio Branco,3,12.7,11.4
 middle,Rio Branco,4,-9.1,12.8
 middle,Rio Branco,5,-9.1,13.7
 middle,Rio Branco,6,3.9,14.0
 middle,Rio Branco,7,-7.4,14.4
-state,AC,0,1.7,4.8
-state,AC,1,2.0,7.7
-state,AC,2,-6.6,8.6
-state,AC,3,11.5,9.2
-state,AC,4,-5.2,10.3
+state,AC,0,1.5,4.8
+state,AC,1,2.2,7.7
+state,AC,2,-6.8,8.6
+state,AC,3,11.4,9.2
+state,AC,4,-4.8,10.3
 state,AC,5,-5.7,10.9
-state,AC,6,-0.9,11.3
-state,AC,7,-3.3,11.6
+state,AC,6,-1.1,11.3
+state,AC,7,-3.2,11.6
 region,Manaus,0,5.0,2.8
 region,Manaus,1,7.2,5.6
 region,Manaus,2,1.0,5.9
@@ -48,45 +48,45 @@ region,Manaus,5,-0.3,7.1
 region,Manaus,6,-5.1,8.2
 region,Manaus,7,0.5,8.8
 middle,Manaus,0,5.5,2.7
-middle,Manaus,1,7.3,5.1
-middle,Manaus,2,1.0,5.5
-middle,Manaus,3,1.3,5.8
-middle,Manaus,4,-6.1,6.2
-middle,Manaus,5,-0.8,6.6
-middle,Manaus,6,-3.1,7.5
-middle,Manaus,7,-0.9,8.0
+middle,Manaus,1,7.8,5.2
+middle,Manaus,2,1.7,5.5
+middle,Manaus,3,1.0,5.9
+middle,Manaus,4,-5.7,6.2
+middle,Manaus,5,-1.2,6.6
+middle,Manaus,6,-3.6,7.6
+middle,Manaus,7,-1.2,8.1
 state,AM,0,4.8,2.3
-state,AM,1,5.5,4.2
-state,AM,2,0.2,4.6
-state,AM,3,-0.4,4.9
-state,AM,4,-4.2,5.3
-state,AM,5,-3.0,5.6
-state,AM,6,-1.9,6.2
-state,AM,7,-0.4,6.6
-region,Boa Vista,0,0.2,5.6
-region,Boa Vista,1,7.6,7.9
-region,Boa Vista,2,-1.0,9.2
-region,Boa Vista,3,-3.2,10.3
-region,Boa Vista,4,1.2,11.2
-region,Boa Vista,5,-0.7,11.3
-region,Boa Vista,6,-0.6,11.9
-region,Boa Vista,7,0.9,12.3
-middle,Boa Vista,0,-0.5,5.3
-middle,Boa Vista,1,8.2,7.6
-middle,Boa Vista,2,-2.2,8.9
-middle,Boa Vista,3,-4.6,9.9
-middle,Boa Vista,4,1.3,10.7
-middle,Boa Vista,5,-1.4,10.9
-middle,Boa Vista,6,-0.5,11.4
-middle,Boa Vista,7,2.2,11.9
-state,RR,0,-0.6,5.0
-state,RR,1,7.9,7.3
-state,RR,2,-2.1,8.5
-state,RR,3,-3.0,9.5
-state,RR,4,0.9,10.3
-state,RR,5,-0.2,10.5
-state,RR,6,-1.9,11.1
-state,RR,7,3.5,11.5
+state,AM,1,5.8,4.3
+state,AM,2,0.7,4.6
+state,AM,3,-0.7,5.0
+state,AM,4,-3.8,5.3
+state,AM,5,-3.3,5.6
+state,AM,6,-2.2,6.3
+state,AM,7,-0.5,6.7
+region,Boa Vista,0,0.6,5.7
+region,Boa Vista,1,7.0,8.0
+region,Boa Vista,2,1.2,9.3
+region,Boa Vista,3,-4.3,10.4
+region,Boa Vista,4,1.2,11.3
+region,Boa Vista,5,-2.6,11.5
+region,Boa Vista,6,2.6,12.1
+region,Boa Vista,7,1.5,12.6
+middle,Boa Vista,0,-0.2,5.4
+middle,Boa Vista,1,7.6,7.7
+middle,Boa Vista,2,-0.2,9.0
+middle,Boa Vista,3,-5.7,10.0
+middle,Boa Vista,4,1.3,10.8
+middle,Boa Vista,5,-3.2,11.1
+middle,Boa Vista,6,2.5,11.7
+middle,Boa Vista,7,2.9,12.1
+state,RR,0,-0.3,5.1
+state,RR,1,7.3,7.4
+state,RR,2,-0.2,8.6
+state,RR,3,-4.0,9.6
+state,RR,4,0.9,10.4
+state,RR,5,-1.9,10.7
+state,RR,6,0.9,11.3
+state,RR,7,4.1,11.7
 region,Belém,0,1.5,2.7
 region,Belém,1,-0.2,3.5
 region,Belém,2,-4.3,4.0
@@ -95,14 +95,14 @@ region,Belém,4,0.6,4.6
 region,Belém,5,-0.6,4.9
 region,Belém,6,-3.9,5.2
 region,Belém,7,0.8,5.4
-middle,Belém,0,1.7,2.5
-middle,Belém,1,-0.2,3.4
-middle,Belém,2,-3.3,3.8
+middle,Belém,0,1.6,2.5
+middle,Belém,1,-0.1,3.3
+middle,Belém,2,-3.0,3.8
 middle,Belém,3,-0.9,4.1
-middle,Belém,4,0.7,4.4
-middle,Belém,5,-0.4,4.7
+middle,Belém,4,0.6,4.4
+middle,Belém,5,-0.5,4.7
 middle,Belém,6,-3.8,5.0
-middle,Belém,7,-0.6,5.2
+middle,Belém,7,-0.2,5.2
 region,Castanhal,0,6.4,5.3
 region,Castanhal,1,1.7,7.6
 region,Castanhal,2,-0.5,9.2
@@ -111,37 +111,37 @@ region,Castanhal,4,-0.4,11.7
 region,Castanhal,5,-8.2,12.1
 region,Castanhal,6,-7.0,13.2
 region,Castanhal,7,-13.0,13.4
-middle,Castanhal,0,3.7,4.1
-middle,Castanhal,1,0.5,5.7
-middle,Castanhal,2,2.5,6.8
-middle,Castanhal,3,-5.4,7.4
-middle,Castanhal,4,-2.2,8.4
-middle,Castanhal,5,-3.4,8.9
-middle,Castanhal,6,-5.9,9.5
-middle,Castanhal,7,-7.3,10.0
-region,Marabá,0,0.0,5.5
+middle,Castanhal,0,4.6,4.1
+middle,Castanhal,1,1.1,5.6
+middle,Castanhal,2,3.4,6.6
+middle,Castanhal,3,-5.8,7.2
+middle,Castanhal,4,-3.9,8.3
+middle,Castanhal,5,-6.4,8.7
+middle,Castanhal,6,-3.8,9.4
+middle,Castanhal,7,-8.2,9.8
+region,Marabá,0,0.1,5.5
 region,Marabá,1,2.6,7.5
 region,Marabá,2,0.2,8.3
 region,Marabá,3,1.3,9.2
-region,Marabá,4,9.9,9.7
+region,Marabá,4,10.0,9.7
 region,Marabá,5,-2.5,11.1
 region,Marabá,6,-6.1,11.5
 region,Marabá,7,-4.4,12.3
 middle,Marabá,0,2.5,4.1
 middle,Marabá,1,3.4,5.6
-middle,Marabá,2,-0.4,6.2
-middle,Marabá,3,0.0,6.8
+middle,Marabá,2,-0.3,6.2
+middle,Marabá,3,0.1,6.8
 middle,Marabá,4,3.0,7.3
 middle,Marabá,5,1.0,7.8
 middle,Marabá,6,-2.7,8.3
 middle,Marabá,7,1.1,8.9
-state,PA,0,3.1,1.7
-state,PA,1,0.6,2.4
-state,PA,2,-0.9,2.7
-state,PA,3,-0.8,3.0
-state,PA,4,2.0,3.3
-state,PA,5,-1.1,3.5
-state,PA,6,-4.3,3.7
+state,PA,0,3.3,1.7
+state,PA,1,0.9,2.4
+state,PA,2,-0.6,2.7
+state,PA,3,-1.0,3.0
+state,PA,4,1.6,3.2
+state,PA,5,-1.5,3.5
+state,PA,6,-3.8,3.7
 state,PA,7,-0.9,3.9
 region,Santarém,0,9.3,5.3
 region,Santarém,1,3.7,9.3
@@ -151,38 +151,38 @@ region,Santarém,4,19.6,12.7
 region,Santarém,5,-5.0,13.8
 region,Santarém,6,-8.6,15.4
 region,Santarém,7,-8.2,16.0
-middle,Santarém,0,6.8,4.0
-middle,Santarém,1,1.5,6.4
-middle,Santarém,2,3.0,7.4
-middle,Santarém,3,8.0,8.1
-middle,Santarém,4,13.6,8.7
-middle,Santarém,5,-7.3,9.4
-middle,Santarém,6,-6.2,10.1
-middle,Santarém,7,-4.9,10.5
-region,Macapá,0,0.7,5.3
-region,Macapá,1,6.7,7.1
-region,Macapá,2,-6.9,7.9
-region,Macapá,3,0.2,8.7
-region,Macapá,4,1.2,9.4
-region,Macapá,5,-0.9,10.0
-region,Macapá,6,1.1,10.2
-region,Macapá,7,-2.7,10.5
-middle,Macapá,0,1.9,5.1
-middle,Macapá,1,5.3,6.8
-middle,Macapá,2,-7.1,7.6
-middle,Macapá,3,0.8,8.4
-middle,Macapá,4,1.4,9.1
-middle,Macapá,5,1.9,9.6
-middle,Macapá,6,-0.3,9.9
-middle,Macapá,7,0.6,10.2
-state,AP,0,2.7,4.8
-state,AP,1,5.8,6.5
-state,AP,2,-5.6,7.2
-state,AP,3,1.1,8.0
-state,AP,4,-0.8,8.6
-state,AP,5,3.6,9.2
-state,AP,6,-1.5,9.5
-state,AP,7,1.2,9.8
+middle,Santarém,0,7.7,4.0
+middle,Santarém,1,2.8,6.4
+middle,Santarém,2,3.2,7.4
+middle,Santarém,3,6.8,8.1
+middle,Santarém,4,12.9,8.8
+middle,Santarém,5,-7.0,9.5
+middle,Santarém,6,-4.6,10.2
+middle,Santarém,7,-5.7,10.5
+region,Macapá,0,-0.2,5.3
+region,Macapá,1,5.8,7.1
+region,Macapá,2,-7.5,7.8
+region,Macapá,3,-0.1,8.7
+region,Macapá,4,-0.8,9.4
+region,Macapá,5,-1.9,9.8
+region,Macapá,6,2.0,10.1
+region,Macapá,7,-2.0,10.4
+middle,Macapá,0,1.0,5.1
+middle,Macapá,1,4.5,6.8
+middle,Macapá,2,-7.6,7.6
+middle,Macapá,3,0.6,8.4
+middle,Macapá,4,-0.6,9.1
+middle,Macapá,5,0.9,9.5
+middle,Macapá,6,0.5,9.8
+middle,Macapá,7,1.2,10.1
+state,AP,0,2.0,4.8
+state,AP,1,4.9,6.5
+state,AP,2,-6.3,7.2
+state,AP,3,0.5,8.0
+state,AP,4,-2.8,8.6
+state,AP,5,2.4,9.1
+state,AP,6,-0.4,9.4
+state,AP,7,1.8,9.7
 state,TO,0,6.4,3.2
 state,TO,1,10.0,4.8
 state,TO,2,2.7,5.4
@@ -200,33 +200,33 @@ middle,Araguaína,5,-2.8,10.1
 middle,Araguaína,6,1.9,10.7
 middle,Araguaína,7,-4.6,11.0
 region,São Luís,0,-0.8,3.2
-region,São Luís,1,-1.2,3.8
-region,São Luís,2,0.9,4.0
-region,São Luís,3,-2.4,4.3
-region,São Luís,4,2.5,4.5
-region,São Luís,5,2.3,4.8
-region,São Luís,6,-1.7,5.0
-region,São Luís,7,-1.6,5.1
-middle,São Luís,0,-0.4,2.7
-middle,São Luís,1,0.2,3.4
-middle,São Luís,2,-1.6,3.7
-middle,São Luís,3,-2.1,4.0
-middle,São Luís,4,1.3,4.1
-middle,São Luís,5,1.3,4.4
-middle,São Luís,6,1.2,4.6
-middle,São Luís,7,-2.1,4.8
+region,São Luís,1,-1.4,3.9
+region,São Luís,2,1.6,4.1
+region,São Luís,3,-4.1,4.4
+region,São Luís,4,3.1,4.6
+region,São Luís,5,2.1,4.9
+region,São Luís,6,-2.6,5.1
+region,São Luís,7,-1.5,5.3
+middle,São Luís,0,-0.3,2.7
+middle,São Luís,1,0.1,3.4
+middle,São Luís,2,-1.2,3.7
+middle,São Luís,3,-3.1,4.0
+middle,São Luís,4,1.7,4.2
+middle,São Luís,5,1.1,4.4
+middle,São Luís,6,0.7,4.7
+middle,São Luís,7,-2.0,4.8
 region,Santa Inês,0,-0.9,5.6
-region,Santa Inês,1,-3.9,7.0
+region,Santa Inês,1,-3.8,7.0
 region,Santa Inês,2,4.4,7.9
 region,Santa Inês,3,2.9,9.0
 region,Santa Inês,4,-5.4,9.7
 region,Santa Inês,5,5.8,10.3
-region,Santa Inês,6,0.6,11.1
+region,Santa Inês,6,0.6,11.2
 region,Santa Inês,7,4.4,12.7
 region,Bacabal,0,8.5,6.3
 region,Bacabal,1,1.2,8.2
 region,Bacabal,2,2.0,8.9
-region,Bacabal,3,-4.7,9.4
+region,Bacabal,3,-4.7,9.5
 region,Bacabal,4,-7.7,10.0
 region,Bacabal,5,5.6,10.9
 region,Bacabal,6,-4.5,12.1
@@ -238,8 +238,8 @@ middle,Santa Inês - Bacabal,3,-2.2,5.6
 middle,Santa Inês - Bacabal,4,-2.6,6.0
 middle,Santa Inês - Bacabal,5,0.3,6.4
 middle,Santa Inês - Bacabal,6,-0.0,7.0
-middle,Santa Inês - Bacabal,7,-2.8,7.7
-middle,Caxias,0,5.9,4.3
+middle,Santa Inês - Bacabal,7,-2.7,7.7
+middle,Caxias,0,6.0,4.3
 middle,Caxias,1,3.9,5.8
 middle,Caxias,2,1.7,6.4
 middle,Caxias,3,7.6,6.9
@@ -249,25 +249,25 @@ middle,Caxias,6,3.5,8.3
 middle,Caxias,7,7.0,9.0
 state,MA,0,3.3,2.1
 state,MA,1,2.2,2.7
-state,MA,2,0.6,3.0
-state,MA,3,0.4,3.2
-state,MA,4,0.6,3.4
-state,MA,5,2.1,3.6
-state,MA,6,2.1,3.9
-state,MA,7,-1.8,4.1
+state,MA,2,0.8,3.0
+state,MA,3,-0.1,3.3
+state,MA,4,0.8,3.4
+state,MA,5,2.0,3.7
+state,MA,6,1.9,3.9
+state,MA,7,-1.7,4.1
 region,Imperatriz,0,8.3,4.9
 region,Imperatriz,1,3.6,6.8
 region,Imperatriz,2,7.2,7.8
-region,Imperatriz,3,11.8,8.9
+region,Imperatriz,3,11.9,8.9
 region,Imperatriz,4,-5.4,9.8
 region,Imperatriz,5,13.3,10.3
 region,Imperatriz,6,4.7,11.0
 region,Imperatriz,7,-0.4,11.5
 middle,Imperatriz,0,9.4,3.4
 middle,Imperatriz,1,6.0,4.7
-middle,Imperatriz,2,1.6,5.3
-middle,Imperatriz,3,5.8,6.0
-middle,Imperatriz,4,-2.4,6.5
+middle,Imperatriz,2,1.7,5.3
+middle,Imperatriz,3,5.9,6.0
+middle,Imperatriz,4,-2.3,6.5
 middle,Imperatriz,5,9.2,6.9
 middle,Imperatriz,6,6.8,7.3
 middle,Imperatriz,7,-5.2,7.7
@@ -276,90 +276,90 @@ region,Teresina,1,3.1,4.6
 region,Teresina,2,1.1,5.0
 region,Teresina,3,1.4,5.4
 region,Teresina,4,5.0,5.7
-region,Teresina,5,-1.0,5.9
+region,Teresina,5,-1.1,5.9
 region,Teresina,6,3.2,6.4
-region,Teresina,7,1.4,7.0
-middle,Teresina,0,6.2,3.2
-middle,Teresina,1,7.1,4.2
+region,Teresina,7,1.3,7.0
+middle,Teresina,0,6.1,3.2
+middle,Teresina,1,7.0,4.2
 middle,Teresina,2,3.3,4.6
 middle,Teresina,3,3.0,5.0
 middle,Teresina,4,5.1,5.3
 middle,Teresina,5,0.1,5.5
 middle,Teresina,6,1.4,6.0
-middle,Teresina,7,0.1,6.4
-middle,Parnaíba,0,3.4,4.6
-middle,Parnaíba,1,2.6,6.1
-middle,Parnaíba,2,4.2,6.6
-middle,Parnaíba,3,1.2,7.1
-middle,Parnaíba,4,-7.7,7.4
-middle,Parnaíba,5,-5.3,8.0
-middle,Parnaíba,6,-1.8,8.3
-middle,Parnaíba,7,-0.9,8.8
-middle,Picos,0,7.5,4.8
+middle,Teresina,7,0.0,6.4
+middle,Parnaíba,0,2.4,4.5
+middle,Parnaíba,1,0.3,5.9
+middle,Parnaíba,2,2.9,6.5
+middle,Parnaíba,3,-0.1,7.0
+middle,Parnaíba,4,-6.7,7.4
+middle,Parnaíba,5,-6.9,7.9
+middle,Parnaíba,6,-2.1,8.2
+middle,Parnaíba,7,-1.1,8.7
+middle,Picos,0,7.4,4.8
 middle,Picos,1,15.4,6.7
-middle,Picos,2,3.5,7.3
+middle,Picos,2,3.4,7.3
 middle,Picos,3,8.6,7.8
-middle,Picos,4,5.6,8.2
-middle,Picos,5,3.4,8.7
+middle,Picos,4,5.5,8.2
+middle,Picos,5,3.3,8.7
 middle,Picos,6,5.2,9.1
-middle,Picos,7,0.0,9.4
-state,PI,0,6.6,2.6
-state,PI,1,8.7,3.5
-state,PI,2,3.8,3.8
-state,PI,3,2.7,4.1
-state,PI,4,2.6,4.4
-state,PI,5,0.3,4.6
-state,PI,6,1.0,4.9
-state,PI,7,-1.6,5.2
+middle,Picos,7,-0.0,9.4
+state,PI,0,6.3,2.6
+state,PI,1,8.2,3.5
+state,PI,2,3.5,3.8
+state,PI,3,2.4,4.1
+state,PI,4,2.7,4.3
+state,PI,5,-0.1,4.6
+state,PI,6,0.9,4.9
+state,PI,7,-1.7,5.2
 region,Fortaleza,0,2.8,2.6
-region,Fortaleza,1,-1.3,3.1
-region,Fortaleza,2,-0.6,3.3
-region,Fortaleza,3,-1.0,3.4
-region,Fortaleza,4,0.3,3.5
-region,Fortaleza,5,1.0,3.7
-region,Fortaleza,6,0.1,3.8
-region,Fortaleza,7,-0.9,3.8
+region,Fortaleza,1,-0.9,3.1
+region,Fortaleza,2,-0.4,3.3
+region,Fortaleza,3,-0.8,3.4
+region,Fortaleza,4,0.5,3.6
+region,Fortaleza,5,1.3,3.7
+region,Fortaleza,6,0.3,3.8
+region,Fortaleza,7,-1.4,3.9
 middle,Fortaleza,0,2.7,2.5
-middle,Fortaleza,1,-1.2,3.0
-middle,Fortaleza,2,-1.2,3.2
-middle,Fortaleza,3,-0.7,3.3
-middle,Fortaleza,4,0.6,3.4
-middle,Fortaleza,5,0.6,3.6
-middle,Fortaleza,6,-1.0,3.7
-middle,Fortaleza,7,-0.4,3.8
-middle,Quixadá,0,7.1,4.2
-middle,Quixadá,1,1.9,5.0
-middle,Quixadá,2,1.1,5.4
-middle,Quixadá,3,1.0,5.9
-middle,Quixadá,4,2.7,6.2
-middle,Quixadá,5,-0.2,6.4
-middle,Quixadá,6,-0.4,6.8
-middle,Quixadá,7,-0.0,7.1
-region,Russas - Limoeiro do Norte,0,7.7,5.4
-region,Russas - Limoeiro do Norte,1,0.4,6.4
-region,Russas - Limoeiro do Norte,2,3.1,7.1
-region,Russas - Limoeiro do Norte,3,1.2,7.8
-region,Russas - Limoeiro do Norte,4,4.1,8.1
-region,Russas - Limoeiro do Norte,5,-4.8,8.4
-region,Russas - Limoeiro do Norte,6,-3.9,8.9
-region,Russas - Limoeiro do Norte,7,-0.9,9.3
-region,Iguatu,0,5.4,5.9
-region,Iguatu,1,8.5,7.7
-region,Iguatu,2,3.2,8.6
-region,Iguatu,3,-2.6,9.4
-region,Iguatu,4,-1.2,10.0
-region,Iguatu,5,3.6,10.2
-region,Iguatu,6,4.7,10.6
-region,Iguatu,7,0.6,11.0
-middle,Iguatu,0,5.3,5.3
-middle,Iguatu,1,9.8,6.9
-middle,Iguatu,2,7.2,7.7
-middle,Iguatu,3,-0.4,8.4
-middle,Iguatu,4,-1.9,9.0
-middle,Iguatu,5,5.4,9.3
-middle,Iguatu,6,3.7,9.7
-middle,Iguatu,7,1.9,10.0
-region,Juazeiro do Norte,0,6.9,4.1
+middle,Fortaleza,1,-0.9,3.0
+middle,Fortaleza,2,-0.9,3.2
+middle,Fortaleza,3,-0.5,3.3
+middle,Fortaleza,4,0.8,3.5
+middle,Fortaleza,5,0.8,3.6
+middle,Fortaleza,6,-0.8,3.7
+middle,Fortaleza,7,-0.9,3.8
+middle,Quixadá,0,6.3,4.2
+middle,Quixadá,1,2.4,5.1
+middle,Quixadá,2,1.5,5.5
+middle,Quixadá,3,0.3,6.0
+middle,Quixadá,4,3.6,6.3
+middle,Quixadá,5,-2.3,6.5
+middle,Quixadá,6,-1.8,6.7
+middle,Quixadá,7,1.5,7.1
+region,Russas - Limoeiro do Norte,0,7.6,5.4
+region,Russas - Limoeiro do Norte,1,0.9,6.4
+region,Russas - Limoeiro do Norte,2,0.9,7.0
+region,Russas - Limoeiro do Norte,3,-0.1,7.6
+region,Russas - Limoeiro do Norte,4,4.6,7.9
+region,Russas - Limoeiro do Norte,5,-5.5,8.1
+region,Russas - Limoeiro do Norte,6,-4.4,8.4
+region,Russas - Limoeiro do Norte,7,0.2,8.9
+region,Iguatu,0,4.2,6.1
+region,Iguatu,1,8.4,8.9
+region,Iguatu,2,5.1,10.0
+region,Iguatu,3,6.5,11.3
+region,Iguatu,4,-5.5,11.7
+region,Iguatu,5,7.7,12.7
+region,Iguatu,6,-5.0,13.4
+region,Iguatu,7,-4.1,13.7
+middle,Iguatu,0,5.7,5.5
+middle,Iguatu,1,11.7,7.7
+middle,Iguatu,2,9.7,8.6
+middle,Iguatu,3,5.9,9.6
+middle,Iguatu,4,-3.8,10.1
+middle,Iguatu,5,9.2,10.8
+middle,Iguatu,6,-3.4,11.3
+middle,Iguatu,7,-1.8,11.8
+region,Juazeiro do Norte,0,7.0,4.1
 region,Juazeiro do Norte,1,5.3,5.5
 region,Juazeiro do Norte,2,6.8,6.0
 region,Juazeiro do Norte,3,0.5,6.7
@@ -372,33 +372,33 @@ middle,Juazeiro do Norte,1,5.7,5.0
 middle,Juazeiro do Norte,2,6.4,5.4
 middle,Juazeiro do Norte,3,0.4,6.0
 middle,Juazeiro do Norte,4,3.8,6.4
-middle,Juazeiro do Norte,5,5.4,6.6
+middle,Juazeiro do Norte,5,5.5,6.6
 middle,Juazeiro do Norte,6,0.5,6.9
 middle,Juazeiro do Norte,7,1.8,7.3
-region,Crateús,0,2.4,6.1
-region,Crateús,1,-0.4,7.6
-region,Crateús,2,-3.4,8.1
-region,Crateús,3,-1.3,8.7
-region,Crateús,4,-6.1,9.5
-region,Crateús,5,11.6,9.9
-region,Crateús,6,-4.6,10.8
-region,Crateús,7,1.3,11.1
-middle,Crateús,0,4.4,5.3
-middle,Crateús,1,1.9,6.8
-middle,Crateús,2,-0.8,7.2
-middle,Crateús,3,-3.3,7.7
-middle,Crateús,4,-7.1,8.4
-middle,Crateús,5,8.7,8.8
-middle,Crateús,6,-3.8,9.4
-middle,Crateús,7,8.2,9.8
-region,Sobral,0,5.1,4.9
-region,Sobral,1,-0.8,6.1
-region,Sobral,2,0.1,6.8
-region,Sobral,3,-3.4,7.1
-region,Sobral,4,-0.2,7.5
-region,Sobral,5,3.7,8.0
-region,Sobral,6,1.3,8.6
-region,Sobral,7,-3.2,9.0
+region,Crateús,0,2.6,6.1
+region,Crateús,1,-0.2,7.6
+region,Crateús,2,-4.0,8.1
+region,Crateús,3,-1.5,8.7
+region,Crateús,4,-6.7,9.5
+region,Crateús,5,11.3,10.0
+region,Crateús,6,-6.2,10.9
+region,Crateús,7,2.4,11.2
+middle,Crateús,0,4.6,5.3
+middle,Crateús,1,2.1,6.8
+middle,Crateús,2,-1.2,7.2
+middle,Crateús,3,-3.5,7.8
+middle,Crateús,4,-7.5,8.4
+middle,Crateús,5,8.4,8.8
+middle,Crateús,6,-5.1,9.5
+middle,Crateús,7,9.1,9.9
+region,Sobral,0,5.9,4.8
+region,Sobral,1,0.8,6.0
+region,Sobral,2,-1.7,6.8
+region,Sobral,3,-4.9,7.1
+region,Sobral,4,1.4,7.4
+region,Sobral,5,3.0,7.8
+region,Sobral,6,-2.5,8.3
+region,Sobral,7,-2.5,8.7
 region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,0,1.9,5.4
 region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,1,-0.5,6.8
 region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,2,-3.4,7.2
@@ -407,126 +407,126 @@ region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,4,-4.6,8.5
 region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,5,4.9,9.1
 region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,6,2.6,9.6
 region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,7,-3.8,10.0
-middle,Sobral,0,5.3,3.5
-middle,Sobral,1,-0.2,4.3
-middle,Sobral,2,-0.5,4.7
-middle,Sobral,3,-0.1,5.0
-middle,Sobral,4,-1.4,5.3
-middle,Sobral,5,2.2,5.7
-middle,Sobral,6,1.8,6.0
-middle,Sobral,7,-3.1,6.3
-region,Natal,0,3.2,3.1
-region,Natal,1,2.0,4.1
-region,Natal,2,0.7,4.6
-region,Natal,3,-4.3,4.9
-region,Natal,4,-0.0,5.2
-region,Natal,5,2.6,5.4
-region,Natal,6,2.0,5.8
-region,Natal,7,5.3,6.0
-middle,Natal,0,3.6,2.7
-middle,Natal,1,2.1,3.6
-middle,Natal,2,3.0,4.0
-middle,Natal,3,-2.8,4.3
-middle,Natal,4,0.5,4.5
-middle,Natal,5,1.6,4.7
-middle,Natal,6,0.9,5.1
-middle,Natal,7,3.4,5.3
-state,RN,0,4.5,2.5
-state,RN,1,2.8,3.1
-state,RN,2,4.8,3.4
-state,RN,3,0.3,3.7
-state,RN,4,0.7,3.9
-state,RN,5,2.3,4.0
-state,RN,6,-0.3,4.3
-state,RN,7,3.8,4.4
-middle,Mossoró,0,6.0,4.1
-middle,Mossoró,1,4.6,5.0
-middle,Mossoró,2,5.2,5.3
-middle,Mossoró,3,0.5,5.6
-middle,Mossoró,4,2.2,6.0
+middle,Sobral,0,5.6,3.5
+middle,Sobral,1,0.4,4.3
+middle,Sobral,2,-1.2,4.7
+middle,Sobral,3,-0.6,5.0
+middle,Sobral,4,-0.9,5.3
+middle,Sobral,5,2.1,5.6
+middle,Sobral,6,0.1,5.9
+middle,Sobral,7,-2.7,6.2
+region,Natal,0,4.1,3.1
+region,Natal,1,1.3,4.3
+region,Natal,2,0.9,4.8
+region,Natal,3,-4.4,5.0
+region,Natal,4,-1.4,5.4
+region,Natal,5,2.7,5.7
+region,Natal,6,0.4,6.1
+region,Natal,7,5.1,6.3
+middle,Natal,0,4.4,2.8
+middle,Natal,1,1.6,3.7
+middle,Natal,2,2.9,4.2
+middle,Natal,3,-2.7,4.4
+middle,Natal,4,-0.2,4.7
+middle,Natal,5,1.9,4.9
+middle,Natal,6,-0.5,5.2
+middle,Natal,7,3.8,5.4
+state,RN,0,5.1,2.5
+state,RN,1,2.8,3.2
+state,RN,2,4.6,3.5
+state,RN,3,0.2,3.8
+state,RN,4,0.2,4.0
+state,RN,5,2.4,4.2
+state,RN,6,-1.2,4.4
+state,RN,7,4.0,4.5
+middle,Mossoró,0,6.2,4.1
+middle,Mossoró,1,5.2,5.0
+middle,Mossoró,2,4.6,5.3
+middle,Mossoró,3,0.2,5.6
+middle,Mossoró,4,1.6,6.0
 middle,Mossoró,5,4.4,6.2
-middle,Mossoró,6,-0.4,6.4
-middle,Mossoró,7,5.0,6.5
-region,João Pessoa,0,2.2,2.9
-region,João Pessoa,1,0.9,4.0
-region,João Pessoa,2,0.1,4.6
-region,João Pessoa,3,-2.2,5.1
-region,João Pessoa,4,-0.4,5.5
-region,João Pessoa,5,0.2,6.0
-region,João Pessoa,6,1.0,6.1
-region,João Pessoa,7,-7.8,6.4
+middle,Mossoró,6,-0.7,6.4
+middle,Mossoró,7,5.1,6.5
+region,João Pessoa,0,2.6,2.9
+region,João Pessoa,1,0.4,4.1
+region,João Pessoa,2,0.6,4.6
+region,João Pessoa,3,-1.8,5.1
+region,João Pessoa,4,-0.3,5.5
+region,João Pessoa,5,0.7,6.0
+region,João Pessoa,6,1.0,6.2
+region,João Pessoa,7,-7.7,6.5
 region,Guarabira,0,-1.9,5.9
 region,Guarabira,1,5.3,7.3
 region,Guarabira,2,1.9,8.3
-region,Guarabira,3,-3.8,8.7
+region,Guarabira,3,-3.7,8.7
 region,Guarabira,4,-5.5,9.2
 region,Guarabira,5,3.2,9.6
 region,Guarabira,6,-2.6,10.1
 region,Guarabira,7,-2.0,10.6
-middle,João Pessoa,0,1.5,2.5
-middle,João Pessoa,1,2.6,3.3
-middle,João Pessoa,2,0.6,3.8
-middle,João Pessoa,3,-1.8,4.1
+middle,João Pessoa,0,1.9,2.5
+middle,João Pessoa,1,2.3,3.4
+middle,João Pessoa,2,1.0,3.8
+middle,João Pessoa,3,-1.8,4.2
 middle,João Pessoa,4,-2.3,4.4
-middle,João Pessoa,5,0.6,4.7
+middle,João Pessoa,5,0.5,4.8
 middle,João Pessoa,6,-0.8,4.9
-middle,João Pessoa,7,-5.9,5.1
-region,Campina Grande,0,5.3,4.0
-region,Campina Grande,1,2.9,5.2
-region,Campina Grande,2,4.7,5.7
-region,Campina Grande,3,-0.5,6.1
-region,Campina Grande,4,-3.7,6.2
-region,Campina Grande,5,2.8,6.5
-region,Campina Grande,6,0.8,6.6
-region,Campina Grande,7,-1.5,6.9
-middle,Campina Grande,0,5.0,3.6
-middle,Campina Grande,1,3.2,4.7
-middle,Campina Grande,2,5.0,5.1
-middle,Campina Grande,3,-0.5,5.4
-middle,Campina Grande,4,-0.6,5.6
-middle,Campina Grande,5,2.4,5.8
-middle,Campina Grande,6,1.0,5.9
-middle,Campina Grande,7,0.5,6.2
-middle,Patos,0,4.4,4.8
-middle,Patos,1,2.0,6.2
-middle,Patos,2,-2.3,6.8
-middle,Patos,3,-8.0,7.4
-middle,Patos,4,4.9,7.9
-middle,Patos,5,4.1,8.2
-middle,Patos,6,-5.1,8.6
-middle,Patos,7,3.8,9.0
-middle,Sousa - Cajazeiras,0,11.6,5.9
-middle,Sousa - Cajazeiras,1,-4.8,7.7
-middle,Sousa - Cajazeiras,2,1.4,8.3
-middle,Sousa - Cajazeiras,3,-3.3,9.1
-middle,Sousa - Cajazeiras,4,0.2,9.7
-middle,Sousa - Cajazeiras,5,6.1,10.4
-middle,Sousa - Cajazeiras,6,-2.4,10.9
-middle,Sousa - Cajazeiras,7,-3.5,11.8
+middle,João Pessoa,7,-5.9,5.2
+region,Campina Grande,0,4.5,3.9
+region,Campina Grande,1,3.9,5.2
+region,Campina Grande,2,3.0,5.6
+region,Campina Grande,3,-1.3,6.0
+region,Campina Grande,4,-2.8,6.2
+region,Campina Grande,5,4.0,6.4
+region,Campina Grande,6,-1.4,6.5
+region,Campina Grande,7,-0.9,6.8
+middle,Campina Grande,0,4.0,3.5
+middle,Campina Grande,1,4.1,4.6
+middle,Campina Grande,2,4.8,5.0
+middle,Campina Grande,3,-0.1,5.3
+middle,Campina Grande,4,-0.0,5.5
+middle,Campina Grande,5,3.0,5.7
+middle,Campina Grande,6,-0.4,5.8
+middle,Campina Grande,7,1.1,6.1
+middle,Patos,0,5.0,4.9
+middle,Patos,1,1.7,6.3
+middle,Patos,2,-1.6,6.9
+middle,Patos,3,-8.1,7.4
+middle,Patos,4,4.5,8.0
+middle,Patos,5,2.7,8.3
+middle,Patos,6,-5.5,8.6
+middle,Patos,7,3.7,9.0
+middle,Sousa - Cajazeiras,0,12.4,5.9
+middle,Sousa - Cajazeiras,1,-3.7,7.7
+middle,Sousa - Cajazeiras,2,2.4,8.3
+middle,Sousa - Cajazeiras,3,-3.8,9.1
+middle,Sousa - Cajazeiras,4,-0.3,9.8
+middle,Sousa - Cajazeiras,5,6.1,10.5
+middle,Sousa - Cajazeiras,6,-2.2,11.0
+middle,Sousa - Cajazeiras,7,-4.7,11.8
 region,Recife,0,1.4,2.2
 region,Recife,1,1.7,3.0
-region,Recife,2,0.2,3.3
+region,Recife,2,0.2,3.4
 region,Recife,3,2.2,3.5
 region,Recife,4,3.7,3.7
 region,Recife,5,-2.2,3.8
 region,Recife,6,-1.7,4.0
 region,Recife,7,-2.6,4.1
-middle,Recife,0,1.8,2.0
+middle,Recife,0,1.7,2.0
 middle,Recife,1,1.3,2.7
-middle,Recife,2,1.4,3.0
-middle,Recife,3,1.0,3.2
-middle,Recife,4,2.5,3.4
+middle,Recife,2,1.3,3.0
+middle,Recife,3,0.9,3.2
+middle,Recife,4,2.6,3.4
 middle,Recife,5,-1.7,3.5
-middle,Recife,6,-1.1,3.6
-middle,Recife,7,-2.9,3.7
-region,Caruaru,0,6.2,3.5
+middle,Recife,6,-1.2,3.6
+middle,Recife,7,-3.0,3.7
+region,Caruaru,0,6.4,3.5
 region,Caruaru,1,4.1,4.6
-region,Caruaru,2,-0.1,5.2
-region,Caruaru,3,-1.3,5.5
-region,Caruaru,4,1.2,5.7
-region,Caruaru,5,-3.2,5.9
-region,Caruaru,6,-0.2,5.9
-region,Caruaru,7,-2.7,6.0
+region,Caruaru,2,0.2,5.2
+region,Caruaru,3,-0.6,5.5
+region,Caruaru,4,2.2,5.7
+region,Caruaru,5,-3.1,5.9
+region,Caruaru,6,1.1,6.0
+region,Caruaru,7,-2.2,6.1
 region,Garanhuns,0,1.3,4.8
 region,Garanhuns,1,0.6,6.4
 region,Garanhuns,2,-3.3,6.7
@@ -535,22 +535,22 @@ region,Garanhuns,4,-0.8,7.5
 region,Garanhuns,5,-9.0,7.8
 region,Garanhuns,6,-0.2,7.9
 region,Garanhuns,7,-2.5,8.1
-middle,Caruaru,0,5.2,2.9
+middle,Caruaru,0,5.4,2.9
 middle,Caruaru,1,5.0,3.8
-middle,Caruaru,2,-0.2,4.2
-middle,Caruaru,3,-1.5,4.4
-middle,Caruaru,4,-0.4,4.6
+middle,Caruaru,2,0.1,4.2
+middle,Caruaru,3,-1.2,4.4
+middle,Caruaru,4,0.3,4.6
 middle,Caruaru,5,-3.4,4.8
-middle,Caruaru,6,-0.4,4.9
-middle,Caruaru,7,-0.8,5.0
+middle,Caruaru,6,0.3,4.9
+middle,Caruaru,7,-0.6,5.0
 middle,Serra Talhada,0,11.1,4.7
 middle,Serra Talhada,1,10.8,6.4
 middle,Serra Talhada,2,11.0,6.8
-middle,Serra Talhada,3,4.6,7.4
+middle,Serra Talhada,3,4.6,7.3
 middle,Serra Talhada,4,4.5,7.8
 middle,Serra Talhada,5,2.4,8.0
 middle,Serra Talhada,6,3.8,8.2
-middle,Serra Talhada,7,5.5,8.5
+middle,Serra Talhada,7,5.4,8.5
 middle,Petrolina,0,9.2,3.7
 middle,Petrolina,1,7.3,5.2
 middle,Petrolina,2,6.5,5.7
@@ -567,14 +567,14 @@ region,Maceió,4,-1.9,5.3
 region,Maceió,5,-4.5,5.4
 region,Maceió,6,2.7,5.4
 region,Maceió,7,-2.4,5.6
-middle,Maceió,0,3.5,2.5
-middle,Maceió,1,4.3,3.6
-middle,Maceió,2,1.5,3.9
-middle,Maceió,3,-0.1,4.1
+middle,Maceió,0,3.6,2.6
+middle,Maceió,1,4.5,3.6
+middle,Maceió,2,1.6,3.9
+middle,Maceió,3,-0.2,4.1
 middle,Maceió,4,-0.7,4.3
-middle,Maceió,5,-2.9,4.4
-middle,Maceió,6,2.2,4.4
-middle,Maceió,7,-2.7,4.6
+middle,Maceió,5,-2.7,4.4
+middle,Maceió,6,1.7,4.4
+middle,Maceió,7,-2.5,4.6
 region,Arapiraca,0,9.5,5.1
 region,Arapiraca,1,2.8,6.7
 region,Arapiraca,2,7.7,7.1
@@ -591,23 +591,23 @@ middle,Arapiraca,4,-1.0,6.3
 middle,Arapiraca,5,4.5,6.5
 middle,Arapiraca,6,2.6,6.6
 middle,Arapiraca,7,-0.4,6.8
-region,Aracaju,0,5.9,3.8
-region,Aracaju,1,5.2,5.1
-region,Aracaju,2,5.0,5.8
-region,Aracaju,3,4.3,6.4
-region,Aracaju,4,3.2,6.8
-region,Aracaju,5,1.8,7.0
-region,Aracaju,6,1.8,7.5
-region,Aracaju,7,-0.7,7.7
-middle,Aracaju,0,4.6,3.2
-middle,Aracaju,1,3.8,4.4
-middle,Aracaju,2,6.5,4.9
-middle,Aracaju,3,5.0,5.3
-middle,Aracaju,4,4.5,5.7
+region,Aracaju,0,6.1,3.7
+region,Aracaju,1,4.9,5.1
+region,Aracaju,2,4.7,5.7
+region,Aracaju,3,4.9,6.3
+region,Aracaju,4,4.0,6.7
+region,Aracaju,5,1.0,7.0
+region,Aracaju,6,1.6,7.4
+region,Aracaju,7,-1.1,7.6
+middle,Aracaju,0,4.9,3.2
+middle,Aracaju,1,3.7,4.4
+middle,Aracaju,2,6.1,4.9
+middle,Aracaju,3,5.4,5.3
+middle,Aracaju,4,4.3,5.6
 middle,Aracaju,5,-2.7,5.8
-middle,Aracaju,6,1.8,6.2
-middle,Aracaju,7,-1.7,6.4
-middle,Itabaiana,0,8.9,4.5
+middle,Aracaju,6,1.3,6.1
+middle,Aracaju,7,-2.0,6.4
+middle,Itabaiana,0,9.0,4.5
 middle,Itabaiana,1,0.3,5.9
 middle,Itabaiana,2,-1.2,6.4
 middle,Itabaiana,3,-4.6,6.7
@@ -615,14 +615,14 @@ middle,Itabaiana,4,-3.6,6.8
 middle,Itabaiana,5,0.2,7.1
 middle,Itabaiana,6,1.6,7.3
 middle,Itabaiana,7,-8.3,7.5
-region,Salvador,0,2.3,1.9
-region,Salvador,1,1.2,2.7
-region,Salvador,2,3.0,3.3
-region,Salvador,3,3.3,3.6
-region,Salvador,4,1.3,3.9
-region,Salvador,5,1.9,4.1
-region,Salvador,6,-0.2,4.3
-region,Salvador,7,0.6,4.5
+region,Salvador,0,2.3,2.0
+region,Salvador,1,1.2,2.8
+region,Salvador,2,2.7,3.4
+region,Salvador,3,3.6,3.7
+region,Salvador,4,1.0,3.9
+region,Salvador,5,1.7,4.2
+region,Salvador,6,0.0,4.4
+region,Salvador,7,-0.0,4.5
 region,Alagoinhas,0,5.5,5.0
 region,Alagoinhas,1,-1.4,6.9
 region,Alagoinhas,2,1.0,7.4
@@ -631,38 +631,38 @@ region,Alagoinhas,4,2.3,8.0
 region,Alagoinhas,5,6.8,8.3
 region,Alagoinhas,6,1.4,8.5
 region,Alagoinhas,7,-2.0,8.8
-middle,Santo Antônio de Jesus,0,1.9,3.4
-middle,Santo Antônio de Jesus,1,0.5,4.8
-middle,Santo Antônio de Jesus,2,1.5,5.2
-middle,Santo Antônio de Jesus,3,-0.1,5.7
-middle,Santo Antônio de Jesus,4,-0.4,5.9
-middle,Santo Antônio de Jesus,5,-0.8,6.1
-middle,Santo Antônio de Jesus,6,0.3,6.2
-middle,Santo Antônio de Jesus,7,-5.7,6.6
-region,Ilhéus - Itabuna,0,3.6,3.8
-region,Ilhéus - Itabuna,1,0.1,5.2
-region,Ilhéus - Itabuna,2,-2.0,5.6
-region,Ilhéus - Itabuna,3,2.9,5.7
-region,Ilhéus - Itabuna,4,5.8,6.0
-region,Ilhéus - Itabuna,5,-1.5,6.3
-region,Ilhéus - Itabuna,6,-0.8,6.6
-region,Ilhéus - Itabuna,7,2.5,6.8
+middle,Santo Antônio de Jesus,0,1.9,3.5
+middle,Santo Antônio de Jesus,1,0.7,4.8
+middle,Santo Antônio de Jesus,2,1.6,5.3
+middle,Santo Antônio de Jesus,3,-0.3,5.7
+middle,Santo Antônio de Jesus,4,-0.0,5.9
+middle,Santo Antônio de Jesus,5,-0.3,6.1
+middle,Santo Antônio de Jesus,6,-0.1,6.2
+middle,Santo Antônio de Jesus,7,-5.4,6.6
+region,Ilhéus - Itabuna,0,6.7,3.7
+region,Ilhéus - Itabuna,1,-0.9,5.1
+region,Ilhéus - Itabuna,2,3.9,5.9
+region,Ilhéus - Itabuna,3,1.2,6.0
+region,Ilhéus - Itabuna,4,5.2,6.4
+region,Ilhéus - Itabuna,5,2.7,6.8
+region,Ilhéus - Itabuna,6,-0.9,7.0
+region,Ilhéus - Itabuna,7,2.8,7.1
 region,Teixeira de Freitas,0,4.7,5.2
 region,Teixeira de Freitas,1,1.8,7.3
 region,Teixeira de Freitas,2,1.1,7.7
 region,Teixeira de Freitas,3,-4.4,8.1
-region,Teixeira de Freitas,4,4.3,8.8
+region,Teixeira de Freitas,4,4.4,8.8
 region,Teixeira de Freitas,5,1.9,9.1
 region,Teixeira de Freitas,6,-2.3,9.3
 region,Teixeira de Freitas,7,-3.2,9.5
-middle,Ilhéus - Itabuna,0,4.1,2.8
-middle,Ilhéus - Itabuna,1,1.4,3.9
-middle,Ilhéus - Itabuna,2,-0.1,4.2
-middle,Ilhéus - Itabuna,3,2.1,4.4
-middle,Ilhéus - Itabuna,4,4.6,4.6
-middle,Ilhéus - Itabuna,5,-1.4,4.8
-middle,Ilhéus - Itabuna,6,-1.5,4.9
-middle,Ilhéus - Itabuna,7,-1.1,5.1
+middle,Ilhéus - Itabuna,0,5.6,2.9
+middle,Ilhéus - Itabuna,1,0.9,3.9
+middle,Ilhéus - Itabuna,2,2.6,4.4
+middle,Ilhéus - Itabuna,3,1.3,4.5
+middle,Ilhéus - Itabuna,4,4.2,4.8
+middle,Ilhéus - Itabuna,5,0.5,5.0
+middle,Ilhéus - Itabuna,6,-1.6,5.1
+middle,Ilhéus - Itabuna,7,-1.1,5.3
 region,Vitória da Conquista,0,5.1,4.2
 region,Vitória da Conquista,1,4.1,6.3
 region,Vitória da Conquista,2,-1.0,6.5
@@ -677,7 +677,7 @@ region,Jequié,2,1.1,8.2
 region,Jequié,3,1.2,8.5
 region,Jequié,4,-3.9,9.1
 region,Jequié,5,1.7,9.4
-region,Jequié,6,2.4,9.6
+region,Jequié,6,2.5,9.6
 region,Jequié,7,-7.2,9.9
 middle,Vitória da Conquista,0,6.5,3.1
 middle,Vitória da Conquista,1,6.4,4.4
@@ -686,7 +686,7 @@ middle,Vitória da Conquista,3,0.9,5.0
 middle,Vitória da Conquista,4,-0.4,5.3
 middle,Vitória da Conquista,5,-1.8,5.5
 middle,Vitória da Conquista,6,-0.6,5.6
-middle,Vitória da Conquista,7,-5.0,5.8
+middle,Vitória da Conquista,7,-4.9,5.8
 middle,Guanambi,0,17.2,4.9
 middle,Guanambi,1,14.4,7.2
 middle,Guanambi,2,14.6,7.8
@@ -695,31 +695,31 @@ middle,Guanambi,4,2.6,9.0
 middle,Guanambi,5,5.1,9.4
 middle,Guanambi,6,-5.3,9.6
 middle,Guanambi,7,9.0,10.3
-state,BA,0,6.2,1.4
-state,BA,1,4.2,2.0
-state,BA,2,2.7,2.3
+state,BA,0,6.4,1.4
+state,BA,1,4.1,2.0
+state,BA,2,3.0,2.3
 state,BA,3,1.6,2.4
-state,BA,4,1.3,2.6
-state,BA,5,0.9,2.7
-state,BA,6,-0.4,2.8
-state,BA,7,-0.6,2.9
+state,BA,4,1.1,2.6
+state,BA,5,1.0,2.7
+state,BA,6,-0.3,2.8
+state,BA,7,-0.7,2.9
 region,Irecê,0,7.2,5.6
 region,Irecê,1,3.5,8.7
 region,Irecê,2,3.0,9.5
-region,Irecê,3,-2.3,10.5
+region,Irecê,3,-2.2,10.5
 region,Irecê,4,-3.9,11.1
 region,Irecê,5,2.8,11.5
 region,Irecê,6,6.9,11.9
 region,Irecê,7,1.0,12.2
 middle,Irecê,0,12.2,4.5
-middle,Irecê,1,6.3,7.0
+middle,Irecê,1,6.4,7.0
 middle,Irecê,2,1.9,7.8
 middle,Irecê,3,1.5,8.5
 middle,Irecê,4,-5.3,9.0
 middle,Irecê,5,4.5,9.3
 middle,Irecê,6,4.6,9.7
 middle,Irecê,7,-1.9,9.9
-middle,Juazeiro,0,11.5,4.1
+middle,Juazeiro,0,11.6,4.1
 middle,Juazeiro,1,8.9,5.9
 middle,Juazeiro,2,7.2,6.4
 middle,Juazeiro,3,-1.7,6.9
@@ -727,6 +727,14 @@ middle,Juazeiro,4,3.7,7.4
 middle,Juazeiro,5,-1.5,7.9
 middle,Juazeiro,6,6.2,8.1
 middle,Juazeiro,7,-3.9,8.4
+middle,Paulo Afonso,0,10.2,4.1
+middle,Paulo Afonso,1,4.4,5.6
+middle,Paulo Afonso,2,-3.2,5.9
+middle,Paulo Afonso,3,6.2,6.2
+middle,Paulo Afonso,4,2.1,6.4
+middle,Paulo Afonso,5,0.1,6.7
+middle,Paulo Afonso,6,-3.6,6.9
+middle,Paulo Afonso,7,-0.5,7.1
 region,Feira de Santana,0,6.5,3.5
 region,Feira de Santana,1,5.4,5.1
 region,Feira de Santana,2,3.7,5.3
@@ -735,14 +743,14 @@ region,Feira de Santana,4,-1.1,6.0
 region,Feira de Santana,5,6.3,6.4
 region,Feira de Santana,6,-2.2,6.5
 region,Feira de Santana,7,3.3,6.7
-middle,Feira de Santana,0,7.6,2.9
-middle,Feira de Santana,1,6.1,4.1
-middle,Feira de Santana,2,1.7,4.3
-middle,Feira de Santana,3,-3.3,4.5
+middle,Feira de Santana,0,7.5,2.9
+middle,Feira de Santana,1,6.2,4.1
+middle,Feira de Santana,2,2.1,4.3
+middle,Feira de Santana,3,-3.4,4.5
 middle,Feira de Santana,4,-1.2,4.8
-middle,Feira de Santana,5,0.5,5.1
-middle,Feira de Santana,6,-1.3,5.2
-middle,Feira de Santana,7,1.8,5.4
+middle,Feira de Santana,5,0.2,5.1
+middle,Feira de Santana,6,-1.1,5.2
+middle,Feira de Santana,7,2.0,5.4
 middle,Belo Horizonte,0,10.5,2.5
 middle,Belo Horizonte,1,9.0,3.9
 middle,Belo Horizonte,2,3.6,4.1
@@ -755,7 +763,7 @@ middle,Montes Claros,0,22.4,3.4
 middle,Montes Claros,1,10.9,5.4
 middle,Montes Claros,2,11.7,5.6
 middle,Montes Claros,3,8.7,6.0
-middle,Montes Claros,4,1.9,6.2
+middle,Montes Claros,4,2.0,6.2
 middle,Montes Claros,5,-0.3,6.6
 middle,Montes Claros,6,0.3,6.9
 middle,Montes Claros,7,2.9,7.1
@@ -831,14 +839,14 @@ middle,Barbacena,4,-5.0,6.6
 middle,Barbacena,5,0.4,7.0
 middle,Barbacena,6,-0.3,7.3
 middle,Barbacena,7,3.8,7.5
-middle,Varginha,0,10.8,3.0
-middle,Varginha,1,4.0,5.0
-middle,Varginha,2,0.8,5.3
-middle,Varginha,3,-5.3,5.6
-middle,Varginha,4,1.5,5.7
-middle,Varginha,5,0.3,5.9
-middle,Varginha,6,-0.5,6.1
-middle,Varginha,7,-0.4,6.3
+middle,Varginha,0,10.6,3.0
+middle,Varginha,1,3.6,4.7
+middle,Varginha,2,1.5,4.9
+middle,Varginha,3,-4.8,5.2
+middle,Varginha,4,4.2,5.3
+middle,Varginha,5,2.4,5.5
+middle,Varginha,6,-0.5,5.6
+middle,Varginha,7,-5.0,5.8
 middle,Pouso Alegre,0,3.1,3.6
 middle,Pouso Alegre,1,1.6,5.4
 middle,Pouso Alegre,2,0.1,5.6
@@ -848,13 +856,13 @@ middle,Pouso Alegre,5,-1.9,6.4
 middle,Pouso Alegre,6,-6.5,6.5
 middle,Pouso Alegre,7,-6.2,6.5
 state,MG,0,11.5,1.9
-state,MG,1,7.4,2.9
+state,MG,1,7.3,2.8
 state,MG,2,3.1,3.0
-state,MG,3,0.5,3.2
-state,MG,4,-0.3,3.3
-state,MG,5,-0.9,3.4
-state,MG,6,-1.6,3.6
-state,MG,7,-2.4,3.7
+state,MG,3,0.5,3.1
+state,MG,4,-0.0,3.3
+state,MG,5,-0.7,3.4
+state,MG,6,-1.6,3.5
+state,MG,7,-2.8,3.6
 region,Uberlândia,0,16.5,4.4
 region,Uberlândia,1,7.6,7.7
 region,Uberlândia,2,3.2,8.0
@@ -991,18 +999,18 @@ middle,Campos dos Goytacazes,4,4.3,5.0
 middle,Campos dos Goytacazes,5,2.8,5.2
 middle,Campos dos Goytacazes,6,-4.0,5.3
 middle,Campos dos Goytacazes,7,2.2,5.4
-region,Cabo Frio,0,-0.1,4.0
-region,Cabo Frio,1,2.5,4.8
-region,Cabo Frio,2,-5.0,5.2
-region,Cabo Frio,3,0.6,5.4
-region,Cabo Frio,4,-0.3,5.6
-region,Cabo Frio,5,-2.1,5.8
-region,Cabo Frio,6,4.0,6.0
-region,Cabo Frio,7,-0.3,6.1
+region,Cabo Frio,0,7.7,4.3
+region,Cabo Frio,1,5.3,5.1
+region,Cabo Frio,2,0.7,5.3
+region,Cabo Frio,3,0.6,5.7
+region,Cabo Frio,4,-2.3,6.1
+region,Cabo Frio,5,-0.1,6.3
+region,Cabo Frio,6,-2.0,6.5
+region,Cabo Frio,7,-1.5,6.6
 region,Macaé - Rio das Ostras,0,3.1,5.6
 region,Macaé - Rio das Ostras,1,0.6,6.4
 region,Macaé - Rio das Ostras,2,2.1,6.7
-region,Macaé - Rio das Ostras,3,-4.3,7.0
+region,Macaé - Rio das Ostras,3,-4.4,7.0
 region,Macaé - Rio das Ostras,4,2.2,7.2
 region,Macaé - Rio das Ostras,5,-2.2,7.5
 region,Macaé - Rio das Ostras,6,2.7,7.7
@@ -1047,14 +1055,14 @@ region,São José dos Campos,4,-3.6,6.5
 region,São José dos Campos,5,-3.9,6.6
 region,São José dos Campos,6,-0.4,6.8
 region,São José dos Campos,7,-0.2,7.0
-middle,São José dos Campos,0,12.2,2.8
-middle,São José dos Campos,1,6.9,4.2
-middle,São José dos Campos,2,1.4,4.4
-middle,São José dos Campos,3,0.2,4.5
-middle,São José dos Campos,4,-0.9,4.8
-middle,São José dos Campos,5,1.6,4.9
-middle,São José dos Campos,6,-1.9,5.0
-middle,São José dos Campos,7,-1.5,5.1
+middle,São José dos Campos,0,12.1,2.8
+middle,São José dos Campos,1,7.0,4.1
+middle,São José dos Campos,2,1.6,4.4
+middle,São José dos Campos,3,-0.0,4.5
+middle,São José dos Campos,4,-1.2,4.7
+middle,São José dos Campos,5,1.8,4.8
+middle,São José dos Campos,6,-1.8,5.0
+middle,São José dos Campos,7,-1.8,5.1
 region,Curitiba,0,8.5,2.2
 region,Curitiba,1,2.5,3.1
 region,Curitiba,2,-0.8,3.3
@@ -1090,7 +1098,7 @@ middle,Cascavel,7,-5.4,6.6
 middle,Maringá,0,16.9,3.2
 middle,Maringá,1,11.4,4.9
 middle,Maringá,2,4.3,5.3
-middle,Maringá,3,4.1,5.4
+middle,Maringá,3,4.2,5.4
 middle,Maringá,4,0.4,5.6
 middle,Maringá,5,1.4,5.8
 middle,Maringá,6,5.0,6.0
@@ -1200,13 +1208,13 @@ middle,Blumenau,5,-1.5,4.3
 middle,Blumenau,6,-2.2,4.4
 middle,Blumenau,7,-0.5,4.6
 middle,Porto Alegre,0,15.5,2.8
-middle,Porto Alegre,1,5.5,3.8
+middle,Porto Alegre,1,5.6,3.8
 middle,Porto Alegre,2,-0.3,4.0
-middle,Porto Alegre,3,1.1,4.2
+middle,Porto Alegre,3,1.2,4.2
 middle,Porto Alegre,4,-3.1,4.3
 middle,Porto Alegre,5,0.7,4.4
-middle,Porto Alegre,6,1.0,4.5
-middle,Porto Alegre,7,2.2,4.6
+middle,Porto Alegre,6,1.1,4.5
+middle,Porto Alegre,7,2.3,4.6
 region,Pelotas,0,10.4,4.0
 region,Pelotas,1,4.9,5.0
 region,Pelotas,2,-3.1,5.3
@@ -1215,7 +1223,7 @@ region,Pelotas,4,2.0,5.7
 region,Pelotas,5,-2.1,5.9
 region,Pelotas,6,-1.8,6.0
 region,Pelotas,7,-0.4,6.3
-middle,Pelotas,0,10.5,3.6
+middle,Pelotas,0,10.6,3.6
 middle,Pelotas,1,4.5,4.5
 middle,Pelotas,2,-3.2,4.8
 middle,Pelotas,3,-0.9,5.0
@@ -1232,12 +1240,12 @@ middle,Santa Maria,5,0.1,7.7
 middle,Santa Maria,6,-1.8,7.9
 middle,Santa Maria,7,-6.1,8.1
 state,RS,0,14.3,2.5
-state,RS,1,5.9,3.4
+state,RS,1,6.0,3.4
 state,RS,2,-0.3,3.6
 state,RS,3,0.4,3.8
 state,RS,4,-2.1,3.9
 state,RS,5,-0.2,4.0
-state,RS,6,-0.1,4.1
+state,RS,6,-0.0,4.1
 state,RS,7,0.9,4.1
 middle,Ijuí,0,9.7,4.7
 middle,Ijuí,1,6.4,7.2

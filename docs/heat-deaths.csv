@@ -1,461 +1,461 @@
 region,name,state,people,temperature,hot_days,level,area,own_rise,rise,low,high,verdict,reason,deaths_seen,deaths_usual
-110001,Porto Velho,RO,626607,grid,174,region,Porto Velho,3.76,4.01,0.36,7.8,cannot tell,the range is too wide,2109,2033
-110002,Ariquemes,RO,202742,grid,188,middle,Porto Velho,3.32,4.29,0.39,8.33,cannot tell,the range is too wide,3198,3095
-110003,Jaru,RO,114828,"grid, no station to check",180,middle,Porto Velho,3.32,4.29,0.39,8.33,cannot tell,the range is too wide,3198,3095
-110004,Ji-Paraná,RO,318471,"grid, no station to check",172,middle,Ji-Paraná,6.3,6.1,2.31,10.02,cannot tell,depends on November 2023,2703,2543
-110005,Cacoal,RO,324457,grid,163,middle,Ji-Paraná,6.3,6.1,2.31,10.02,cannot tell,depends on November 2023,2703,2543
-110006,Vilhena,RO,170233,grid,157,middle,Ji-Paraná,6.3,6.1,2.31,10.02,cannot tell,depends on November 2023,2703,2543
-120001,Rio Branco,AC,487051,grid,175,middle,Rio Branco,0.88,2.36,-1.52,6.4,cannot tell,the range is too wide,1954,1937
-120002,Brasiléia,AC,76155,grid,168,middle,Rio Branco,0.88,2.36,-1.52,6.4,cannot tell,the range is too wide,1954,1937
-120003,Sena Madureira,AC,64512,"grid, no station to check",167,middle,Rio Branco,0.88,2.36,-1.52,6.4,cannot tell,the range is too wide,1954,1937
-120004,Cruzeiro do Sul,AC,165140,"grid, no station to check",160,state,AC,1.75,3.18,0.0,6.47,cannot tell,the range is too wide,2632,2587
-120005,Tarauacá,AC,94936,station,195,state,AC,1.75,3.18,0.0,6.47,cannot tell,the range is too wide,2632,2587
-130001,Manaus,AM,2633985,grid,194,region,Manaus,5.45,5.71,3.12,8.37,rise,,8574,8131
-130002,São Gabriel da Cachoeira,AM,89888,station,205,middle,Manaus,5.86,5.73,3.09,8.43,rise,,9906,9357
-130003,Coari,AM,139007,station,197,middle,Manaus,5.86,5.73,3.09,8.43,rise,,9906,9357
-130004,Manacapuru,AM,154651,grid,201,middle,Manaus,5.86,5.73,3.09,8.43,rise,,9906,9357
-130005,Tefé,AM,238734,"grid, no station to check",184,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-130006,Tabatinga,AM,230221,"grid, no station to check",189,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-130007,Eirunepé,AM,106387,"grid, no station to check",181,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-130008,Lábrea,AM,148722,grid,174,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-130009,Manicoré,AM,170424,grid,169,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-130010,Parintins,AM,251246,grid,201,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-130011,Itacoatiara,AM,197661,grid,195,state,AM,4.97,5.17,2.79,7.6,rise,,13125,12503
-140001,Boa Vista,RR,583079,station,215,region,Boa Vista,2.71,3.29,-0.71,7.45,cannot tell,the range is too wide,1884,1834
-140002,Pacaraima,RR,74496,"grid, no station to check",207,middle,Boa Vista,2.4,3.28,-0.52,7.23,cannot tell,the range is too wide,2068,2020
-140003,Rorainópolis,RR,69278,"grid, no station to check",197,state,RR,2.1,3.53,0.21,6.97,cannot tell,dropped in the first run,2308,2260
-140004,Caracaraí,RR,34159,"grid, no station to check",190,state,RR,2.1,3.53,0.21,6.97,cannot tell,dropped in the first run,2308,2260
-150001,Belém,PA,2645004,grid,185,region,Belém,0.9,1.13,-0.94,3.26,no clear rise,,11569,11465
-150002,Cametá,PA,244290,station,168,middle,Belém,1.02,1.37,-0.74,3.52,no clear rise,,13374,13239
-150003,Abaetetuba,PA,411306,"grid, no station to check",191,middle,Belém,1.02,1.37,-0.74,3.52,no clear rise,,13374,13239
-150004,Castanhal,PA,546670,grid,202,region,Castanhal,4.87,3.85,0.46,7.36,cannot tell,the range is too wide,2192,2090
-150005,Bragança,PA,314745,station,138,middle,Castanhal,2.61,2.8,0.15,5.52,cannot tell,the range is too wide,4891,4767
-150006,Capanema,PA,210821,station,140,middle,Castanhal,2.61,2.8,0.15,5.52,cannot tell,the range is too wide,4891,4767
-150007,Paragominas,PA,306941,station,184,middle,Castanhal,2.61,2.8,0.15,5.52,cannot tell,the range is too wide,4891,4767
-150008,Capitão Poço,PA,126460,grid,189,middle,Castanhal,2.61,2.8,0.15,5.52,cannot tell,the range is too wide,4891,4767
-150009,Marabá,PA,568095,grid,192,region,Marabá,0.93,2.03,-1.39,5.57,cannot tell,the range is too wide,2132,2112
-150010,Parauapebas,PA,454980,grid,178,middle,Marabá,2.79,2.97,0.08,5.94,cannot tell,the range is too wide,4273,4157
-150011,Tucuruí,PA,334592,grid,194,middle,Marabá,2.79,2.97,0.08,5.94,cannot tell,the range is too wide,4273,4157
-150012,Redenção,PA,232641,"grid, no station to check",178,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-150013,Tucumã - São Félix do Xingu,PA,142248,"grid, no station to check",173,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-150014,Xinguara,PA,101265,"grid, no station to check",169,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-150015,Santarém,PA,590165,"grid, no station to check",196,region,Santarém,7.91,5.95,2.29,9.74,rise,,1944,1802
-150016,Itaituba,PA,292005,grid,198,middle,Santarém,5.33,4.85,1.87,7.92,rise,,3576,3395
-150017,Oriximiná,PA,227810,station,214,middle,Santarém,5.33,4.85,1.87,7.92,rise,,3576,3395
-150018,Altamira,PA,321294,"grid, no station to check",192,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-150019,Almeirim - Porto de Moz,PA,81097,"grid, no station to check",199,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-150020,Breves,PA,443258,"grid, no station to check",202,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-150021,Soure-Salvaterra,PA,160637,"grid, no station to check",200,state,PA,2.23,2.52,0.99,4.08,no clear rise,,30344,29683
-160001,Macapá,AP,641316,station,177,region,Macapá,2.83,4.04,-0.18,8.45,cannot tell,the range is too wide,2207,2146
-160002,Laranjal do Jari,AP,49658,"grid, no station to check",191,middle,Macapá,3.09,4.25,0.17,8.5,cannot tell,the range is too wide,2373,2302
-160003,Oiapoque,AP,73666,station,199,state,AP,3.79,4.71,1.15,8.39,cannot tell,the range is too wide,2660,2563
-160004,Porto Grande,AP,45313,"grid, no station to check",192,state,AP,3.79,4.71,1.15,8.39,cannot tell,the range is too wide,2660,2563
-170001,Palmas,TO,365004,grid,186,state,TO,7.52,6.93,3.36,10.62,rise,,5964,5547
-170002,Porto Nacional,TO,124221,"grid, no station to check",177,state,TO,7.52,6.93,3.36,10.62,rise,,5964,5547
-170003,Paraíso do Tocantins,TO,127463,"grid, no station to check",184,state,TO,7.52,6.93,3.36,10.62,rise,,5964,5547
-170004,Miracema do Tocantins,TO,48686,"grid, no station to check",187,state,TO,7.52,6.93,3.36,10.62,rise,,5964,5547
-170005,Araguaína,TO,316562,grid,190,middle,Araguaína,4.58,5.66,1.79,9.68,cannot tell,the range is too wide,2680,2563
-170006,Guaraí,TO,89347,grid,178,middle,Araguaína,4.58,5.66,1.79,9.68,cannot tell,the range is too wide,2680,2563
-170007,Colinas do Tocantins,TO,66061,"grid, no station to check",191,middle,Araguaína,4.58,5.66,1.79,9.68,cannot tell,the range is too wide,2680,2563
-170008,Tocantinópolis,TO,47627,grid,186,middle,Araguaína,4.58,5.66,1.79,9.68,cannot tell,the range is too wide,2680,2563
-170009,Araguatins,TO,139112,grid,186,middle,Araguaína,4.58,5.66,1.79,9.68,cannot tell,the range is too wide,2680,2563
-170010,Gurupi,TO,193787,grid,180,state,TO,7.52,6.93,3.36,10.62,rise,,5964,5547
-170011,Dianópolis,TO,78124,grid,167,state,TO,7.52,6.93,3.36,10.62,rise,,5964,5547
-210001,São Luís,MA,1729769,station,195,region,São Luís,-0.94,-0.37,-2.5,1.81,no clear rise,,7115,7182
-210002,Pinheiro,MA,353397,"grid, no station to check",197,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210003,Chapadinha,MA,278007,grid,194,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210004,Itapecuru Mirim,MA,244038,"grid, no station to check",202,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210005,Viana,MA,251326,"grid, no station to check",198,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210006,Barreirinhas,MA,123203,station,194,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210007,Tutóia - Araioses,MA,177943,"grid, no station to check",196,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210008,Cururupu,MA,126195,"grid, no station to check",202,middle,São Luís,-0.13,0.33,-1.41,2.11,no clear rise,,12501,12517
-210009,Santa Inês,MA,413287,"grid, no station to check",210,region,Santa Inês,-2.06,0.43,-2.94,3.92,no clear rise,,1941,1982
-210010,Bacabal,MA,393775,grid,204,region,Bacabal,5.76,3.88,0.3,7.58,cannot tell,the range is too wide,1776,1679
-210011,Governador Nunes Freire,MA,201794,"grid, no station to check",193,middle,Santa Inês - Bacabal,1.44,2.15,-0.56,4.93,no clear rise,,5285,5210
-210012,Pedreiras,MA,195981,grid,203,middle,Santa Inês - Bacabal,1.44,2.15,-0.56,4.93,no clear rise,,5285,5210
-210013,Caxias,MA,264196,grid,196,middle,Caxias,5.22,5.0,1.33,8.79,cannot tell,dropped in the first run,3547,3371
-210014,Timon,MA,271622,grid,197,middle,Caxias,5.22,5.0,1.33,8.79,cannot tell,dropped in the first run,3547,3371
-210015,Codó,MA,227806,"grid, no station to check",205,middle,Caxias,5.22,5.0,1.33,8.79,cannot tell,dropped in the first run,3547,3371
-210016,Presidente Dutra,MA,240252,"grid, no station to check",186,state,MA,2.86,3.03,1.76,4.32,cannot tell,dropped in the first run,28895,28091
-210017,São João dos Patos,MA,147396,"grid, no station to check",186,state,MA,2.86,3.03,1.76,4.32,cannot tell,dropped in the first run,28895,28091
-210018,Colinas,MA,81425,grid,179,state,MA,2.86,3.03,1.76,4.32,cannot tell,dropped in the first run,28895,28091
-210019,Imperatriz,MA,556239,grid,195,region,Imperatriz,6.65,6.88,3.55,10.32,rise,,2599,2437
-210020,Barra do Corda,MA,275492,grid,187,middle,Imperatriz,8.24,7.38,4.47,10.37,rise,,5578,5153
-210021,Açailândia,MA,228960,"grid, no station to check",188,middle,Imperatriz,8.24,7.38,4.47,10.37,rise,,5578,5153
-210022,Balsas,MA,242454,grid,187,middle,Imperatriz,8.24,7.38,4.47,10.37,rise,,5578,5153
-220001,Teresina,PI,1176851,grid,197,region,Teresina,4.93,6.18,3.18,9.26,rise,,5542,5281
-220002,Amarante - Água Branca - Regeneração,PI,156623,grid,195,middle,Teresina,6.51,6.83,4.03,9.7,rise,,8263,7758
-220003,Campo Maior,PI,143015,"grid, no station to check",196,middle,Teresina,6.51,6.83,4.03,9.7,rise,,8263,7758
-220004,Valença do Piauí,PI,83146,grid,190,middle,Teresina,6.51,6.83,4.03,9.7,rise,,8263,7758
-220005,Barras,PI,96239,grid,205,middle,Teresina,6.51,6.83,4.03,9.7,rise,,8263,7758
-220006,Parnaíba,PI,304735,station,188,middle,Parnaíba,3.1,4.88,1.27,8.62,cannot tell,the range is too wide,2929,2841
-220007,Piripiri,PI,185124,station,179,middle,Parnaíba,3.1,4.88,1.27,8.62,cannot tell,the range is too wide,2929,2841
-220008,Esperantina,PI,150279,grid,199,middle,Parnaíba,3.1,4.88,1.27,8.62,cannot tell,the range is too wide,2929,2841
-220009,Picos,PI,293367,grid,181,middle,Picos,10.15,9.29,5.37,13.35,rise,,2756,2502
-220010,Paulistana,PI,79736,grid,195,middle,Picos,10.15,9.29,5.37,13.35,rise,,2756,2502
-220011,Oeiras,PI,70118,grid,186,middle,Picos,10.15,9.29,5.37,13.35,rise,,2756,2502
-220012,Simplício Mendes,PI,43024,grid,179,middle,Picos,10.15,9.29,5.37,13.35,rise,,2756,2502
-220013,São Raimundo Nonato,PI,117124,grid,180,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-220014,São João do Piauí,PI,49915,grid,175,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-220015,Corrente,PI,121029,"grid, no station to check",177,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-220016,Bom Jesus,PI,77589,grid,181,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-220017,Floriano,PI,130429,grid,186,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-220018,Uruçuí,PI,66185,grid,193,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-220019,Canto do Buriti,PI,48089,"grid, no station to check",181,state,PI,7.34,7.17,5.1,9.27,rise,,16829,15678
-230001,Fortaleza,CE,4175741,station,176,region,Fortaleza,1.11,1.23,-0.29,2.77,no clear rise,,18996,18787
-230002,Itapipoca,CE,316868,station,201,middle,Fortaleza,1.12,1.35,-0.1,2.82,no clear rise,,22966,22712
-230003,Redenção-Acarape,CE,231564,"grid, no station to check",152,middle,Fortaleza,1.12,1.35,-0.1,2.82,no clear rise,,22966,22712
-230004,Canindé,CE,194530,"grid, no station to check",154,middle,Fortaleza,1.12,1.35,-0.1,2.82,no clear rise,,22966,22712
-230005,Itapagé,CE,151885,station,167,middle,Fortaleza,1.12,1.35,-0.1,2.82,no clear rise,,22966,22712
-230006,Quixadá,CE,340435,station,172,middle,Quixadá,4.95,4.88,2.17,7.67,rise,,5234,4987
-230007,Russas - Limoeiro do Norte,CE,393262,station,206,region,Russas - Limoeiro do Norte,4.67,4.84,1.16,8.65,cannot tell,the range is too wide,2560,2446
-230008,Aracati,CE,161728,station,206,middle,Quixadá,4.95,4.88,2.17,7.67,rise,,5234,4987
-230009,Iguatu,CE,308067,station,196,region,Iguatu,6.55,6.23,2.5,10.09,rise,,2086,1958
-230010,Icó,CE,109782,station,196,middle,Iguatu,6.97,6.2,2.79,9.71,rise,,2833,2649
-230011,Juazeiro do Norte,CE,910888,grid,173,region,Juazeiro do Norte,6.36,6.12,3.36,8.96,rise,,4484,4216
-230012,Brejo Santo,CE,194220,grid,188,middle,Juazeiro do Norte,6.28,5.97,3.44,8.58,rise,,5493,5168
-230013,Crateús,CE,265663,station,201,region,Crateús,1.29,3.13,-0.71,7.11,cannot tell,the range is too wide,1734,1712
-230014,Tauá,CE,105562,grid,176,middle,Crateús,3.47,3.88,0.42,7.47,cannot tell,the range is too wide,2285,2208
-230015,Sobral,CE,619326,station,174,region,Sobral,2.76,3.42,-0.13,7.11,cannot tell,the range is too wide,2880,2803
-230016,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,CE,433883,"grid, no station to check",199,region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,0.94,2.48,-0.83,5.91,cannot tell,the range is too wide,2174,2154
-230017,Acaraú,CE,239539,station,189,middle,Sobral,3.09,3.4,0.82,6.05,cannot tell,the range is too wide,6768,6565
-230018,Camocim,CE,149268,"grid, no station to check",183,middle,Sobral,3.09,3.4,0.82,6.05,cannot tell,the range is too wide,6768,6565
-240001,Natal,RN,1702162,station,184,region,Natal,2.78,3.05,0.48,5.7,cannot tell,the range is too wide,7386,7186
-240002,Santo Antônio - Passa e Fica - Nova Cruz,RN,138942,station,182,middle,Natal,3.06,3.38,1.06,5.75,cannot tell,the range is too wide,9924,9629
-240003,Canguaretama,RN,140797,station,185,middle,Natal,3.06,3.38,1.06,5.75,cannot tell,the range is too wide,9924,9629
-240004,Santa Cruz,RN,95350,station,171,middle,Natal,3.06,3.38,1.06,5.75,cannot tell,the range is too wide,9924,9629
-240005,João Câmara,RN,73727,"grid, no station to check",165,middle,Natal,3.06,3.38,1.06,5.75,cannot tell,the range is too wide,9924,9629
-240006,São Paulo do Potengi,RN,65490,station,181,middle,Natal,3.06,3.38,1.06,5.75,cannot tell,the range is too wide,9924,9629
-240007,Caicó,RN,178783,grid,188,state,RN,3.88,4.16,2.16,6.2,rise,,16551,15933
-240008,Currais Novos,RN,115372,"grid, no station to check",175,state,RN,3.88,4.16,2.16,6.2,rise,,16551,15933
-240009,Mossoró,RN,487546,station,178,middle,Mossoró,5.41,5.3,1.98,8.73,rise,,4928,4675
-240010,Pau dos Ferros,RN,234898,"grid, no station to check",168,middle,Mossoró,5.41,5.3,1.98,8.73,rise,,4928,4675
-240011,Açu,RN,230670,"grid, no station to check",175,middle,Mossoró,5.41,5.3,1.98,8.73,rise,,4928,4675
-250001,João Pessoa,PB,1533629,station,195,region,João Pessoa,1.77,2.38,-1.09,5.96,cannot tell,the range is too wide,7100,6976
-250002,Guarabira,PB,312731,grid,186,region,Guarabira,0.96,2.1,-1.55,5.88,cannot tell,the range is too wide,1829,1812
-250003,Mamanguape - Rio Tinto,PB,154157,station,177,middle,João Pessoa,1.87,2.54,-0.37,5.54,cannot tell,the range is too wide,10072,9887
-250004,Itabaiana,PB,64740,"grid, no station to check",178,middle,João Pessoa,1.87,2.54,-0.37,5.54,cannot tell,the range is too wide,10072,9887
-250005,Campina Grande,PB,986727,station,167,region,Campina Grande,4.4,4.42,1.59,7.34,rise,,4363,4179
-250006,Cuité - Nova Floresta,PB,89774,station,176,middle,Campina Grande,4.31,4.35,1.85,6.91,rise,,5587,5356
-250007,Monteiro,PB,57496,station,181,middle,Campina Grande,4.31,4.35,1.85,6.91,rise,,5587,5356
-250008,Sumé,PB,53726,station,185,middle,Campina Grande,4.31,4.35,1.85,6.91,rise,,5587,5356
-250009,Patos,PB,263640,grid,190,middle,Patos,3.48,3.77,0.71,6.91,cannot tell,the range is too wide,3698,3574
-250010,Itaporanga,PB,120592,"grid, no station to check",194,middle,Patos,3.48,3.77,0.71,6.91,cannot tell,the range is too wide,3698,3574
-250011,Catolé do Rocha - São Bento,PB,118162,station,196,middle,Patos,3.48,3.77,0.71,6.91,cannot tell,the range is too wide,3698,3574
-250012,Pombal,PB,67087,station,196,middle,Patos,3.48,3.77,0.71,6.91,cannot tell,the range is too wide,3698,3574
-250013,Princesa Isabel,PB,59487,grid,180,middle,Patos,3.48,3.77,0.71,6.91,cannot tell,the range is too wide,3698,3574
-250014,Sousa,PB,143374,station,192,middle,Sousa - Cajazeiras,5.51,5.11,1.27,9.09,cannot tell,dropped in the first run,1852,1755
-250015,Cajazeiras,PB,157506,station,195,middle,Sousa - Cajazeiras,5.51,5.11,1.27,9.09,cannot tell,dropped in the first run,1852,1755
-260001,Recife,PE,4032099,grid,184,region,Recife,1.49,1.59,0.16,3.03,no clear rise,,21028,20719
-260002,Goiana ¿ Timbaúba,PE,341911,station,194,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260003,Palmares,PE,202011,grid,185,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260004,Limoeiro,PE,218363,grid,174,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260005,Vitória de Santo Antão,PE,215673,grid,174,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260006,Carpina,PE,183078,grid,177,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260007,Barreiros - Sirinhaém,PE,145888,grid,179,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260008,Surubim,PE,141284,grid,178,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-260009,Caruaru,PE,1145016,station,179,region,Caruaru,5.43,5.28,2.76,7.86,rise,,5764,5467
-260010,Garanhuns,PE,563931,grid,169,region,Garanhuns,1.02,3.12,-0.23,6.58,cannot tell,the range is too wide,2795,2767
-260011,Arcoverde,PE,398619,grid,177,middle,Caruaru,5.17,5.3,3.16,7.48,cannot tell,dropped in the first run,12017,11426
-260012,Belo Jardim ¿ Pesqueira,PE,259346,station,180,middle,Caruaru,5.17,5.3,3.16,7.48,cannot tell,dropped in the first run,12017,11426
-260013,Serra Talhada,PE,336344,grid,186,middle,Serra Talhada,11.01,9.05,5.14,13.1,cannot tell,dropped in the first run,2966,2672
-260014,Afogados da Ingazeira,PE,193718,"grid, no station to check",183,middle,Serra Talhada,11.01,9.05,5.14,13.1,cannot tell,dropped in the first run,2966,2672
-260015,Petrolina,PE,541850,grid,187,middle,Petrolina,8.58,7.75,4.21,11.4,rise,,4646,4279
-260016,Araripina,PE,337186,"grid, no station to check",190,middle,Petrolina,8.58,7.75,4.21,11.4,rise,,4646,4279
-260017,Salgueiro,PE,188329,"grid, no station to check",193,middle,Petrolina,8.58,7.75,4.21,11.4,rise,,4646,4279
-260018,Escada - Ribeirão,PE,138530,grid,177,middle,Recife,1.59,1.88,0.45,3.32,no clear rise,,29777,29310
-270001,Maceió,AL,1311716,grid,193,region,Maceió,2.56,3.46,0.74,6.24,cannot tell,the range is too wide,6216,6061
-270002,Porto Calvo - São Luís do Quitunde,AL,198237,grid,178,middle,Maceió,3.73,4.08,1.74,6.48,rise,,9924,9568
-270003,Penedo,AL,181131,station,175,middle,Maceió,3.73,4.08,1.74,6.48,rise,,9924,9568
-270004,São Miguel dos Campos,AL,137703,grid,173,middle,Maceió,3.73,4.08,1.74,6.48,rise,,9924,9568
-270005,União dos Palmares,AL,143281,"grid, no station to check",179,middle,Maceió,3.73,4.08,1.74,6.48,rise,,9924,9568
-270006,Atalaia,AL,106463,grid,177,middle,Maceió,3.73,4.08,1.74,6.48,rise,,9924,9568
-270007,Arapiraca,AL,563116,grid,167,region,Arapiraca,7.04,7.11,3.78,10.55,rise,,2549,2381
-270008,Palmeira dos Índios,AL,170032,grid,170,middle,Arapiraca,7.42,7.06,4.0,10.21,rise,,5323,4955
-270009,Delmiro Gouveia,AL,152298,"grid, no station to check",168,middle,Arapiraca,7.42,7.06,4.0,10.21,rise,,5323,4955
-270010,Santana do Ipanema,AL,140222,grid,171,middle,Arapiraca,7.42,7.06,4.0,10.21,rise,,5323,4955
-270011,Pão de Açúcar - Olho d'Água das Flores ¿ Batalha,AL,116929,grid,167,middle,Arapiraca,7.42,7.06,4.0,10.21,rise,,5323,4955
-280001,Aracaju,SE,1212779,station,184,region,Aracaju,5.66,5.03,2.08,8.07,rise,,4855,4595
-280002,Estância,SE,237650,grid,175,middle,Aracaju,4.29,4.61,1.79,7.51,rise,,6575,6305
-280003,Propriá,SE,151062,station,174,middle,Aracaju,4.29,4.61,1.79,7.51,rise,,6575,6305
-280004,Itabaiana,SE,262380,grid,174,middle,Itabaiana,5.78,5.77,2.2,9.45,rise,,3152,2980
-280005,Lagarto,SE,265581,grid,172,middle,Itabaiana,5.78,5.77,2.2,9.45,rise,,3152,2980
-280006,Nossa Senhora da Glória,SE,177803,grid,168,middle,Itabaiana,5.78,5.77,2.2,9.45,rise,,3152,2980
-290001,Salvador,BA,3694661,station,238,region,Salvador,1.92,2.21,0.62,3.83,no clear rise,,22056,21640
-290002,Alagoinhas,BA,487024,"grid, no station to check",188,region,Alagoinhas,3.14,3.62,0.03,7.33,cannot tell,the range is too wide,2395,2322
-290003,Santo Antônio de Jesus,BA,298253,grid,186,middle,Santo Antônio de Jesus,1.43,2.72,0.06,5.45,cannot tell,the range is too wide,4965,4895
-290004,Cruz das Almas,BA,282128,grid,183,middle,Santo Antônio de Jesus,1.43,2.72,0.06,5.45,cannot tell,dropped in the first run,4965,4895
-290005,Valença,BA,236402,grid,184,middle,Santo Antônio de Jesus,1.43,2.72,0.06,5.45,cannot tell,dropped in the first run,4965,4895
-290006,Nazaré ¿ Maragogipe,BA,174133,station,238,middle,Santo Antônio de Jesus,1.43,2.72,0.06,5.45,cannot tell,dropped in the first run,4965,4895
-290007,Ilhéus ¿ Itabuna,BA,671620,grid,189,region,Ilhéus - Itabuna,2.35,3.3,0.3,6.39,cannot tell,the range is too wide,4182,4086
-290008,Teixeira de Freitas,BA,453234,"grid, no station to check",185,region,Teixeira de Freitas,3.67,4.1,0.79,7.53,cannot tell,the range is too wide,2218,2139
-290009,Eunápolis - Porto Seguro,BA,422152,grid,183,middle,Ilhéus - Itabuna,3.14,4.0,1.4,6.66,cannot tell,the range is too wide,8894,8624
-290010,Camacan,BA,129372,grid,181,middle,Ilhéus - Itabuna,3.14,4.0,1.4,6.66,cannot tell,the range is too wide,8894,8624
-290011,Vitória da Conquista,BA,913410,grid,181,region,Vitória da Conquista,4.76,5.73,2.83,8.72,rise,,3983,3802
-290012,Jequié,BA,362962,grid,179,region,Jequié,6.52,6.87,3.38,10.47,rise,,1936,1817
-290013,Brumado,BA,237373,grid,182,middle,Vitória da Conquista,6.48,6.62,4.32,8.97,rise,,8890,8349
-290014,Ipiaú,BA,216802,grid,181,middle,Vitória da Conquista,6.48,6.62,4.32,8.97,rise,,8890,8349
-290015,Itapetinga,BA,145680,grid,174,middle,Vitória da Conquista,6.48,6.62,4.32,8.97,rise,,8890,8349
-290016,Guanambi,BA,483716,grid,181,middle,Guanambi,16.3,13.46,9.96,17.08,rise,,3272,2813
-290017,Bom Jesus da Lapa,BA,227733,grid,172,middle,Guanambi,16.3,13.46,9.96,17.08,rise,,3272,2813
-290018,Barreiras,BA,559437,grid,174,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290019,Santa Maria da Vitoria,BA,145285,grid,177,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290020,Irecê,BA,414519,grid,182,region,Irecê,6.14,8.14,4.28,12.14,rise,,1844,1737
-290021,Xique-Xique ¿ Barra,BA,222990,grid,170,middle,Irecê,10.48,9.56,6.22,12.99,rise,,2919,2642
-290022,Juazeiro,BA,576304,grid,187,middle,Juazeiro,10.68,9.71,6.41,13.11,rise,,4088,3694
-290023,Senhor do Bonfim,BA,307477,grid,188,middle,Juazeiro,10.68,9.71,6.41,13.11,rise,,4088,3694
-290024,Paulo Afonso,BA,198847,"grid, no station to check",169,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290025,Ribeira do Pombal,BA,199891,grid,175,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290026,Euclides da Cunha,BA,197793,grid,173,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290027,Cícero Dantas,BA,121082,station,199,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290028,Jeremoabo,BA,96783,"grid, no station to check",165,state,BA,5.53,5.55,4.41,6.69,cannot tell,dropped in the first run,74676,70766
-290029,Feira de Santana,BA,1285867,grid,189,region,Feira de Santana,6.11,6.6,3.74,9.54,rise,,5798,5464
-290030,Jacobina,BA,323338,grid,191,middle,Feira de Santana,7.13,7.18,4.73,9.69,rise,,11115,10375
-290031,Itaberaba,BA,218972,grid,174,middle,Feira de Santana,7.13,7.18,4.73,9.69,rise,,11115,10375
-290032,Conceição do Coité,BA,207473,grid,178,middle,Feira de Santana,7.13,7.18,4.73,9.69,rise,,11115,10375
-290033,Serrinha,BA,188447,grid,185,middle,Feira de Santana,7.13,7.18,4.73,9.69,rise,,11115,10375
-290034,Seabra,BA,188312,station,189,middle,Feira de Santana,7.13,7.18,4.73,9.69,rise,,11115,10375
-310001,Belo Horizonte,MG,5314044,grid,172,middle,Belo Horizonte,10.1,10.03,6.35,13.84,rise,,25733,23373
-310002,Sete Lagoas,MG,427628,grid,165,middle,Belo Horizonte,10.1,10.03,6.35,13.84,rise,,25733,23373
-310003,Santa Bárbara - Ouro Preto,MG,270190,grid,174,middle,Belo Horizonte,10.1,10.03,6.35,13.84,rise,,25733,23373
-310004,Curvelo,MG,185032,grid,172,middle,Belo Horizonte,10.1,10.03,6.35,13.84,rise,,25733,23373
-310005,Itabira,MG,153937,"grid, no station to check",178,middle,Belo Horizonte,10.1,10.03,6.35,13.84,rise,,25733,23373
-310006,Montes Claros,MG,773541,grid,172,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310007,Janaúba,MG,217695,grid,176,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310008,Salinas,MG,187679,grid,181,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310009,Januária,MG,146779,grid,172,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310010,Pirapora,MG,136929,grid,180,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310011,São Francisco,MG,107905,"grid, no station to check",164,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310012,Espinosa,MG,93280,grid,179,middle,Montes Claros,19.1,16.61,13.32,20.01,cannot tell,the second method disagrees,7473,6275
-310013,Teófilo Otoni,MG,458840,grid,181,region,Teófilo Otoni,6.08,8.02,4.81,11.34,rise,,2977,2806
-310014,Capelinha,MG,164822,grid,168,middle,Teófilo Otoni,9.43,9.55,6.56,12.62,rise,,6474,5916
-310015,Almenara,MG,165878,grid,181,middle,Teófilo Otoni,9.43,9.55,6.56,12.62,rise,,6474,5916
-310016,Diamantina,MG,130065,grid,171,middle,Teófilo Otoni,9.43,9.55,6.56,12.62,rise,,6474,5916
-310017,Araçuaí,MG,95311,"grid, no station to check",184,middle,Teófilo Otoni,9.43,9.55,6.56,12.62,rise,,6474,5916
-310018,Pedra Azul,MG,93268,grid,184,middle,Teófilo Otoni,9.43,9.55,6.56,12.62,rise,,6474,5916
-310019,Águas Formosas,MG,48328,"grid, no station to check",186,middle,Teófilo Otoni,9.43,9.55,6.56,12.62,rise,,6474,5916
-310020,Governador Valadares,MG,429535,grid,180,region,Governador Valadares,9.96,8.52,4.77,12.4,rise,,2549,2318
-310021,Guanhães,MG,186998,grid,175,middle,Governador Valadares,6.81,7.74,4.46,11.13,rise,,4211,3943
-310022,Mantena,MG,61470,grid,180,middle,Governador Valadares,6.81,7.74,4.46,11.13,rise,,4211,3943
-310023,Aimorés - Resplendor,MG,60070,grid,192,middle,Governador Valadares,6.81,7.74,4.46,11.13,rise,,4211,3943
-310024,Ipatinga,MG,618861,grid,189,region,Ipatinga,4.64,5.79,2.21,9.48,cannot tell,the range is too wide,2922,2792
+110001,Porto Velho,RO,626607,grid,174,region,Porto Velho,3.78,3.85,0.19,7.65,cannot tell,the range is too wide,2109,2032
+110002,Ariquemes,RO,202742,station,181,middle,Porto Velho,2.57,3.82,-0.12,7.91,cannot tell,the range is too wide,3206,3126
+110003,Jaru,RO,114828,"grid, no station to check",180,middle,Porto Velho,2.57,3.82,-0.12,7.91,cannot tell,the range is too wide,3206,3126
+110004,Ji-Paraná,RO,318471,"grid, no station to check",172,middle,Ji-Paraná,6.32,6.05,2.28,9.96,cannot tell,depends on November 2023,2703,2542
+110005,Cacoal,RO,324457,grid,163,middle,Ji-Paraná,6.32,6.05,2.28,9.96,cannot tell,depends on November 2023,2703,2542
+110006,Vilhena,RO,170233,grid,157,middle,Ji-Paraná,6.32,6.05,2.28,9.96,cannot tell,depends on November 2023,2703,2542
+120001,Rio Branco,AC,487051,grid,175,middle,Rio Branco,0.87,2.37,-1.5,6.4,cannot tell,the range is too wide,1954,1937
+120002,Brasiléia,AC,76155,grid,168,middle,Rio Branco,0.87,2.37,-1.5,6.4,cannot tell,the range is too wide,1954,1937
+120003,Sena Madureira,AC,64512,"grid, no station to check",167,middle,Rio Branco,0.87,2.37,-1.5,6.4,cannot tell,the range is too wide,1954,1937
+120004,Cruzeiro do Sul,AC,165140,"grid, no station to check",160,state,AC,1.71,3.17,-0.01,6.45,cannot tell,the range is too wide,2630,2586
+120005,Tarauacá,AC,94936,station,194,state,AC,1.71,3.17,-0.01,6.45,cannot tell,the range is too wide,2630,2586
+130001,Manaus,AM,2633985,grid,194,region,Manaus,5.43,5.79,3.19,8.46,rise,,8574,8132
+130002,São Gabriel da Cachoeira,AM,89888,station,205,middle,Manaus,5.97,5.82,3.19,8.53,rise,,9816,9263
+130003,Coari,AM,139007,grid,190,middle,Manaus,5.97,5.82,3.19,8.53,rise,,9816,9263
+130004,Manacapuru,AM,154651,grid,201,middle,Manaus,5.97,5.82,3.19,8.53,rise,,9816,9263
+130005,Tefé,AM,238734,"grid, no station to check",184,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+130006,Tabatinga,AM,230221,"grid, no station to check",189,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+130007,Eirunepé,AM,106387,"grid, no station to check",181,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+130008,Lábrea,AM,148722,grid,174,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+130009,Manicoré,AM,170424,grid,169,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+130010,Parintins,AM,251246,grid,201,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+130011,Itacoatiara,AM,197661,grid,195,state,AM,5.04,5.22,2.89,7.6,rise,,13035,12409
+140001,Boa Vista,RR,583079,station,209,region,Boa Vista,2.76,3.37,-0.69,7.59,cannot tell,the range is too wide,1815,1766
+140002,Pacaraima,RR,74496,"grid, no station to check",207,middle,Boa Vista,2.43,3.36,-0.48,7.35,cannot tell,the range is too wide,1999,1952
+140003,Rorainópolis,RR,69278,"grid, no station to check",197,state,RR,2.12,3.59,0.23,7.06,cannot tell,dropped in the first run,2239,2192
+140004,Caracaraí,RR,34159,"grid, no station to check",190,state,RR,2.12,3.59,0.23,7.06,cannot tell,dropped in the first run,2239,2192
+150001,Belém,PA,2645004,grid,185,region,Belém,0.91,1.14,-0.94,3.26,no clear rise,,11569,11465
+150002,Cametá,PA,244290,station,196,middle,Belém,0.99,1.38,-0.71,3.51,no clear rise,,13434,13302
+150003,Abaetetuba,PA,411306,"grid, no station to check",191,middle,Belém,0.99,1.38,-0.71,3.51,no clear rise,,13434,13302
+150004,Castanhal,PA,546670,grid,202,region,Castanhal,4.88,4.1,0.7,7.61,cannot tell,the range is too wide,2192,2090
+150005,Bragança,PA,314745,station,138,middle,Castanhal,3.37,3.45,0.88,6.08,cannot tell,the range is too wide,5027,4863
+150006,Capanema,PA,210821,station,138,middle,Castanhal,3.37,3.45,0.88,6.08,cannot tell,the range is too wide,5027,4863
+150007,Paragominas,PA,306941,grid,199,middle,Castanhal,3.37,3.45,0.88,6.08,cannot tell,the range is too wide,5027,4863
+150008,Capitão Poço,PA,126460,grid,189,middle,Castanhal,3.37,3.45,0.88,6.08,cannot tell,the range is too wide,5027,4863
+150009,Marabá,PA,568095,grid,192,region,Marabá,0.95,2.08,-1.35,5.64,cannot tell,the range is too wide,2132,2112
+150010,Parauapebas,PA,454980,grid,178,middle,Marabá,2.81,3.05,0.17,6.02,cannot tell,the range is too wide,4273,4156
+150011,Tucuruí,PA,334592,grid,194,middle,Marabá,2.81,3.05,0.17,6.02,cannot tell,the range is too wide,4273,4156
+150012,Redenção,PA,232641,"grid, no station to check",178,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+150013,Tucumã - São Félix do Xingu,PA,142248,"grid, no station to check",173,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+150014,Xinguara,PA,101265,"grid, no station to check",169,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+150015,Santarém,PA,590165,"grid, no station to check",196,region,Santarém,7.92,6.41,2.72,10.23,rise,,1944,1801
+150016,Itaituba,PA,292005,grid,198,middle,Santarém,6.33,5.65,2.65,8.74,cannot tell,the second method disagrees,3582,3369
+150017,Oriximiná,PA,227810,station,202,middle,Santarém,6.33,5.65,2.65,8.74,cannot tell,the second method disagrees,3582,3369
+150018,Altamira,PA,321294,"grid, no station to check",192,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+150019,Almeirim - Porto de Moz,PA,81097,"grid, no station to check",199,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+150020,Breves,PA,443258,"grid, no station to check",202,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+150021,Soure-Salvaterra,PA,160637,"grid, no station to check",200,state,PA,2.45,2.75,1.18,4.34,no clear rise,,30546,29815
+160001,Macapá,AP,641316,station,177,region,Macapá,1.94,3.25,-0.74,7.4,cannot tell,the range is too wide,2192,2150
+160002,Laranjal do Jari,AP,49658,"grid, no station to check",191,middle,Macapá,2.25,3.53,-0.33,7.53,cannot tell,the range is too wide,2358,2306
+160003,Oiapoque,AP,73666,station,208,state,AP,3.0,4.17,0.75,7.7,cannot tell,the range is too wide,2650,2573
+160004,Porto Grande,AP,45313,"grid, no station to check",192,state,AP,3.0,4.17,0.75,7.7,cannot tell,the range is too wide,2650,2573
+170001,Palmas,TO,365004,grid,186,state,TO,7.52,6.93,3.37,10.61,rise,,5964,5547
+170002,Porto Nacional,TO,124221,"grid, no station to check",177,state,TO,7.52,6.93,3.37,10.61,rise,,5964,5547
+170003,Paraíso do Tocantins,TO,127463,"grid, no station to check",184,state,TO,7.52,6.93,3.37,10.61,rise,,5964,5547
+170004,Miracema do Tocantins,TO,48686,"grid, no station to check",187,state,TO,7.52,6.93,3.37,10.61,rise,,5964,5547
+170005,Araguaína,TO,316562,grid,190,middle,Araguaína,4.58,5.67,1.8,9.68,cannot tell,the range is too wide,2680,2563
+170006,Guaraí,TO,89347,grid,178,middle,Araguaína,4.58,5.67,1.8,9.68,cannot tell,the range is too wide,2680,2563
+170007,Colinas do Tocantins,TO,66061,"grid, no station to check",191,middle,Araguaína,4.58,5.67,1.8,9.68,cannot tell,the range is too wide,2680,2563
+170008,Tocantinópolis,TO,47627,grid,186,middle,Araguaína,4.58,5.67,1.8,9.68,cannot tell,the range is too wide,2680,2563
+170009,Araguatins,TO,139112,grid,186,middle,Araguaína,4.58,5.67,1.8,9.68,cannot tell,the range is too wide,2680,2563
+170010,Gurupi,TO,193787,grid,180,state,TO,7.52,6.93,3.37,10.61,rise,,5964,5547
+170011,Dianópolis,TO,78124,grid,167,state,TO,7.52,6.93,3.37,10.61,rise,,5964,5547
+210001,São Luís,MA,1729769,station,194,region,São Luís,-1.04,-0.44,-2.58,1.75,no clear rise,,7048,7122
+210002,Pinheiro,MA,353397,"grid, no station to check",197,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210003,Chapadinha,MA,278007,grid,194,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210004,Itapecuru Mirim,MA,244038,"grid, no station to check",202,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210005,Viana,MA,251326,"grid, no station to check",198,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210006,Barreirinhas,MA,123203,station,196,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210007,Tutóia - Araioses,MA,177943,"grid, no station to check",196,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210008,Cururupu,MA,126195,"grid, no station to check",202,middle,São Luís,-0.16,0.32,-1.44,2.11,no clear rise,,12441,12461
+210009,Santa Inês,MA,413287,"grid, no station to check",210,region,Santa Inês,-2.04,0.43,-2.95,3.93,no clear rise,,1941,1982
+210010,Bacabal,MA,393775,grid,204,region,Bacabal,5.78,3.92,0.33,7.63,cannot tell,the range is too wide,1776,1679
+210011,Governador Nunes Freire,MA,201794,"grid, no station to check",193,middle,Santa Inês - Bacabal,1.45,2.17,-0.53,4.95,no clear rise,,5285,5209
+210012,Pedreiras,MA,195981,grid,203,middle,Santa Inês - Bacabal,1.45,2.17,-0.53,4.95,no clear rise,,5285,5209
+210013,Caxias,MA,264196,grid,196,middle,Caxias,5.24,5.02,1.36,8.81,cannot tell,dropped in the first run,3547,3370
+210014,Timon,MA,271622,grid,197,middle,Caxias,5.24,5.02,1.36,8.81,cannot tell,dropped in the first run,3547,3370
+210015,Codó,MA,227806,"grid, no station to check",205,middle,Caxias,5.24,5.02,1.36,8.81,cannot tell,dropped in the first run,3547,3370
+210016,Presidente Dutra,MA,240252,"grid, no station to check",186,state,MA,2.86,3.04,1.76,4.34,cannot tell,dropped in the first run,28835,28032
+210017,São João dos Patos,MA,147396,"grid, no station to check",186,state,MA,2.86,3.04,1.76,4.34,cannot tell,dropped in the first run,28835,28032
+210018,Colinas,MA,81425,grid,179,state,MA,2.86,3.04,1.76,4.34,cannot tell,dropped in the first run,28835,28032
+210019,Imperatriz,MA,556239,grid,195,region,Imperatriz,6.66,6.9,3.56,10.34,rise,,2599,2437
+210020,Barra do Corda,MA,275492,grid,187,middle,Imperatriz,8.25,7.39,4.48,10.38,rise,,5578,5153
+210021,Açailândia,MA,228960,"grid, no station to check",188,middle,Imperatriz,8.25,7.39,4.48,10.38,rise,,5578,5153
+210022,Balsas,MA,242454,grid,187,middle,Imperatriz,8.25,7.39,4.48,10.38,rise,,5578,5153
+220001,Teresina,PI,1176851,grid,197,region,Teresina,4.88,6.09,3.09,9.18,rise,,5542,5284
+220002,Amarante - Água Branca - Regeneração,PI,156623,"grid, no station to check",195,middle,Teresina,6.46,6.73,3.94,9.6,rise,,8263,7762
+220003,Campo Maior,PI,143015,"grid, no station to check",196,middle,Teresina,6.46,6.73,3.94,9.6,rise,,8263,7762
+220004,Valença do Piauí,PI,83146,grid,190,middle,Teresina,6.46,6.73,3.94,9.6,rise,,8263,7762
+220005,Barras,PI,96239,grid,205,middle,Teresina,6.46,6.73,3.94,9.6,rise,,8263,7762
+220006,Parnaíba,PI,304735,station,196,middle,Parnaíba,1.63,3.85,0.28,7.56,cannot tell,the range is too wide,3007,2959
+220007,Piripiri,PI,185124,station,187,middle,Parnaíba,1.63,3.85,0.28,7.56,cannot tell,the range is too wide,3007,2959
+220008,Esperantina,PI,150279,grid,199,middle,Parnaíba,1.63,3.85,0.28,7.56,cannot tell,the range is too wide,3007,2959
+220009,Picos,PI,293367,grid,181,middle,Picos,10.11,9.15,5.25,13.2,rise,,2756,2503
+220010,Paulistana,PI,79736,grid,195,middle,Picos,10.11,9.15,5.25,13.2,rise,,2756,2503
+220011,Oeiras,PI,70118,grid,186,middle,Picos,10.11,9.15,5.25,13.2,rise,,2756,2503
+220012,Simplício Mendes,PI,43024,grid,179,middle,Picos,10.11,9.15,5.25,13.2,rise,,2756,2503
+220013,São Raimundo Nonato,PI,117124,grid,180,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+220014,São João do Piauí,PI,49915,grid,175,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+220015,Corrente,PI,121029,"grid, no station to check",177,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+220016,Bom Jesus,PI,77589,grid,181,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+220017,Floriano,PI,130429,grid,186,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+220018,Uruçuí,PI,66185,grid,193,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+220019,Canto do Buriti,PI,48089,"grid, no station to check",181,state,PI,6.99,6.86,4.8,8.96,rise,,16907,15802
+230001,Fortaleza,CE,4175741,station,170,region,Fortaleza,1.25,1.35,-0.16,2.88,no clear rise,,18516,18287
+230002,Itapipoca,CE,316868,station,204,middle,Fortaleza,1.21,1.44,0.01,2.9,no clear rise,,22506,22237
+230003,Redenção-Acarape,CE,231564,"grid, no station to check",152,middle,Fortaleza,1.21,1.44,0.01,2.9,no clear rise,,22506,22237
+230004,Canindé,CE,194530,"grid, no station to check",154,middle,Fortaleza,1.21,1.44,0.01,2.9,no clear rise,,22506,22237
+230005,Itapagé,CE,151885,station,167,middle,Fortaleza,1.21,1.44,0.01,2.9,no clear rise,,22506,22237
+230006,Quixadá,CE,340435,station,150,middle,Quixadá,4.68,4.7,1.9,7.58,rise,,5099,4871
+230007,Russas - Limoeiro do Norte,CE,393262,station,212,region,Russas - Limoeiro do Norte,4.83,4.82,1.18,8.58,cannot tell,the range is too wide,2628,2507
+230008,Aracati,CE,161728,station,220,middle,Quixadá,4.68,4.7,1.9,7.58,rise,,5099,4871
+230009,Iguatu,CE,308067,grid,172,region,Iguatu,5.52,5.92,1.97,10.02,cannot tell,the range is too wide,1745,1654
+230010,Icó,CE,109782,station,215,middle,Iguatu,7.71,6.63,3.03,10.35,rise,,2575,2391
+230011,Juazeiro do Norte,CE,910888,grid,173,region,Juazeiro do Norte,6.36,6.14,3.37,8.99,rise,,4484,4216
+230012,Brejo Santo,CE,194220,grid,188,middle,Juazeiro do Norte,6.29,6.01,3.47,8.61,rise,,5493,5168
+230013,Crateús,CE,265663,station,200,region,Crateús,1.48,3.26,-0.59,7.27,cannot tell,the range is too wide,1725,1700
+230014,Tauá,CE,105562,grid,176,middle,Crateús,3.63,4.04,0.57,7.63,cannot tell,the range is too wide,2276,2196
+230015,Sobral,CE,619326,station,189,region,Sobral,3.9,4.01,0.74,7.38,cannot tell,the range is too wide,3072,2957
+230016,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,CE,433883,"grid, no station to check",199,region,São Benedito - Ipu - Guaraciaba do Norte - Tianguá,0.94,2.57,-0.74,6.0,cannot tell,the range is too wide,2174,2154
+230017,Acaraú,CE,239539,station,185,middle,Sobral,3.53,3.74,1.35,6.19,cannot tell,the range is too wide,6933,6697
+230018,Camocim,CE,149268,"grid, no station to check",183,middle,Sobral,3.53,3.74,1.35,6.19,cannot tell,the range is too wide,6933,6697
+240001,Natal,RN,1702162,station,179,region,Natal,3.13,3.43,0.85,6.09,cannot tell,the range is too wide,7097,6882
+240002,Santo Antônio - Passa e Fica - Nova Cruz,RN,138942,station,179,middle,Natal,3.41,3.71,1.35,6.13,cannot tell,the range is too wide,9610,9293
+240003,Canguaretama,RN,140797,station,183,middle,Natal,3.41,3.71,1.35,6.13,cannot tell,the range is too wide,9610,9293
+240004,Santa Cruz,RN,95350,station,166,middle,Natal,3.41,3.71,1.35,6.13,cannot tell,the range is too wide,9610,9293
+240005,João Câmara,RN,73727,"grid, no station to check",165,middle,Natal,3.41,3.71,1.35,6.13,cannot tell,the range is too wide,9610,9293
+240006,São Paulo do Potengi,RN,65490,station,189,middle,Natal,3.41,3.71,1.35,6.13,cannot tell,the range is too wide,9610,9293
+240007,Caicó,RN,178783,grid,188,state,RN,4.21,4.46,2.44,6.52,rise,,16278,15620
+240008,Currais Novos,RN,115372,"grid, no station to check",175,state,RN,4.21,4.46,2.44,6.52,rise,,16278,15620
+240009,Mossoró,RN,487546,station,180,middle,Mossoró,5.78,5.62,2.31,9.03,rise,,4969,4698
+240010,Pau dos Ferros,RN,234898,"grid, no station to check",168,middle,Mossoró,5.78,5.62,2.31,9.03,rise,,4969,4698
+240011,Açu,RN,230670,"grid, no station to check",175,middle,Mossoró,5.78,5.62,2.31,9.03,rise,,4969,4698
+250001,João Pessoa,PB,1533629,station,196,region,João Pessoa,1.87,2.58,-0.9,6.17,cannot tell,the range is too wide,7083,6953
+250002,Guarabira,PB,312731,grid,186,region,Guarabira,0.96,2.27,-1.38,6.06,cannot tell,the range is too wide,1829,1812
+250003,Mamanguape - Rio Tinto,PB,154157,station,171,middle,João Pessoa,2.05,2.72,-0.19,5.71,cannot tell,the range is too wide,10043,9842
+250004,Itabaiana,PB,64740,"grid, no station to check",178,middle,João Pessoa,2.05,2.72,-0.19,5.71,cannot tell,the range is too wide,10043,9842
+250005,Campina Grande,PB,986727,station,172,region,Campina Grande,4.31,4.24,1.45,7.1,rise,,4479,4294
+250006,Cuité - Nova Floresta,PB,89774,station,195,middle,Campina Grande,4.01,4.14,1.65,6.69,rise,,5836,5611
+250007,Monteiro,PB,57496,station,211,middle,Campina Grande,4.01,4.14,1.65,6.69,rise,,5836,5611
+250008,Sumé,PB,53726,station,214,middle,Campina Grande,4.01,4.14,1.65,6.69,rise,,5836,5611
+250009,Patos,PB,263640,grid,190,middle,Patos,3.75,4.02,0.91,7.23,cannot tell,the range is too wide,3620,3489
+250010,Itaporanga,PB,120592,"grid, no station to check",194,middle,Patos,3.75,4.02,0.91,7.23,cannot tell,the range is too wide,3620,3489
+250011,Catolé do Rocha - São Bento,PB,118162,station,168,middle,Patos,3.75,4.02,0.91,7.23,cannot tell,the range is too wide,3620,3489
+250012,Pombal,PB,67087,station,196,middle,Patos,3.75,4.02,0.91,7.23,cannot tell,the range is too wide,3620,3489
+250013,Princesa Isabel,PB,59487,grid,180,middle,Patos,3.75,4.02,0.91,7.23,cannot tell,the range is too wide,3620,3489
+250014,Sousa,PB,143374,station,192,middle,Sousa - Cajazeiras,6.41,5.72,1.9,9.69,cannot tell,dropped in the first run,1863,1751
+250015,Cajazeiras,PB,157506,station,195,middle,Sousa - Cajazeiras,6.41,5.72,1.9,9.69,cannot tell,dropped in the first run,1863,1751
+260001,Recife,PE,4032099,grid,184,region,Recife,1.49,1.58,0.16,3.02,no clear rise,,21028,20720
+260002,Goiana ¿ Timbaúba,PE,341911,station,198,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260003,Palmares,PE,202011,grid,185,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260004,Limoeiro,PE,218363,grid,174,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260005,Vitória de Santo Antão,PE,215673,grid,174,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260006,Carpina,PE,183078,grid,177,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260007,Barreiros - Sirinhaém,PE,145888,grid,179,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260008,Surubim,PE,141284,grid,178,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+260009,Caruaru,PE,1145016,station,181,region,Caruaru,5.59,5.42,2.84,8.06,rise,,5783,5477
+260010,Garanhuns,PE,563931,grid,169,region,Garanhuns,1.02,3.16,-0.21,6.64,cannot tell,the range is too wide,2795,2767
+260011,Arcoverde,PE,398619,grid,177,middle,Caruaru,5.3,5.42,3.25,7.62,cannot tell,dropped in the first run,12037,11431
+260012,Belo Jardim ¿ Pesqueira,PE,259346,station,181,middle,Caruaru,5.3,5.42,3.25,7.62,cannot tell,dropped in the first run,12037,11431
+260013,Serra Talhada,PE,336344,grid,186,middle,Serra Talhada,11.01,9.05,5.15,13.1,cannot tell,dropped in the first run,2966,2672
+260014,Afogados da Ingazeira,PE,193718,"grid, no station to check",183,middle,Serra Talhada,11.01,9.05,5.15,13.1,cannot tell,dropped in the first run,2966,2672
+260015,Petrolina,PE,541850,grid,187,middle,Petrolina,8.57,7.75,4.22,11.4,rise,,4646,4279
+260016,Araripina,PE,337186,"grid, no station to check",190,middle,Petrolina,8.57,7.75,4.22,11.4,rise,,4646,4279
+260017,Salgueiro,PE,188329,"grid, no station to check",193,middle,Petrolina,8.57,7.75,4.22,11.4,rise,,4646,4279
+260018,Escada - Ribeirão,PE,138530,grid,177,middle,Recife,1.56,1.85,0.43,3.3,no clear rise,,29804,29346
+270001,Maceió,AL,1311716,grid,193,region,Maceió,2.56,3.54,0.82,6.33,cannot tell,the range is too wide,6216,6061
+270002,Porto Calvo - São Luís do Quitunde,AL,198237,grid,178,middle,Maceió,3.88,4.24,1.87,6.67,rise,,9926,9555
+270003,Penedo,AL,181131,station,173,middle,Maceió,3.88,4.24,1.87,6.67,rise,,9926,9555
+270004,São Miguel dos Campos,AL,137703,grid,173,middle,Maceió,3.88,4.24,1.87,6.67,rise,,9926,9555
+270005,União dos Palmares,AL,143281,"grid, no station to check",179,middle,Maceió,3.88,4.24,1.87,6.67,rise,,9926,9555
+270006,Atalaia,AL,106463,grid,177,middle,Maceió,3.88,4.24,1.87,6.67,rise,,9926,9555
+270007,Arapiraca,AL,563116,grid,167,region,Arapiraca,7.04,7.13,3.79,10.57,rise,,2549,2381
+270008,Palmeira dos Índios,AL,170032,grid,170,middle,Arapiraca,7.42,7.08,4.02,10.22,rise,,5323,4955
+270009,Delmiro Gouveia,AL,152298,"grid, no station to check",168,middle,Arapiraca,7.42,7.08,4.02,10.22,rise,,5323,4955
+270010,Santana do Ipanema,AL,140222,grid,171,middle,Arapiraca,7.42,7.08,4.02,10.22,rise,,5323,4955
+270011,Pão de Açúcar - Olho d'Água das Flores ¿ Batalha,AL,116929,grid,167,middle,Arapiraca,7.42,7.08,4.02,10.22,rise,,5323,4955
+280001,Aracaju,SE,1212779,station,187,region,Aracaju,5.68,5.16,2.23,8.17,rise,,4906,4642
+280002,Estância,SE,237650,grid,175,middle,Aracaju,4.47,4.77,1.98,7.64,rise,,6633,6349
+280003,Propriá,SE,151062,station,173,middle,Aracaju,4.47,4.77,1.98,7.64,rise,,6633,6349
+280004,Itabaiana,SE,262380,grid,174,middle,Itabaiana,5.78,5.8,2.24,9.48,rise,,3152,2980
+280005,Lagarto,SE,265581,grid,172,middle,Itabaiana,5.78,5.8,2.24,9.48,rise,,3152,2980
+280006,Nossa Senhora da Glória,SE,177803,grid,168,middle,Itabaiana,5.78,5.8,2.24,9.48,rise,,3152,2980
+290001,Salvador,BA,3694661,station,230,region,Salvador,1.96,2.23,0.68,3.8,no clear rise,,21476,21063
+290002,Alagoinhas,BA,487024,"grid, no station to check",188,region,Alagoinhas,3.15,3.63,0.04,7.36,cannot tell,the range is too wide,2395,2322
+290003,Santo Antônio de Jesus,BA,298253,grid,186,middle,Santo Antônio de Jesus,1.51,2.8,0.14,5.53,cannot tell,the range is too wide,4935,4862
+290004,Cruz das Almas,BA,282128,grid,183,middle,Santo Antônio de Jesus,1.51,2.8,0.14,5.53,cannot tell,dropped in the first run,4935,4862
+290005,Valença,BA,236402,grid,184,middle,Santo Antônio de Jesus,1.51,2.8,0.14,5.53,cannot tell,dropped in the first run,4935,4862
+290006,Nazaré ¿ Maragogipe,BA,174133,station,230,middle,Santo Antônio de Jesus,1.51,2.8,0.14,5.53,cannot tell,dropped in the first run,4935,4862
+290007,Ilhéus ¿ Itabuna,BA,671620,station,192,region,Ilhéus - Itabuna,4.06,4.57,1.15,8.1,cannot tell,the range is too wide,4423,4250
+290008,Teixeira de Freitas,BA,453234,"grid, no station to check",185,region,Teixeira de Freitas,3.68,4.37,1.02,7.83,cannot tell,the range is too wide,2218,2139
+290009,Eunápolis - Porto Seguro,BA,422152,grid,183,middle,Ilhéus - Itabuna,3.95,4.78,1.97,7.67,cannot tell,the range is too wide,9135,8788
+290010,Camacan,BA,129372,grid,181,middle,Ilhéus - Itabuna,3.95,4.78,1.97,7.67,cannot tell,the range is too wide,9135,8788
+290011,Vitória da Conquista,BA,913410,grid,181,region,Vitória da Conquista,4.77,5.73,2.82,8.73,rise,,3983,3801
+290012,Jequié,BA,362962,grid,179,region,Jequié,6.54,6.88,3.37,10.49,rise,,1936,1817
+290013,Brumado,BA,237373,grid,182,middle,Vitória da Conquista,6.49,6.64,4.34,8.99,rise,,8890,8348
+290014,Ipiaú,BA,216802,grid,181,middle,Vitória da Conquista,6.49,6.64,4.34,8.99,rise,,8890,8348
+290015,Itapetinga,BA,145680,grid,174,middle,Vitória da Conquista,6.49,6.64,4.34,8.99,rise,,8890,8348
+290016,Guanambi,BA,483716,grid,181,middle,Guanambi,16.31,13.47,9.97,17.09,rise,,3272,2813
+290017,Bom Jesus da Lapa,BA,227733,grid,172,middle,Guanambi,16.31,13.47,9.97,17.09,rise,,3272,2813
+290018,Barreiras,BA,559437,grid,174,state,BA,5.63,5.65,4.46,6.85,cannot tell,dropped in the first run,74367,70403
+290019,Santa Maria da Vitoria,BA,145285,grid,177,state,BA,5.63,5.65,4.46,6.85,cannot tell,dropped in the first run,74367,70403
+290020,Irecê,BA,414519,grid,182,region,Irecê,6.15,8.12,4.26,12.13,rise,,1844,1737
+290021,Xique-Xique ¿ Barra,BA,222990,grid,170,middle,Irecê,10.5,9.57,6.24,13.0,rise,,2919,2642
+290022,Juazeiro,BA,576304,grid,187,middle,Juazeiro,10.69,9.73,6.43,13.13,rise,,4088,3693
+290023,Senhor do Bonfim,BA,307477,grid,188,middle,Juazeiro,10.69,9.73,6.43,13.13,rise,,4088,3693
+290024,Paulo Afonso,BA,198847,"grid, no station to check",169,middle,Paulo Afonso,8.11,7.86,4.09,11.76,cannot tell,dropped in the first run,3815,3529
+290025,Ribeira do Pombal,BA,199891,station,196,middle,Paulo Afonso,8.11,7.86,4.09,11.76,cannot tell,dropped in the first run,3815,3529
+290026,Euclides da Cunha,BA,197793,grid,173,middle,Paulo Afonso,8.11,7.86,4.09,11.76,cannot tell,dropped in the first run,3815,3529
+290027,Cícero Dantas,BA,121082,station,186,middle,Paulo Afonso,8.11,7.86,4.09,11.76,cannot tell,dropped in the first run,3815,3529
+290028,Jeremoabo,BA,96783,"grid, no station to check",165,middle,Paulo Afonso,8.11,7.86,4.09,11.76,cannot tell,dropped in the first run,3815,3529
+290029,Feira de Santana,BA,1285867,grid,189,region,Feira de Santana,6.13,6.59,3.72,9.54,rise,,5798,5463
+290030,Jacobina,BA,323338,grid,191,middle,Feira de Santana,7.11,7.17,4.72,9.68,rise,,11082,10346
+290031,Itaberaba,BA,218972,grid,174,middle,Feira de Santana,7.11,7.17,4.72,9.68,rise,,11082,10346
+290032,Conceição do Coité,BA,207473,grid,178,middle,Feira de Santana,7.11,7.17,4.72,9.68,rise,,11082,10346
+290033,Serrinha,BA,188447,grid,185,middle,Feira de Santana,7.11,7.17,4.72,9.68,rise,,11082,10346
+290034,Seabra,BA,188312,station,185,middle,Feira de Santana,7.11,7.17,4.72,9.68,rise,,11082,10346
+310001,Belo Horizonte,MG,5314044,grid,172,middle,Belo Horizonte,10.1,10.01,6.34,13.82,rise,,25733,23373
+310002,Sete Lagoas,MG,427628,"grid, no station to check",165,middle,Belo Horizonte,10.1,10.01,6.34,13.82,rise,,25733,23373
+310003,Santa Bárbara - Ouro Preto,MG,270190,grid,174,middle,Belo Horizonte,10.1,10.01,6.34,13.82,rise,,25733,23373
+310004,Curvelo,MG,185032,grid,172,middle,Belo Horizonte,10.1,10.01,6.34,13.82,rise,,25733,23373
+310005,Itabira,MG,153937,"grid, no station to check",178,middle,Belo Horizonte,10.1,10.01,6.34,13.82,rise,,25733,23373
+310006,Montes Claros,MG,773541,grid,172,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310007,Janaúba,MG,217695,"grid, no station to check",176,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310008,Salinas,MG,187679,grid,181,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310009,Januária,MG,146779,"grid, no station to check",172,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310010,Pirapora,MG,136929,grid,180,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310011,São Francisco,MG,107905,"grid, no station to check",164,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310012,Espinosa,MG,93280,grid,179,middle,Montes Claros,19.1,16.59,13.3,19.98,cannot tell,the second method disagrees,7473,6275
+310013,Teófilo Otoni,MG,458840,grid,181,region,Teófilo Otoni,6.09,8.0,4.78,11.32,rise,,2977,2806
+310014,Capelinha,MG,164822,grid,168,middle,Teófilo Otoni,9.44,9.54,6.56,12.61,rise,,6474,5916
+310015,Almenara,MG,165878,grid,181,middle,Teófilo Otoni,9.44,9.54,6.56,12.61,rise,,6474,5916
+310016,Diamantina,MG,130065,grid,171,middle,Teófilo Otoni,9.44,9.54,6.56,12.61,rise,,6474,5916
+310017,Araçuaí,MG,95311,"grid, no station to check",184,middle,Teófilo Otoni,9.44,9.54,6.56,12.61,rise,,6474,5916
+310018,Pedra Azul,MG,93268,grid,184,middle,Teófilo Otoni,9.44,9.54,6.56,12.61,rise,,6474,5916
+310019,Águas Formosas,MG,48328,"grid, no station to check",186,middle,Teófilo Otoni,9.44,9.54,6.56,12.61,rise,,6474,5916
+310020,Governador Valadares,MG,429535,grid,180,region,Governador Valadares,9.96,8.53,4.77,12.42,rise,,2549,2318
+310021,Guanhães,MG,186998,grid,175,middle,Governador Valadares,6.81,7.73,4.46,11.12,rise,,4211,3943
+310022,Mantena,MG,61470,grid,180,middle,Governador Valadares,6.81,7.73,4.46,11.12,rise,,4211,3943
+310023,Aimorés - Resplendor,MG,60070,grid,192,middle,Governador Valadares,6.81,7.73,4.46,11.12,rise,,4211,3943
+310024,Ipatinga,MG,618861,grid,189,region,Ipatinga,4.64,5.78,2.2,9.48,cannot tell,the range is too wide,2922,2792
 310025,Caratinga,MG,233393,grid,178,middle,Ipatinga,4.73,6.13,3.05,9.3,cannot tell,depends on November 2023,4846,4627
 310026,João Monlevade,MG,157911,"grid, no station to check",173,middle,Ipatinga,4.73,6.13,3.05,9.3,cannot tell,depends on November 2023,4846,4627
-310027,Juiz de Fora,MG,744773,grid,176,region,Juiz de Fora,4.46,6.24,3.26,9.31,cannot tell,the range is too wide,4598,4402
-310028,Manhuaçu,MG,368899,grid,184,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310029,Ubá,MG,276707,grid,180,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310030,Ponte Nova,MG,182289,grid,176,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310031,Muriaé,MG,182422,grid,185,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310032,Cataguases,MG,174354,grid,186,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310033,Viçosa,MG,172473,grid,175,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310034,Carangola,MG,115363,"grid, no station to check",188,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310035,São João Nepomuceno - Bicas,MG,74136,grid,182,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310036,Além Paraíba,MG,52989,"grid, no station to check",188,middle,Juíz de Fora,8.14,8.67,5.38,12.06,rise,,14174,13107
-310037,Barbacena,MG,229254,grid,178,middle,Barbacena,5.62,6.73,3.71,9.83,rise,,3969,3758
-310038,Conselheiro Lafaiete,MG,363570,grid,167,middle,Barbacena,5.62,6.73,3.71,9.83,rise,,3969,3758
-310039,São João del Rei,MG,194782,"grid, no station to check",169,middle,Barbacena,5.62,6.73,3.71,9.83,rise,,3969,3758
-310040,Varginha,MG,208330,grid,160,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310041,Passos,MG,267877,grid,154,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310042,Alfenas,MG,258359,"grid, no station to check",159,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310043,Lavras,MG,238068,grid,162,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310044,Guaxupé,MG,162779,"grid, no station to check",151,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310045,Três Corações,MG,131178,grid,167,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310046,Três Pontas - Boa Esperança,MG,128103,grid,161,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310047,São Sebastião do Paraíso,MG,122495,grid,157,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310048,Campo Belo,MG,89737,grid,163,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310049,Piumhi,MG,60473,"grid, no station to check",165,middle,Varginha,8.96,9.28,5.76,12.91,rise,,7706,7073
-310050,Pouso Alegre,MG,616182,"grid, no station to check",162,middle,Pouso Alegre,2.68,4.76,1.62,8.0,cannot tell,the range is too wide,6027,5870
-310051,Poços de Caldas,MG,284981,grid,155,middle,Pouso Alegre,2.68,4.76,1.62,8.0,cannot tell,the range is too wide,6027,5870
-310052,Itajubá,MG,206435,grid,168,middle,Pouso Alegre,2.68,4.76,1.62,8.0,cannot tell,the range is too wide,6027,5870
-310053,São Lourenço,MG,190733,grid,169,middle,Pouso Alegre,2.68,4.76,1.62,8.0,cannot tell,the range is too wide,6027,5870
-310054,Caxambu - Baependi,MG,74674,grid,170,middle,Pouso Alegre,2.68,4.76,1.62,8.0,cannot tell,the range is too wide,6027,5870
-310055,Uberaba,MG,483330,grid,149,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310056,Araxá,MG,188329,grid,156,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310057,Frutal,MG,110830,"grid, no station to check",154,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310058,Iturama,MG,69067,"grid, no station to check",153,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310059,Uberlândia,MG,1027144,grid,159,region,Uberlândia,14.34,13.75,10.07,17.54,rise,,3699,3235
-310060,Ituiutaba,MG,155281,grid,149,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310061,Monte Carmelo,MG,77062,"grid, no station to check",158,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310062,Patos de Minas,MG,535767,"grid, no station to check",163,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310063,Unaí,MG,191101,grid,168,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310064,Patrocínio,MG,149973,grid,162,state,MG,10.25,9.34,6.66,12.08,rise,,98146,89019
-310065,Divinópolis,MG,745495,"grid, no station to check",170,region,Divinópolis,16.05,14.78,11.13,18.56,rise,,2917,2514
-310066,Formiga,MG,178312,grid,162,middle,Divinópolis,15.0,13.26,9.62,17.01,rise,,5910,5139
-310067,Dores do Indaiá,MG,147579,grid,171,middle,Divinópolis,15.0,13.26,9.62,17.01,rise,,5910,5139
-310068,Pará de Minas,MG,148798,grid,164,middle,Divinópolis,15.0,13.26,9.62,17.01,rise,,5910,5139
-310069,Oliveira,MG,120094,"grid, no station to check",166,middle,Divinópolis,15.0,13.26,9.62,17.01,rise,,5910,5139
-310070,Abaeté,MG,40345,grid,168,middle,Divinópolis,15.0,13.26,9.62,17.01,rise,,5910,5139
+310027,Juiz de Fora,MG,744773,grid,176,region,Juiz de Fora,4.46,6.22,3.23,9.3,cannot tell,the range is too wide,4598,4402
+310028,Manhuaçu,MG,368899,grid,184,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310029,Ubá,MG,276707,grid,180,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310030,Ponte Nova,MG,182289,grid,176,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310031,Muriaé,MG,182422,grid,185,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310032,Cataguases,MG,174354,grid,186,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310033,Viçosa,MG,172473,grid,175,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310034,Carangola,MG,115363,"grid, no station to check",188,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310035,São João Nepomuceno - Bicas,MG,74136,grid,182,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310036,Além Paraíba,MG,52989,"grid, no station to check",188,middle,Juíz de Fora,8.14,8.66,5.38,12.04,rise,,14174,13107
+310037,Barbacena,MG,229254,grid,178,middle,Barbacena,5.62,6.72,3.71,9.82,rise,,3969,3758
+310038,Conselheiro Lafaiete,MG,363570,grid,167,middle,Barbacena,5.62,6.72,3.71,9.82,rise,,3969,3758
+310039,São João del Rei,MG,194782,"grid, no station to check",169,middle,Barbacena,5.62,6.72,3.71,9.82,rise,,3969,3758
+310040,Varginha,MG,208330,grid,160,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310041,Passos,MG,267877,grid,154,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310042,Alfenas,MG,258359,"grid, no station to check",159,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310043,Lavras,MG,238068,station,168,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310044,Guaxupé,MG,162779,"grid, no station to check",151,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310045,Três Corações,MG,131178,grid,167,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310046,Três Pontas - Boa Esperança,MG,128103,grid,161,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310047,São Sebastião do Paraíso,MG,122495,grid,157,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310048,Campo Belo,MG,89737,station,168,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310049,Piumhi,MG,60473,"grid, no station to check",165,middle,Varginha,8.59,8.99,5.61,12.48,rise,,7887,7263
+310050,Pouso Alegre,MG,616182,"grid, no station to check",162,middle,Pouso Alegre,2.68,4.76,1.62,7.99,cannot tell,the range is too wide,6027,5870
+310051,Poços de Caldas,MG,284981,grid,155,middle,Pouso Alegre,2.68,4.76,1.62,7.99,cannot tell,the range is too wide,6027,5870
+310052,Itajubá,MG,206435,grid,168,middle,Pouso Alegre,2.68,4.76,1.62,7.99,cannot tell,the range is too wide,6027,5870
+310053,São Lourenço,MG,190733,grid,169,middle,Pouso Alegre,2.68,4.76,1.62,7.99,cannot tell,the range is too wide,6027,5870
+310054,Caxambu - Baependi,MG,74674,grid,170,middle,Pouso Alegre,2.68,4.76,1.62,7.99,cannot tell,the range is too wide,6027,5870
+310055,Uberaba,MG,483330,grid,149,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310056,Araxá,MG,188329,grid,156,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310057,Frutal,MG,110830,"grid, no station to check",154,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310058,Iturama,MG,69067,"grid, no station to check",153,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310059,Uberlândia,MG,1027144,grid,159,region,Uberlândia,14.34,13.74,10.06,17.54,rise,,3699,3235
+310060,Ituiutaba,MG,155281,grid,149,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310061,Monte Carmelo,MG,77062,"grid, no station to check",158,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310062,Patos de Minas,MG,535767,"grid, no station to check",163,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310063,Unaí,MG,191101,grid,168,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310064,Patrocínio,MG,149973,grid,162,state,MG,10.22,9.31,6.64,12.04,rise,,98327,89209
+310065,Divinópolis,MG,745495,"grid, no station to check",170,region,Divinópolis,16.05,14.78,11.12,18.57,rise,,2917,2514
+310066,Formiga,MG,178312,grid,162,middle,Divinópolis,15.0,13.24,9.6,16.99,rise,,5910,5139
+310067,Dores do Indaiá,MG,147579,grid,171,middle,Divinópolis,15.0,13.24,9.6,16.99,rise,,5910,5139
+310068,Pará de Minas,MG,148798,grid,164,middle,Divinópolis,15.0,13.24,9.6,16.99,rise,,5910,5139
+310069,Oliveira,MG,120094,"grid, no station to check",166,middle,Divinópolis,15.0,13.24,9.6,16.99,rise,,5910,5139
+310070,Abaeté,MG,40345,grid,168,middle,Divinópolis,15.0,13.24,9.6,16.99,rise,,5910,5139
 320001,Vitória,ES,2126422,grid,197,region,Vitória,1.28,1.6,-0.43,3.66,no clear rise,,10064,9937
-320002,Afonso Cláudio - Venda Nova do Imigrante - Santa Maria de Jetibá,ES,248562,grid,182,middle,Vitória,1.29,1.7,-0.14,3.57,no clear rise,,11206,11063
-320003,São Mateus,ES,289090,grid,189,middle,São Mateus,4.23,4.56,1.06,8.19,cannot tell,the range is too wide,2967,2846
-320004,Linhares,ES,365821,grid,187,middle,São Mateus,4.23,4.56,1.06,8.19,cannot tell,the range is too wide,2967,2846
-320005,Colatina,ES,320500,grid,185,state,ES,3.36,3.52,2.14,4.93,rise,,20231,19574
-320006,Nova Venécia,ES,142609,grid,182,state,ES,3.36,3.52,2.14,4.93,rise,,20231,19574
-320007,Cachoeiro de Itapemirim,ES,451292,grid,188,region,Cachoeiro de Itapemirim,4.26,4.65,1.13,8.3,cannot tell,the range is too wide,2341,2245
-320008,Alegre,ES,206396,grid,187,middle,Cachoeiro do Itapemirim,4.65,4.81,1.61,8.1,cannot tell,depends on November 2023,3475,3321
-330001,Rio de Janeiro,RJ,12663554,grid,184,region,Rio de Janeiro,10.49,9.91,7.67,12.2,rise,,86558,78337
-330002,Angra dos Reis,RJ,226846,grid,185,middle,Rio de Janeiro,10.4,9.73,7.52,11.99,rise,,88506,80168
-330003,Rio Bonito,RJ,141049,grid,183,middle,Rio de Janeiro,10.4,9.73,7.52,11.99,rise,,88506,80168
-330004,Volta Redonda - Barra Mansa,RJ,663166,grid,178,region,Volta Redonda - Barra Mansa,6.21,5.98,3.01,9.04,rise,,4063,3826
-330005,Resende,RJ,205729,grid,177,middle,Volta Redonda - Barra Mansa,5.88,5.8,3.35,8.32,rise,,6345,5993
-330006,Valença,RJ,176152,grid,188,middle,Volta Redonda - Barra Mansa,5.88,5.8,3.35,8.32,rise,,6345,5993
-330007,Petrópolis,RJ,506714,grid,180,region,Petrópolis,0.54,1.23,-1.84,4.39,no clear rise,,3340,3322
-330008,Nova Friburgo,RJ,354293,grid,173,middle,Petrópolis,0.3,1.34,-1.22,3.96,no clear rise,,6439,6420
-330009,Três Rios - Paraíba do Sul,RJ,154156,grid,192,middle,Petrópolis,0.3,1.34,-1.22,3.96,no clear rise,,6439,6420
-330010,Campos dos Goytacazes,RJ,674693,grid,194,region,Campos dos Goytacazes,3.29,5.19,2.07,8.4,cannot tell,the range is too wide,4384,4244
-330011,Itaperuna,RJ,203360,grid,191,middle,Campos dos Goytacazes,7.85,7.1,3.75,10.56,rise,,6743,6252
-330012,Santo Antônio de Pádua,RJ,122256,grid,182,middle,Campos dos Goytacazes,7.85,7.1,3.75,10.56,rise,,6743,6252
-330013,Cabo Frio,RJ,592310,station,211,region,Cabo Frio,0.93,1.69,-1.17,4.63,no clear rise,,4162,4123
-330014,Macaé - Rio das Ostras,RJ,541132,grid,187,region,Macaé - Rio das Ostras,2.02,2.5,-1.18,6.33,cannot tell,the range is too wide,2472,2423
-350001,São Paulo,SP,21587756,grid,176,region,São Paulo,7.81,8.35,6.24,10.51,rise,,101161,93836
-350002,Santos,SP,1899426,"grid, no station to check",200,region,Santos,9.99,10.15,6.98,13.42,rise,,14975,13615
-350003,Sorocaba,SP,1924420,grid,170,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350004,Itapeva,SP,351870,grid,167,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350005,Registro,SP,256378,grid,190,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350006,Itapetininga,SP,250069,grid,170,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350007,Avaré,SP,243032,grid,167,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350008,Tatuí,SP,174951,grid,164,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350009,Bauru,SP,672589,grid,162,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350010,Jaú,SP,332749,grid,160,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350011,Botucatu,SP,263999,"grid, no station to check",161,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350012,Lins,SP,157883,grid,160,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350013,Marília,SP,393654,"grid, no station to check",147,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350014,Assis,SP,240715,"grid, no station to check",143,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350015,Ourinhos,SP,231677,grid,150,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350016,Tupã,SP,128431,"grid, no station to check",144,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350017,Piraju,SP,57744,grid,166,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350018,Presidente Prudente,SP,541392,grid,143,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350019,Adamantina - Lucélia,SP,133880,grid,151,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350020,Dracena,SP,135927,"grid, no station to check",146,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350021,Presidente Epitácio-Presidente Venceslau,SP,89498,grid,149,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350022,Araçatuba,SP,320417,"grid, no station to check",152,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350023,Birigui - Penápolis,SP,281755,grid,156,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350024,Andradina,SP,199151,grid,153,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350025,São José do Rio Preto,SP,983266,"grid, no station to check",155,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350026,Catanduva,SP,246872,grid,152,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350027,Votuporanga,SP,177874,grid,158,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350028,Jales,SP,112125,grid,157,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350029,Fernandópolis,SP,119670,grid,163,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350030,Santa Fé do Sul,SP,56853,grid,157,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350031,Ribeirão Preto,SP,1505371,grid,156,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350032,Barretos,SP,428713,grid,152,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350033,Franca,SP,439770,grid,151,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350034,São Joaquim da Barra ¿ Orlândia,SP,151538,grid,151,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350035,Ituverava,SP,113334,grid,151,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350036,Araraquara,SP,616013,grid,153,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350037,São Carlos,SP,523607,grid,161,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350038,Campinas,SP,3184749,"grid, no station to check",163,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350039,Jundiaí,SP,1027363,grid,169,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350040,Piracicaba,SP,639069,grid,166,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350041,Bragança Paulista,SP,518213,"grid, no station to check",169,region,Bragança Paulista,11.28,12.51,9.0,16.13,rise,,2545,2287
-350042,Limeira,SP,370106,grid,165,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350043,Mogi Guaçu,SP,342562,grid,170,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350044,São João da Boa Vista,SP,304633,grid,155,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350045,Araras,SP,271450,grid,162,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350046,Rio Claro,SP,250102,grid,158,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350047,São José do Rio Pardo - Mococa,SP,181835,grid,156,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350048,Amparo,SP,135425,grid,169,state,SP,11.33,10.17,7.45,12.95,rise,,221485,198943
-350049,São José dos Campos,SP,1135502,grid,168,region,São José dos Campos,8.54,10.17,6.78,13.68,rise,,4539,4182
-350050,Taubaté - Pindamonhangaba,SP,645167,grid,169,middle,São José dos Campos,10.52,11.45,7.96,15.06,rise,,11939,10802
-350051,Caraguatatuba - Ubatuba - São Sebastião,SP,362112,station,179,middle,São José dos Campos,10.52,11.45,7.96,15.06,rise,,11939,10802
-350052,Guaratinguetá,SP,314742,grid,168,middle,São José dos Campos,10.52,11.45,7.96,15.06,rise,,11939,10802
-350053,Cruzeiro,SP,151609,grid,179,middle,São José dos Campos,10.52,11.45,7.96,15.06,rise,,11939,10802
-410001,Curitiba,PR,3741022,grid,180,region,Curitiba,6.51,6.46,4.59,8.37,rise,,15577,14624
-410002,Paranaguá,PR,317123,grid,186,middle,Curitiba,6.18,6.41,4.68,8.17,rise,,18292,17228
-410003,União da Vitória,PR,164656,grid,159,middle,Curitiba,6.18,6.41,4.68,8.17,rise,,18292,17228
-410004,Guarapuava,PR,350849,grid,150,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410005,Pitanga,PR,78882,station,143,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410006,Cascavel,PR,576867,"grid, no station to check",145,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410007,Foz do Iguaçu,PR,442841,grid,134,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410008,Toledo,PR,370260,grid,147,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410009,Francisco Beltrão,PR,307763,grid,133,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410010,Pato Branco,PR,292727,grid,138,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410011,Laranjeiras do Sul - Quedas do Iguaçu,PR,107555,"grid, no station to check",146,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410012,Dois Vizinhos,PR,93536,grid,135,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410013,Marechal Cândido Rondon,PR,89747,grid,140,middle,Cascavel,9.66,9.45,6.31,12.68,rise,,7769,7085
-410014,Maringá,PR,863640,grid,142,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410015,Campo Mourão,PR,331500,"grid, no station to check",151,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410016,Umuarama,PR,313333,"grid, no station to check",152,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410017,Paranavaí,PR,207987,"grid, no station to check",154,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410018,Cianorte,PR,165985,grid,153,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410019,Paranacity - Colorado,PR,64675,grid,146,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410020,Loanda,PR,62068,grid,148,middle,Maringá,15.25,12.98,9.23,16.86,cannot tell,dropped in the first run,8890,7714
-410021,Londrina,PR,1120135,"grid, no station to check",142,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410022,Santo Antônio da Platina,PR,282984,grid,158,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410023,Apucarana,PR,233971,grid,153,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410024,Cornélio Procópio ¿ Bandeirantes,PR,174484,grid,146,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410025,Ivaiporã,PR,137873,station,159,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410026,Ibaiti,PR,58491,grid,162,state,PR,9.69,9.31,7.46,11.2,cannot tell,dropped in the first run,50702,46222
-410027,Ponta Grossa,PR,664123,grid,163,region,Ponta Grossa,5.19,5.92,2.62,9.33,cannot tell,depends on November 2023,2725,2591
-410028,Telêmaco Borba,PR,186614,grid,164,middle,Ponta Grossa,5.2,6.12,3.14,9.18,rise,,4220,4011
-410029,Irati,PR,150765,grid,156,middle,Ponta Grossa,5.2,6.12,3.14,9.18,rise,,4220,4011
-420001,Florianópolis,SC,1452624,grid,185,region,Florianópolis,3.49,4.12,1.12,7.2,cannot tell,the range is too wide,4953,4786
-420002,Criciúma,SC,482175,grid,179,region,Criciúma,9.97,8.74,4.97,12.65,cannot tell,dropped in the first run,2098,1908
-420003,Tubarão,SC,349033,grid,180,middle,Criciúma,8.29,7.75,4.14,11.48,cannot tell,dropped in the first run,4805,4437
-420004,Araranguá,SC,238898,grid,188,middle,Criciúma,8.29,7.75,4.14,11.48,cannot tell,dropped in the first run,4805,4437
-420005,Lages,SC,306388,grid,171,middle,Lages,8.13,7.59,3.76,11.56,cannot tell,dropped in the first run,1875,1734
+320002,Afonso Cláudio - Venda Nova do Imigrante - Santa Maria de Jetibá,ES,248562,grid,182,middle,Vitória,1.29,1.7,-0.13,3.57,no clear rise,,11206,11063
+320003,São Mateus,ES,289090,grid,189,middle,São Mateus,4.23,4.57,1.07,8.19,cannot tell,the range is too wide,2967,2846
+320004,Linhares,ES,365821,grid,187,middle,São Mateus,4.23,4.57,1.07,8.19,cannot tell,the range is too wide,2967,2846
+320005,Colatina,ES,320500,grid,185,state,ES,3.36,3.53,2.14,4.93,rise,,20231,19574
+320006,Nova Venécia,ES,142609,grid,182,state,ES,3.36,3.53,2.14,4.93,rise,,20231,19574
+320007,Cachoeiro de Itapemirim,ES,451292,grid,188,region,Cachoeiro de Itapemirim,4.26,4.66,1.13,8.31,cannot tell,the range is too wide,2341,2245
+320008,Alegre,ES,206396,grid,187,middle,Cachoeiro do Itapemirim,4.65,4.81,1.62,8.1,cannot tell,depends on November 2023,3475,3321
+330001,Rio de Janeiro,RJ,12663554,grid,184,region,Rio de Janeiro,10.5,9.96,7.71,12.25,rise,,86558,78336
+330002,Angra dos Reis,RJ,226846,grid,185,middle,Rio de Janeiro,10.4,9.81,7.59,12.07,rise,,88506,80167
+330003,Rio Bonito,RJ,141049,grid,183,middle,Rio de Janeiro,10.4,9.81,7.59,12.07,rise,,88506,80167
+330004,Volta Redonda - Barra Mansa,RJ,663166,grid,178,region,Volta Redonda - Barra Mansa,6.2,6.05,3.08,9.11,rise,,4063,3826
+330005,Resende,RJ,205729,grid,177,middle,Volta Redonda - Barra Mansa,5.87,5.9,3.44,8.42,rise,,6345,5993
+330006,Valença,RJ,176152,grid,188,middle,Volta Redonda - Barra Mansa,5.87,5.9,3.44,8.42,rise,,6345,5993
+330007,Petrópolis,RJ,506714,grid,180,region,Petrópolis,0.53,1.3,-1.77,4.47,no clear rise,,3340,3322
+330008,Nova Friburgo,RJ,354293,grid,173,middle,Petrópolis,0.3,1.46,-1.1,4.08,no clear rise,,6439,6420
+330009,Três Rios - Paraíba do Sul,RJ,154156,grid,192,middle,Petrópolis,0.3,1.46,-1.1,4.08,no clear rise,,6439,6420
+330010,Campos dos Goytacazes,RJ,674693,grid,194,region,Campos dos Goytacazes,3.29,5.25,2.13,8.47,cannot tell,the range is too wide,4384,4244
+330011,Itaperuna,RJ,203360,grid,191,middle,Campos dos Goytacazes,7.84,7.27,3.92,10.73,rise,,6743,6253
+330012,Santo Antônio de Pádua,RJ,122256,grid,182,middle,Campos dos Goytacazes,7.84,7.27,3.92,10.73,rise,,6743,6253
+330013,Cabo Frio,RJ,592310,grid,195,region,Cabo Frio,6.7,6.1,3.03,9.25,cannot tell,dropped in the first run,3761,3525
+330014,Macaé - Rio das Ostras,RJ,541132,grid,187,region,Macaé - Rio das Ostras,2.02,3.89,0.14,7.78,cannot tell,the range is too wide,2472,2423
+350001,São Paulo,SP,21587756,grid,176,region,São Paulo,7.81,8.35,6.23,10.5,rise,,101161,93836
+350002,Santos,SP,1899426,"grid, no station to check",200,region,Santos,9.99,10.16,6.98,13.44,rise,,14975,13615
+350003,Sorocaba,SP,1924420,grid,170,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350004,Itapeva,SP,351870,grid,167,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350005,Registro,SP,256378,grid,190,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350006,Itapetininga,SP,250069,grid,170,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350007,Avaré,SP,243032,grid,167,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350008,Tatuí,SP,174951,grid,164,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350009,Bauru,SP,672589,grid,162,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350010,Jaú,SP,332749,grid,160,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350011,Botucatu,SP,263999,"grid, no station to check",161,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350012,Lins,SP,157883,grid,160,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350013,Marília,SP,393654,"grid, no station to check",147,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350014,Assis,SP,240715,"grid, no station to check",143,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350015,Ourinhos,SP,231677,grid,150,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350016,Tupã,SP,128431,"grid, no station to check",144,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350017,Piraju,SP,57744,grid,166,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350018,Presidente Prudente,SP,541392,grid,143,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350019,Adamantina - Lucélia,SP,133880,grid,151,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350020,Dracena,SP,135927,"grid, no station to check",146,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350021,Presidente Epitácio-Presidente Venceslau,SP,89498,grid,149,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350022,Araçatuba,SP,320417,"grid, no station to check",152,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350023,Birigui - Penápolis,SP,281755,grid,156,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350024,Andradina,SP,199151,grid,153,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350025,São José do Rio Preto,SP,983266,"grid, no station to check",155,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350026,Catanduva,SP,246872,grid,152,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350027,Votuporanga,SP,177874,grid,158,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350028,Jales,SP,112125,grid,157,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350029,Fernandópolis,SP,119670,grid,163,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350030,Santa Fé do Sul,SP,56853,grid,157,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350031,Ribeirão Preto,SP,1505371,grid,156,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350032,Barretos,SP,428713,grid,152,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350033,Franca,SP,439770,grid,151,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350034,São Joaquim da Barra ¿ Orlândia,SP,151538,grid,151,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350035,Ituverava,SP,113334,grid,151,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350036,Araraquara,SP,616013,grid,153,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350037,São Carlos,SP,523607,grid,161,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350038,Campinas,SP,3184749,"grid, no station to check",163,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350039,Jundiaí,SP,1027363,grid,169,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350040,Piracicaba,SP,639069,grid,166,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350041,Bragança Paulista,SP,518213,"grid, no station to check",169,region,Bragança Paulista,11.28,12.49,8.97,16.13,rise,,2545,2287
+350042,Limeira,SP,370106,grid,165,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350043,Mogi Guaçu,SP,342562,grid,170,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350044,São João da Boa Vista,SP,304633,grid,155,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350045,Araras,SP,271450,grid,162,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350046,Rio Claro,SP,250102,grid,158,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350047,São José do Rio Pardo - Mococa,SP,181835,grid,156,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350048,Amparo,SP,135425,grid,169,state,SP,11.33,10.15,7.45,12.93,rise,,221530,198989
+350049,São José dos Campos,SP,1135502,grid,168,region,São José dos Campos,8.54,10.13,6.72,13.64,rise,,4539,4182
+350050,Taubaté - Pindamonhangaba,SP,645167,grid,169,middle,São José dos Campos,10.47,11.4,7.93,14.98,rise,,11984,10848
+350051,Caraguatatuba - Ubatuba - São Sebastião,SP,362112,station,183,middle,São José dos Campos,10.47,11.4,7.93,14.98,rise,,11984,10848
+350052,Guaratinguetá,SP,314742,grid,168,middle,São José dos Campos,10.47,11.4,7.93,14.98,rise,,11984,10848
+350053,Cruzeiro,SP,151609,grid,179,middle,São José dos Campos,10.47,11.4,7.93,14.98,rise,,11984,10848
+410001,Curitiba,PR,3741022,grid,180,region,Curitiba,6.51,6.47,4.59,8.37,rise,,15577,14624
+410002,Paranaguá,PR,317123,grid,186,middle,Curitiba,6.18,6.42,4.68,8.18,rise,,18292,17228
+410003,União da Vitória,PR,164656,grid,159,middle,Curitiba,6.18,6.42,4.68,8.18,rise,,18292,17228
+410004,Guarapuava,PR,350849,grid,150,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410005,Pitanga,PR,78882,station,146,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410006,Cascavel,PR,576867,"grid, no station to check",145,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410007,Foz do Iguaçu,PR,442841,grid,134,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410008,Toledo,PR,370260,grid,147,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410009,Francisco Beltrão,PR,307763,grid,133,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410010,Pato Branco,PR,292727,grid,138,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410011,Laranjeiras do Sul - Quedas do Iguaçu,PR,107555,"grid, no station to check",146,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410012,Dois Vizinhos,PR,93536,grid,135,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410013,Marechal Cândido Rondon,PR,89747,grid,140,middle,Cascavel,9.66,9.46,6.33,12.69,rise,,7769,7085
+410014,Maringá,PR,863640,grid,142,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410015,Campo Mourão,PR,331500,"grid, no station to check",151,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410016,Umuarama,PR,313333,"grid, no station to check",152,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410017,Paranavaí,PR,207987,"grid, no station to check",154,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410018,Cianorte,PR,165985,grid,153,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410019,Paranacity - Colorado,PR,64675,grid,146,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410020,Loanda,PR,62068,grid,148,middle,Maringá,15.25,12.99,9.24,16.86,cannot tell,dropped in the first run,8890,7714
+410021,Londrina,PR,1120135,"grid, no station to check",142,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410022,Santo Antônio da Platina,PR,282984,grid,158,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410023,Apucarana,PR,233971,grid,153,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410024,Cornélio Procópio ¿ Bandeirantes,PR,174484,grid,146,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410025,Ivaiporã,PR,137873,station,160,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410026,Ibaiti,PR,58491,grid,162,state,PR,9.73,9.34,7.49,11.22,cannot tell,dropped in the first run,50730,46233
+410027,Ponta Grossa,PR,664123,grid,163,region,Ponta Grossa,5.19,5.93,2.63,9.34,cannot tell,depends on November 2023,2725,2591
+410028,Telêmaco Borba,PR,186614,grid,164,middle,Ponta Grossa,5.2,6.13,3.16,9.19,rise,,4220,4011
+410029,Irati,PR,150765,grid,156,middle,Ponta Grossa,5.2,6.13,3.16,9.19,rise,,4220,4011
+420001,Florianópolis,SC,1452624,grid,185,region,Florianópolis,3.49,4.12,1.11,7.21,cannot tell,the range is too wide,4953,4786
+420002,Criciúma,SC,482175,grid,179,region,Criciúma,9.97,8.75,4.97,12.67,cannot tell,dropped in the first run,2098,1908
+420003,Tubarão,SC,349033,grid,180,middle,Criciúma,8.29,7.75,4.15,11.48,cannot tell,dropped in the first run,4805,4437
+420004,Araranguá,SC,238898,grid,188,middle,Criciúma,8.29,7.75,4.15,11.48,cannot tell,dropped in the first run,4805,4437
+420005,Lages,SC,306388,"grid, no station to check",171,middle,Lages,8.13,7.59,3.76,11.56,cannot tell,dropped in the first run,1875,1734
 420006,Curitibanos,SC,72366,grid,162,middle,Lages,8.13,7.59,3.76,11.56,cannot tell,dropped in the first run,1875,1734
-420007,Chapecó,SC,504274,grid,133,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
-420008,Joaçaba - Herval d'Oeste,SC,191160,grid,148,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
-420009,São Miguel do Oeste,SC,179563,grid,134,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
-420010,Concórdia,SC,160805,grid,148,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
-420011,Xanxerê,SC,135031,grid,137,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
-420012,Maravilha,SC,59233,grid,141,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
-420013,São Lourenço do Oeste,SC,47472,grid,142,middle,Chapecó,8.75,8.17,4.9,11.55,rise,,3912,3597
+420007,Chapecó,SC,504274,grid,133,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
+420008,Joaçaba - Herval d'Oeste,SC,191160,grid,148,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
+420009,São Miguel do Oeste,SC,179563,grid,134,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
+420010,Concórdia,SC,160805,grid,148,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
+420011,Xanxerê,SC,135031,grid,137,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
+420012,Maravilha,SC,59233,grid,141,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
+420013,São Lourenço do Oeste,SC,47472,grid,142,middle,Chapecó,8.75,8.17,4.9,11.54,rise,,3912,3597
 420014,Caçador,SC,103778,grid,166,state,SC,7.36,7.14,4.83,9.49,cannot tell,dropped in the first run,31983,29791
 420015,Videira,SC,134372,grid,159,state,SC,7.36,7.14,4.83,9.49,cannot tell,dropped in the first run,31983,29791
-420016,Joinville,SC,1177603,grid,189,region,Joinville,8.54,7.23,3.62,10.97,rise,,4703,4333
-420017,Mafra,SC,243526,grid,182,middle,Joinville,6.89,6.86,3.66,10.16,rise,,6512,6092
-420018,São Bento do Sul - Rio Negrinho,SC,141504,grid,182,middle,Joinville,6.89,6.86,3.66,10.16,rise,,6512,6092
-420019,Blumenau,SC,715055,grid,184,region,Blumenau,10.85,9.63,5.99,13.39,rise,,3149,2841
-420020,Itajaí,SC,1024568,grid,191,region,Itajaí,7.69,8.17,4.82,11.62,rise,,3408,3165
-420021,Brusque,SC,259103,grid,188,middle,Blumenau,9.38,8.68,5.53,11.92,rise,,9043,8267
-420022,Rio do Sul,SC,214936,grid,180,middle,Blumenau,9.38,8.68,5.53,11.92,rise,,9043,8267
-420023,Ibirama - Presidente Getúlio,SC,64472,grid,174,middle,Blumenau,9.38,8.68,5.53,11.92,rise,,9043,8267
-420024,Ituporanga,SC,54820,grid,173,middle,Blumenau,9.38,8.68,5.53,11.92,rise,,9043,8267
-430001,Porto Alegre,RS,3111640,grid,163,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430002,Novo Hamburgo - São Leopoldo,RS,865248,grid,167,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430003,Tramandaí - Osório,RS,270508,station,185,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430004,Taquara - Parobé - Igrejinha,RS,193454,grid,165,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430005,Camaquã,RS,128652,grid,171,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430006,Charqueadas - Triunfo - São Jerônimo,RS,120782,grid,161,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430007,Montenegro,RS,91643,grid,161,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
-430008,Torres,RS,77755,station,185,middle,Porto Alegre,12.03,11.48,7.58,15.51,rise,,26563,23710
+420016,Joinville,SC,1177603,grid,189,region,Joinville,8.54,7.25,3.63,10.99,rise,,4703,4333
+420017,Mafra,SC,243526,grid,182,middle,Joinville,6.89,6.86,3.67,10.16,rise,,6512,6092
+420018,São Bento do Sul - Rio Negrinho,SC,141504,grid,182,middle,Joinville,6.89,6.86,3.67,10.16,rise,,6512,6092
+420019,Blumenau,SC,715055,grid,184,region,Blumenau,10.85,9.64,5.99,13.41,rise,,3149,2841
+420020,Itajaí,SC,1024568,grid,191,region,Itajaí,7.69,8.16,4.8,11.62,rise,,3408,3165
+420021,Brusque,SC,259103,grid,188,middle,Blumenau,9.38,8.68,5.53,11.91,rise,,9043,8267
+420022,Rio do Sul,SC,214936,grid,180,middle,Blumenau,9.38,8.68,5.53,11.91,rise,,9043,8267
+420023,Ibirama - Presidente Getúlio,SC,64472,grid,174,middle,Blumenau,9.38,8.68,5.53,11.91,rise,,9043,8267
+420024,Ituporanga,SC,54820,grid,173,middle,Blumenau,9.38,8.68,5.53,11.91,rise,,9043,8267
+430001,Porto Alegre,RS,3111640,grid,163,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430002,Novo Hamburgo - São Leopoldo,RS,865248,grid,167,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430003,Tramandaí - Osório,RS,270508,station,185,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430004,Taquara - Parobé - Igrejinha,RS,193454,grid,165,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430005,Camaquã,RS,128652,grid,171,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430006,Charqueadas - Triunfo - São Jerônimo,RS,120782,grid,161,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430007,Montenegro,RS,91643,grid,161,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
+430008,Torres,RS,77755,station,186,middle,Porto Alegre,12.03,11.47,7.58,15.49,rise,,26562,23709
 430009,Pelotas,RS,816562,grid,174,region,Pelotas,8.24,8.58,5.45,11.8,rise,,5833,5389
 430010,Bagé,RS,194867,grid,159,middle,Pelotas,8.22,8.79,5.82,11.85,rise,,6966,6437
-430011,Santa Maria,RS,475755,grid,158,middle,Santa Maria,15.36,14.02,10.67,17.46,rise,,4441,3850
-430012,São Gabriel - Caçapava do Sul,RS,114602,grid,167,middle,Santa Maria,15.36,14.02,10.67,17.46,rise,,4441,3850
-430013,Cachoeira do Sul,RS,96334,"grid, no station to check",157,middle,Santa Maria,15.36,14.02,10.67,17.46,rise,,4441,3850
-430014,Santiago,RS,63584,grid,145,middle,Santa Maria,15.36,14.02,10.67,17.46,rise,,4441,3850
-430015,Uruguaiana,RS,206358,grid,153,state,RS,11.42,10.25,7.56,13.01,rise,,59522,53421
-430016,Santana do Livramento,RS,148998,grid,159,state,RS,11.42,10.25,7.56,13.01,rise,,59522,53421
-430017,São Borja,RS,102607,grid,140,state,RS,11.42,10.25,7.56,13.01,rise,,59522,53421
-430018,Ijuí,RS,209911,grid,131,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430019,Santa Rosa,RS,142105,grid,132,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430020,Santo Ângelo,RS,127407,grid,131,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430021,Três Passos,RS,109646,grid,144,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430022,São Luiz Gonzaga,RS,72215,grid,134,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430023,Três de Maio,RS,72246,grid,135,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430024,Cerro Largo,RS,46732,grid,137,middle,Ijuí,8.7,9.4,5.7,13.23,rise,,3395,3123
-430025,Passo Fundo,RS,288799,grid,147,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430026,Erechim,RS,219886,grid,145,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430027,Cruz Alta,RS,141952,grid,132,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430028,Carazinho,RS,150806,grid,140,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430029,Frederico Westphalen,RS,122102,grid,144,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430030,Marau,RS,86385,grid,151,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430031,Soledade,RS,71117,grid,149,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430032,Tapejara - Sananduva,RS,72155,grid,148,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430033,Lagoa Vermelha,RS,64130,grid,153,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430034,Palmeira das Missões,RS,52540,grid,142,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430035,Nonoai,RS,44632,"grid, no station to check",137,middle,Passo Fundo,11.19,11.08,8.38,13.85,rise,,6082,5470
-430036,Caxias do Sul,RS,807858,grid,165,region,Caxias do Sul,6.54,7.65,4.57,10.83,rise,,3333,3128
+430011,Santa Maria,RS,475755,grid,158,middle,Santa Maria,15.36,14.01,10.66,17.45,rise,,4441,3850
+430012,São Gabriel - Caçapava do Sul,RS,114602,grid,167,middle,Santa Maria,15.36,14.01,10.66,17.45,rise,,4441,3850
+430013,Cachoeira do Sul,RS,96334,"grid, no station to check",157,middle,Santa Maria,15.36,14.01,10.66,17.45,rise,,4441,3850
+430014,Santiago,RS,63584,grid,145,middle,Santa Maria,15.36,14.01,10.66,17.45,rise,,4441,3850
+430015,Uruguaiana,RS,206358,grid,153,state,RS,11.42,10.24,7.55,13.0,rise,,59521,53420
+430016,Santana do Livramento,RS,148998,grid,159,state,RS,11.42,10.24,7.55,13.0,rise,,59521,53420
+430017,São Borja,RS,102607,grid,140,state,RS,11.42,10.24,7.55,13.0,rise,,59521,53420
+430018,Ijuí,RS,209911,grid,131,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430019,Santa Rosa,RS,142105,grid,132,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430020,Santo Ângelo,RS,127407,grid,131,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430021,Três Passos,RS,109646,grid,144,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430022,São Luiz Gonzaga,RS,72215,grid,134,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430023,Três de Maio,RS,72246,grid,135,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430024,Cerro Largo,RS,46732,grid,137,middle,Ijuí,8.7,9.4,5.7,13.22,rise,,3395,3123
+430025,Passo Fundo,RS,288799,grid,147,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430026,Erechim,RS,219886,grid,145,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430027,Cruz Alta,RS,141952,grid,132,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430028,Carazinho,RS,150806,grid,140,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430029,Frederico Westphalen,RS,122102,grid,144,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430030,Marau,RS,86385,grid,151,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430031,Soledade,RS,71117,grid,149,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430032,Tapejara - Sananduva,RS,72155,grid,148,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430033,Lagoa Vermelha,RS,64130,grid,153,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430034,Palmeira das Missões,RS,52540,grid,142,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430035,Nonoai,RS,44632,"grid, no station to check",137,middle,Passo Fundo,11.19,11.08,8.38,13.84,rise,,6082,5470
+430036,Caxias do Sul,RS,807858,grid,165,region,Caxias do Sul,6.54,7.64,4.56,10.82,rise,,3333,3128
 430037,Bento Gonçalves,RS,250095,grid,165,middle,Caxias do Sul,8.21,8.7,5.96,11.5,rise,,5345,4940
 430038,Nova Prata - Guaporé,RS,107676,grid,156,middle,Caxias do Sul,8.21,8.7,5.96,11.5,rise,,5345,4940
 430039,Vacaria,RS,97374,grid,160,middle,Caxias do Sul,8.21,8.7,5.96,11.5,rise,,5345,4940
-430040,Santa Cruz do Sul,RS,375996,grid,160,middle,Santa Cruz do Sul - Lajeado,14.02,12.74,8.89,16.72,rise,,4278,3752
-430041,Lajeado,RS,303244,grid,162,middle,Santa Cruz do Sul - Lajeado,14.02,12.74,8.89,16.72,rise,,4278,3752
-430042,Sobradinho,RS,55262,"grid, no station to check",153,middle,Santa Cruz do Sul - Lajeado,14.02,12.74,8.89,16.72,rise,,4278,3752
-430043,Encantado,RS,61697,grid,159,middle,Santa Cruz do Sul - Lajeado,14.02,12.74,8.89,16.72,rise,,4278,3752
+430040,Santa Cruz do Sul,RS,375996,grid,160,middle,Santa Cruz do Sul - Lajeado,14.02,12.73,8.89,16.7,rise,,4278,3752
+430041,Lajeado,RS,303244,grid,162,middle,Santa Cruz do Sul - Lajeado,14.02,12.73,8.89,16.7,rise,,4278,3752
+430042,Sobradinho,RS,55262,"grid, no station to check",153,middle,Santa Cruz do Sul - Lajeado,14.02,12.73,8.89,16.7,rise,,4278,3752
+430043,Encantado,RS,61697,grid,159,middle,Santa Cruz do Sul - Lajeado,14.02,12.73,8.89,16.7,rise,,4278,3752
 500001,Campo Grande,MS,1176627,grid,141,none,,,,,,cannot tell,no area is precise enough,,
 500002,Três Lagoas,MS,215903,grid,154,none,,,,,,cannot tell,no area is precise enough,,
 500003,Paranaíba - Chapadão do Sul - Cassilândia,MS,144600,grid,158,none,,,,,,cannot tell,no area is precise enough,,
@@ -468,44 +468,44 @@ region,name,state,people,temperature,hot_days,level,area,own_rise,rise,low,high,
 500010,Corumbá,MS,120965,grid,146,none,,,,,,cannot tell,no area is precise enough,,
 500011,Jardim,MS,112650,"grid, no station to check",151,none,,,,,,cannot tell,no area is precise enough,,
 500012,Aquidauana - Anastácio,MS,109088,grid,153,none,,,,,,cannot tell,no area is precise enough,,
-510001,Cuiabá,MT,1210421,"grid, no station to check",152,region,Cuiabá,9.8,8.09,4.73,11.56,rise,,4221,3844
-510002,Tangará da Serra,MT,276313,grid,151,middle,Cuiabá,7.75,7.36,4.07,10.75,rise,,5195,4821
-510003,Diamantino,MT,72779,"grid, no station to check",151,middle,Cuiabá,7.75,7.36,4.07,10.75,rise,,5195,4821
+510001,Cuiabá,MT,1210421,"grid, no station to check",152,region,Cuiabá,9.8,8.11,4.74,11.58,rise,,4221,3844
+510002,Tangará da Serra,MT,276313,grid,151,middle,Cuiabá,7.75,7.36,4.08,10.74,rise,,5195,4821
+510003,Diamantino,MT,72779,"grid, no station to check",151,middle,Cuiabá,7.75,7.36,4.08,10.74,rise,,5195,4821
 510004,Cáceres,MT,109509,"grid, no station to check",139,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510005,Pontes e Lacerda - Comodoro,MT,117438,grid,151,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510006,Mirassol D'oeste,MT,87651,"grid, no station to check",133,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
-510007,Sinop,MT,340885,grid,175,middle,Sinop,4.22,5.08,1.29,9.02,cannot tell,dropped in the first run,3117,2991
-510008,Sorriso,MT,357500,grid,165,middle,Sinop,4.22,5.08,1.29,9.02,cannot tell,dropped in the first run,3117,2991
-510009,Juína,MT,132514,grid,173,middle,Sinop,4.22,5.08,1.29,9.02,cannot tell,dropped in the first run,3117,2991
-510010,Alta Floresta,MT,117081,grid,185,middle,Sinop,4.22,5.08,1.29,9.02,cannot tell,dropped in the first run,3117,2991
-510011,Peixoto de Azevedo - Guarantã do Norte,MT,93788,grid,186,middle,Sinop,4.22,5.08,1.29,9.02,cannot tell,dropped in the first run,3117,2991
-510012,Juara,MT,55105,grid,175,middle,Sinop,4.22,5.08,1.29,9.02,cannot tell,dropped in the first run,3117,2991
+510007,Sinop,MT,340885,grid,175,middle,Sinop,4.22,5.09,1.3,9.03,cannot tell,dropped in the first run,3117,2991
+510008,Sorriso,MT,357500,grid,165,middle,Sinop,4.22,5.09,1.3,9.03,cannot tell,dropped in the first run,3117,2991
+510009,Juína,MT,132514,grid,173,middle,Sinop,4.22,5.09,1.3,9.03,cannot tell,dropped in the first run,3117,2991
+510010,Alta Floresta,MT,117081,grid,185,middle,Sinop,4.22,5.09,1.3,9.03,cannot tell,dropped in the first run,3117,2991
+510011,Peixoto de Azevedo - Guarantã do Norte,MT,93788,grid,186,middle,Sinop,4.22,5.09,1.3,9.03,cannot tell,dropped in the first run,3117,2991
+510012,Juara,MT,55105,grid,175,middle,Sinop,4.22,5.09,1.3,9.03,cannot tell,dropped in the first run,3117,2991
 510013,Barra do Garças,MT,135865,grid,166,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510014,Confresa - Vila Rica,MT,128730,"grid, no station to check",180,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510015,Água Boa,MT,141632,grid,172,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510016,Rondonópolis,MT,360759,grid,154,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510017,Primavera do Leste,MT,158470,"grid, no station to check",155,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
 510018,Jaciara,MT,53890,"grid, no station to check",147,state,MT,6.38,6.29,3.47,9.19,cannot tell,dropped in the first run,12354,11613
-520001,Goiânia,GO,2710881,grid,169,region,Goiânia,10.29,11.13,7.88,14.48,rise,,9575,8682
-520002,Anápolis,GO,662170,grid,167,region,Anápolis,8.77,10.38,7.04,13.83,rise,,2576,2368
-520003,Inhumas - Itaberaí - Anicuns,GO,162727,grid,165,middle,Goiânia,10.96,10.94,8.07,13.88,rise,,14654,13207
-520004,Catalão,GO,182433,grid,161,middle,Goiânia,10.96,10.94,8.07,13.88,rise,,14654,13207
-520005,Goiás - Itapuranga,GO,155309,grid,172,middle,Goiânia,10.96,10.94,8.07,13.88,rise,,14654,13207
-520006,Pires do Rio,GO,60137,grid,168,middle,Goiânia,10.96,10.94,8.07,13.88,rise,,14654,13207
-520007,Itumbiara,GO,207046,grid,158,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520008,Caldas Novas-Morrinhos,GO,182242,"grid, no station to check",165,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520009,Piracanjuba,GO,71806,grid,169,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520010,Rio Verde,GO,365335,grid,158,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520011,Jataí-Mineiros,GO,251746,grid,160,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520012,Quirinópolis,GO,85439,"grid, no station to check",150,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520013,São Luís de Montes Belos,GO,63727,grid,173,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520014,Iporá,GO,104435,grid,165,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520015,Palmeiras de Goiás,GO,151789,"grid, no station to check",172,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520016,Porangatu,GO,132076,"grid, no station to check",173,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520017,Uruaçu - Niquelândia,GO,127678,"grid, no station to check",178,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520018,Ceres - Rialma - Goianésia,GO,265378,grid,167,state,GO,11.6,10.5,7.94,13.13,rise,,26926,24128
-520019,Luziânia,GO,802875,grid,169,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.9,rise,,4001,3632
-520020,Águas Lindas de Goiás,GO,562310,grid,166,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.9,rise,,4001,3632
-520021,Posse-Campos Belos,GO,124947,grid,164,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.9,rise,,4001,3632
-520022,Flores de Goiás,GO,62547,"grid, no station to check",164,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.9,rise,,4001,3632
-530001,Distrito Federal,DF,3009996,grid,169,region,Distrito Federal,7.16,7.15,4.92,9.43,rise,,8247,7696
+520001,Goiânia,GO,2710881,grid,169,region,Goiânia,10.29,11.12,7.86,14.48,rise,,9575,8682
+520002,Anápolis,GO,662170,grid,167,region,Anápolis,8.77,10.37,7.02,13.82,rise,,2576,2368
+520003,Inhumas - Itaberaí - Anicuns,GO,162727,grid,165,middle,Goiânia,10.96,10.93,8.06,13.87,rise,,14654,13207
+520004,Catalão,GO,182433,grid,161,middle,Goiânia,10.96,10.93,8.06,13.87,rise,,14654,13207
+520005,Goiás - Itapuranga,GO,155309,grid,172,middle,Goiânia,10.96,10.93,8.06,13.87,rise,,14654,13207
+520006,Pires do Rio,GO,60137,grid,168,middle,Goiânia,10.96,10.93,8.06,13.87,rise,,14654,13207
+520007,Itumbiara,GO,207046,grid,158,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520008,Caldas Novas-Morrinhos,GO,182242,"grid, no station to check",165,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520009,Piracanjuba,GO,71806,grid,169,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520010,Rio Verde,GO,365335,grid,158,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520011,Jataí-Mineiros,GO,251746,grid,160,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520012,Quirinópolis,GO,85439,"grid, no station to check",150,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520013,São Luís de Montes Belos,GO,63727,grid,173,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520014,Iporá,GO,104435,grid,165,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520015,Palmeiras de Goiás,GO,151789,"grid, no station to check",172,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520016,Porangatu,GO,132076,"grid, no station to check",173,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520017,Uruaçu - Niquelândia,GO,127678,"grid, no station to check",178,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520018,Ceres - Rialma - Goianésia,GO,265378,grid,167,state,GO,11.6,10.49,7.93,13.12,rise,,26926,24128
+520019,Luziânia,GO,802875,grid,169,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.89,rise,,4001,3632
+520020,Águas Lindas de Goiás,GO,562310,grid,166,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.89,rise,,4001,3632
+520021,Posse-Campos Belos,GO,124947,grid,164,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.89,rise,,4001,3632
+520022,Flores de Goiás,GO,62547,"grid, no station to check",164,middle,Luziânia - Águas Lindas de Goiás,10.15,10.36,6.93,13.89,rise,,4001,3632
+530001,Distrito Federal,DF,3009996,grid,169,region,Distrito Federal,7.16,7.16,4.92,9.44,rise,,8247,7696

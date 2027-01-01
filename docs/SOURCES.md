@@ -213,7 +213,7 @@ The [study](HEAT_DEATHS.md) counts deaths on the hottest days of 2008 to 2025 in
 
 - **Deaths.** [SIM](https://dadosabertos.saude.gov.br/dataset/sim), Ministry of Health, CC BY. Each file has one row for each death. Only totals of many years are in this repository, none under 100 deaths.
 - **Temperature.** ERA5-Land from Copernicus and ICON from DWD, read from the [public archive of Open-Meteo](https://github.com/open-meteo/open-data), CC BY 4.0, without an account and outside the daily limit of its API.
-- **Stations.** The [yearly files of INMET](https://portal.inmet.gov.br/dadoshistoricos) state no license. They are used to check the temperature and, in 58 regions, to find the hot days. No reading is copied here.
+- **Stations.** The [yearly files of INMET](https://portal.inmet.gov.br/dadoshistoricos) state no license. They are used to check the temperature and, in 59 regions, to find the hot days. No reading is copied here.
 
 ## INMET warnings
 
