@@ -7,8 +7,8 @@ Usage: python grid.py DATA MODEL FILE [FILE ...]
 Reads only the needed bytes of the files that Open-Meteo keeps in a public AWS bucket, without an account:
 s3://openmeteo/data/. ERA5-Land is from Copernicus (ECMWF) and ICON Global from the German weather service.
 Both come under CC BY 4.0. The city of each region is the one where the live heat map reads its forecast.
-Each point is the nearest cell with land. Each file becomes one array of [2, 510, hours], hours in UTC:
-temperature, then dew point (ERA5-Land) or relative humidity (ICON), in twentieths of a unit.
+Each point is the nearest cell with land. Each file becomes one array of [variables, 510, hours], hours in UTC:
+temperature and, for ERA5-Land, dew point, in twentieths of a degree.
 """
 import asyncio
 import json
@@ -23,10 +23,10 @@ import s3fs
 from omfiles import OmFileReaderAsync
 
 SRC = Path(__file__).resolve().parent.parent.parent / "src"
-EMPTY, AT_ONCE = -32768, 48
+EMPTY, AT_ONCE = -32768, 20
 # Folder, variables, cells in each degree, hours in each chunk file, file that tells land from sea.
 MODELS = {"era5": ("copernicus_era5_land", ("temperature_2m", "dew_point_2m"), 10, 504),
-          "icon": ("dwd_icon", ("temperature_2m", "relative_humidity_2m"), 8, 253)}
+          "icon": ("dwd_icon", ("temperature_2m",), 8, 253)}
 
 
 def main_cities():
@@ -41,6 +41,45 @@ def first_hour(name, model="era5"):
     if kind == "year":
         return int(datetime(int(number), 1, 1, tzinfo=timezone.utc).timestamp()) // 3600
     return int(number) * MODELS[model][3]
+
+
+def share_index(store, block=1 << 16):
+    """Fewer requests. Every read first asks for a small piece of the index at the end of the file: ask for 64 KB
+    once and share it. In a file of a whole year the 18 pieces of a place are side by side: ask for them together."""
+    plain, kept, sizes, ahead, whole = store._cat_file, {}, {}, 40000, {}
+
+    async def asked(path, start=None, end=None, **more):
+        if path not in sizes:
+            sizes[path] = (await store._info(path))["size"]
+        size = sizes[path]
+        if start is None or end is None or start < 0:
+            return await plain(path, start=start, end=end, **more)
+        if start < size * 0.98:
+            if "/year_" not in path:
+                return await plain(path, start=start, end=end, **more)
+            mine = whole.setdefault(path, {})
+            near = next((a for a in mine if a <= start and end <= a + ahead), None)
+            if near is None:
+                near = start
+                mine[near] = asyncio.ensure_future(plain(path, start=near, end=min(size, near + ahead), **more))
+            try:
+                return (await mine[near])[start - near:end - near]
+            except BaseException:
+                mine.pop(near, None)
+                raise
+        parts = []
+        for k in range(start // block, (end - 1) // block + 1):
+            if (path, k) not in kept:
+                kept[path, k] = asyncio.ensure_future(plain(path, start=k * block, end=min(size, (k + 1) * block), **more))
+            try:
+                parts.append(await kept[path, k])
+            except BaseException:
+                kept.pop((path, k), None)
+                raise
+        first = start // block * block
+        return b"".join(parts)[start - first:end - first]
+
+    store._cat_file = asked
 
 
 async def read(source, model, i, j, hours=None):
@@ -70,8 +109,9 @@ async def main(data, model, names):
     source_folder, variables, per, _ = MODELS[model]
     folder = data / f"grid-{model}"
     folder.mkdir(exist_ok=True)
-    store = s3fs.S3FileSystem(anon=True, asynchronous=True, config_kwargs={"max_pool_connections": AT_ONCE * 2})
+    store = s3fs.S3FileSystem(anon=True, asynchronous=True, config_kwargs={"max_pool_connections": AT_ONCE})
     session = await store.set_session()
+    share_index(store)
     reader = lambda variable, name: OmFileReaderAsync.from_fsspec(store, f"openmeteo/data/{source_folder}/{variable}/{name}.om")
     gate, places, where = asyncio.Semaphore(AT_ONCE), main_cities(), folder / "cells.json"
 
