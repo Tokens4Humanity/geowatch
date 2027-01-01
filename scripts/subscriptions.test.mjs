@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "./signup-fixture.mjs";
+import { benchmark } from "./notify-benchmark.mjs";
 import {
   checkMailDomain,
   mailbox,
@@ -287,6 +288,33 @@ test("incident coverage, flood stage, stale readings, opt-in and country isolati
     0,
   );
 });
+test("notification benchmark preserves matches and exposes partial city pages", async () => {
+  const results = await benchmark(10_000);
+  for (const row of results)
+    assert.equal(row.queries, row.pages + (row.strategy === "country" ? 1 : 0));
+  assert.deepEqual(
+    results.map(({ affected, strategy, pages, candidates, matchCalls, matches }) => [
+      affected, strategy, pages, candidates, matchCalls, matches,
+    ]),
+    [
+      [1, "country", 250, 10_000, 10_000, 20],
+      [1, "city", 3, 100, 100, 20],
+      [1, "city+reuse", 3, 100, 15, 20],
+      [100, "country", 250, 10_000, 10_000, 2_000],
+      [100, "city", 300, 10_000, 10_000, 2_000],
+      [100, "city+reuse", 300, 10_000, 1_500, 2_000],
+    ],
+  );
+});
+
+test("notification benchmark counts the empty query after a full 40-row page", async () => {
+  for (const row of await benchmark(4_000)) {
+    const cursors = row.strategy === "country" ? 1 : row.affected;
+    assert.equal(row.queries, row.pages + cursors);
+    assert.equal(row.matches, row.affected * 8);
+  }
+});
+
 test("retired public alerts cannot consume quota or send from old queue jobs", async () => {
   const f = fixture();
   await notifyPage({ ...f.env, DB: null }, { id: "alert", token: "old" });

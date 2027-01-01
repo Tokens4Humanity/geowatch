@@ -259,6 +259,24 @@ After a successful poll of an email-enabled feed, a separate queue message refer
 
 A city-wide count, county estimate or generation loss cannot establish which homes lost power. All available email topics are preselected. The user can uncheck any topic, and email consent is separate. Power preferences can be saved outside current coverage. Delivery requires a qualifying local report. A river can flood downstream and spare nearby homes on higher ground. General public alerts from Brazilian Civil Defense and the US National Weather Service remain on the map only. The shared US feed can send only the separate tornado topic.
 
+### Benchmark notification matching offline
+
+Run `npm run benchmark:notify` with Node.js 24. For machine-readable counts, use `npm run --silent benchmark:notify -- --json`. The [benchmark](../scripts/notify-benchmark.mjs) seeds an in-memory SQLite database with 10,000, 100,000 and 1,000,000 synthetic Brazilian power subscriptions in turn. It sends no email and needs no credentials. The regular test suite runs only small cases.
+
+Resource use varies by machine and runtime. One full JSON run on macOS with Node.js 24.15.0 took 15 seconds and peaked at 726 MB of resident memory (`/usr/bin/time -l`). [A reviewer running Node.js 22](https://github.com/Tokens4Humanity/geowatch/pull/72#pullrequestreview-6562981750) reported about 42 seconds and 450 MB.
+
+Each CPFL snapshot has an outage in one named district in either one or all 100 municipalities. Each municipality has an equal share of subscribers across five areas. The benchmark uses the same snapshot, fixed time and [event matcher](../cloudflare/notify.mjs) for three strategies and checks that each returns the same subscription IDs exactly once.
+
+- `country` models the worker's country and topic query in pages of 40.
+- `city` uses a temporary index on country, municipality and subscription ID to page through each affected municipality separately.
+- `city+reuse` also shares a match decision within a page for identical municipality ID, city name, area and language. This works for the synthetic CPFL case. Copel also checks the distance to each pin.
+
+`queries` includes the empty lookup after a full final page. `pages` counts only nonempty results. `candidates` counts returned subscriptions, `matchCalls` counts matcher invocations and `matches` counts recipients before delivery checks. For 10,000 subscriptions, targeting one city reduces candidates to 100. Targeting all 100 cities increases pages from 250 to 300 because each city ends with a half-full page.
+
+The benchmark holds the snapshot fixed. In production, [`notifyPage`](../cloudflare/notify.mjs) queues one page at a time and stops when a newer snapshot replaces the one it is processing. A country scan of one million candidates needs 25,000 nonempty pages. If each new scan restarts before reaching the last pages, subscribers near the end may never be checked. The benchmark does not measure how often this happens.
+
+Add `--timing` after the npm argument separator to include local selection time in milliseconds. This excludes seeding and index creation. Results depend on row order, district diversity and the local machine. The benchmark does not measure D1 billing, queue latency, quota reservations or delivery throughput.
+
 ### Mail budget and operations
 
 [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/platform/limits/) is the sole production transport. The [adapter](../cloudflare/email.mjs) atomically reserves at most **200 attempts per rolling 24 hours** and **3,000 per rolling 31 days** across initial codes, follow-ups and monitoring alerts. Verification traffic has an additional 60-per-day ceiling. Each normalized mailbox is limited to three signup requests daily with a one-minute cooldown. Each IP gets six valid requests per hour. Quota-limited monitoring events are reconsidered only on a fresh matching poll. Delivery cannot be guaranteed. The separate manually allocated transport and Resend fallback are inactive in rolling mode. The [Cloudflare account allowance](https://developers.cloudflare.com/email-service/platform/pricing/) is shared, so other applications can still incur charges.
