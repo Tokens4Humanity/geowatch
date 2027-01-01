@@ -161,7 +161,20 @@ const refusals = {
   "a refusal for a week": [
     () => new Response("", { status: 429, headers: { "retry-after": "604800" } }),
     "Upstream 429",
-    3,
+    7 * 24,
+  ],
+  "an HTTP date a day away": [
+    () => new Response("", { status: 429, headers: { "Retry-After": new Date(Date.now() + day * 1000).toUTCString() } }),
+    "Upstream 429",
+    24,
+  ],
+  "a malformed retry time": [
+    () => new Response("", { status: 429, headers: { "Retry-After": "invalid" } }),
+    "Upstream 429",
+  ],
+  "an expired retry date": [
+    () => new Response("", { status: 503, headers: { "Retry-After": new Date(Date.now() - hour * 1000).toUTCString() } }),
+    "Upstream 503",
   ],
   "an answer after a minute": [
     (url, options) => delay(60, openMeteo(url), options),
@@ -232,9 +245,22 @@ test("an answer that is not today's whole ICON forecast never replaces the last 
         assert.equal(it.row().last_error, reason, name);
         // The service may ask for more time, but a good forecast is kept for one day only.
         const next = (it.row().due - it.now()) / hour;
-        assert.ok(next >= pause && next <= 3, name + ": next turn in " + next + " hours");
+        assert.equal(next, Math.max(pause, it.asked.length * 0.75), name);
         assert.deepEqual(await (await it.api()).json(), { ...good, delayed: true }, name);
       }
+  }));
+
+test("a day-long rate limit blocks both requests until the deadline", () =>
+  site(async (it) => {
+    alone(it.db);
+    it.answer = () => new Response("", { status: 429, headers: { "Retry-After": "86400" } });
+    await it.tick();
+    wait(day - 1);
+    assert.equal(await it.tick(), 0);
+    assert.equal(it.asked.length, 1);
+    wait(1);
+    assert.equal(await it.tick(), 1);
+    assert.equal(it.asked.length, 2);
   }));
 
 test("a forecast is marked late when a reading is missed and refused after a day", () =>

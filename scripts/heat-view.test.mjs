@@ -800,14 +800,14 @@ test("a copy that is short, old or from another model is not shown", async () =>
 
 test("an INMET that does not answer never reads as no warning", async () => {
   const forecast = await forecastOf(() => hot),
-    calm = /Sem aviso|Ainda sem aviso|No INMET heat warning/;
+    calm = /Sem alerta|Ainda sem alerta|No heat warning/;
   assert.match(
     text(reportOf(rio, forecast)),
-    /Sem aviso de calor do INMET hoje/,
+    /Sem alerta de calor hoje/,
   );
   assert.match(
     text(reportOf(rio, forecast, { k: 2 })),
-    /Ainda sem aviso de calor do INMET para sábado/,
+    /Ainda sem alerta de calor para sábado/,
   );
   for (const state of ["failed", "partial", "loading"])
     for (const say of [pt, en])
@@ -817,12 +817,12 @@ test("an INMET that does not answer never reads as no warning", async () => {
         );
         assert.doesNotMatch(seen, calm, state);
         if (state === "failed")
-          assert.match(seen, /INMET sem resposta|No answer from INMET/);
+          assert.match(seen, /Alertas de calor indisponíveis|Heat warnings unavailable/);
       }
   // One warning that could be read does not hide that others may be missing.
   for (const [state, told] of [
-    ["partial", /Avisos do INMET incompletos\nPode haver outro aviso em vigor/],
-    ["failed", /INMET sem resposta\nPode haver outro aviso em vigor/],
+    ["partial", /Lista de alertas de calor incompleta\nPode haver outro aviso em vigor/],
+    ["failed", /Alertas de calor indisponíveis\nPode haver outro aviso em vigor/],
   ]) {
     const seen = text(
       reportOf(rio, forecast, {
@@ -831,7 +831,7 @@ test("an INMET that does not answer never reads as no warning", async () => {
     );
     assert.match(
       seen,
-      /Onda de calor, Grande Perigo\nINMET, até .*, lido às 15:20/,
+      /Onda de calor, Grande Perigo\nAlerta oficial, até .*, lido às 15:20/,
     );
     assert.match(seen, told);
   }
@@ -840,7 +840,7 @@ test("an INMET that does not answer never reads as no warning", async () => {
 test("an INMET answer from hours ago is not one for now, also while INMET is asked again", async () => {
   const forecast = await forecastOf(() => hot),
     minute = 60000,
-    calm = /[Ss]em aviso|No INMET heat warning/,
+    calm = /[Ss]em alerta|No heat warning/,
     // What the panel says at `now` of an answer that arrived some minutes before.
     after = (minutes, answer, options) =>
       text(
@@ -859,23 +859,23 @@ test("an INMET answer from hours ago is not one for now, also while INMET is ask
         }),
       );
   for (const answer of [{}, { fails: 2 }])
-    assert.match(after(44, answer), /Sem aviso de calor do INMET hoje/);
+    assert.match(after(44, answer), /Sem alerta de calor hoje/);
   for (const k of [0, 2])
     for (const minutes of [46, 12 * 60]) {
       for (const say of [pt, en])
         for (const fails of [0, 1])
           assert.doesNotMatch(after(minutes, { fails }, { say, k }), calm);
-      assert.match(after(minutes, {}, { k }), /Consultando o INMET/);
-      assert.match(after(minutes, { fails: 1 }, { k }), /INMET sem resposta/);
+      assert.match(after(minutes, {}, { k }), /Consultando alertas de calor/);
+      assert.match(after(minutes, { fails: 1 }, { k }), /Alertas de calor indisponíveis/);
     }
   // Nothing has arrived yet.
-  assert.match(after(0, { time: 0 }), /Consultando o INMET/);
-  assert.match(after(0, { time: 0, fails: 1 }), /INMET sem resposta/);
-  assert.match(after(5, { partial: true }), /Avisos do INMET incompletos/);
+  assert.match(after(0, { time: 0 }), /Consultando alertas de calor/);
+  assert.match(after(0, { time: 0, fails: 1 }), /Alertas de calor indisponíveis/);
+  assert.match(after(5, { partial: true }), /Lista de alertas de calor incompleta/);
   // A warning that was read and is still in force stays, with the hour of the reading.
   assert.match(
     after(100, { rows: [warningIn([rio])] }),
-    /Onda de calor, Grande Perigo\nINMET, até .*, lido às 14:40\nConsultando o INMET/,
+    /Onda de calor, Grande Perigo\nAlerta oficial, até .*, lido às 14:40\nConsultando alertas de calor/,
   );
   // Read on another day, it says the day. The hour alone would read as today's.
   const before = { rows: [warningIn([rio])], fails: 1 };
@@ -938,9 +938,9 @@ test("a warning published ahead is told with its start and never reads as no war
       const told = seen(start, { say });
       // Once in the panel and once in the message to share.
       assert.equal(told.match(new RegExp(pattern, "g"))?.length, 2, told);
-      assert.doesNotMatch(told, /sem aviso|No INMET heat warning/i);
+      assert.doesNotMatch(told, /sem alerta|No heat warning/i);
     }
-  assert.match(seen("2026-12-27T08:45:00-03:00"), /INMET, até sáb/);
+  assert.match(seen("2026-12-27T08:45:00-03:00"), /Alerta oficial, até sáb/);
   // The advice still follows the days of the warning.
   const calm = await forecastOf(() => mild),
     advice = (k) =>
@@ -999,7 +999,7 @@ test("a warning is told with its end by the local clock and the part of the regi
         official: { state: "ok", rows: [warningIn([rio])] },
       }),
     ),
-    /Sem aviso de calor/,
+    /Sem alerta de calor/,
   );
 });
 
@@ -1201,18 +1201,18 @@ test("the highlights put a heat wave first and never read silence as no warning"
         warning("Perigo", ["4"]),
       ],
     }),
-    "Onda de calor INMET, Grande Perigo: 3 municípios",
+    "Alerta de calor Grande Perigo: 3 municípios",
   );
   // A warning that starts later is told with its start, beside a lower one already in force.
   const start = Date.parse("2099-01-01T00:00:00-03:00"),
     ahead = warning("Grande Perigo", ["1"], { start, end: start + day });
   assert.equal(
     row({ ...answered, rows: [ahead] }),
-    "Onda de calor INMET, Grande Perigo a partir de 01-01 00:00: 1 município",
+    "Alerta de calor Grande Perigo a partir de 01-01 00:00: 1 município",
   );
   assert.equal(
     row({ ...answered, rows: [ahead, warning("Perigo", ["4", "5"])] }),
-    "Onda de calor INMET, Grande Perigo a partir de 01-01 00:00: 1 município. Perigo: 2 municípios",
+    "Alerta de calor Grande Perigo a partir de 01-01 00:00: 1 município. Perigo: 2 municípios",
   );
   assert.equal(
     row({
@@ -1220,7 +1220,7 @@ test("the highlights put a heat wave first and never read silence as no warning"
       partial: true,
       rows: [warning("Grande Perigo", ["1", "2"])],
     }),
-    "Onda de calor INMET, Grande Perigo: 2 municípios, lista incompleta",
+    "Alerta de calor Grande Perigo: 2 municípios, lista incompleta",
   );
   assert.match(
     row({
@@ -1240,11 +1240,11 @@ test("the highlights put a heat wave first and never read silence as no warning"
     }),
     "",
   );
-  const silent = "Onda de calor INMET: sem resposta";
+  const silent = "Alerta de calor Dados indisponíveis";
   assert.equal(row({ rows: [], time: 0, fails: 1 }), silent);
   assert.equal(row({ rows: [], time: now - hour, fails: 5 }), silent);
   assert.equal(
     row({ ...answered, rows: [], partial: true }),
-    "Onda de calor INMET: avisos incompletos",
+    "Alerta de calor Lista incompleta",
   );
 });

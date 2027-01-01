@@ -5,6 +5,21 @@ const heatModel = "icon_global",
   // From midnight in Brasília. A reading is shown for up to a day, so five whole days need six, and Acre is two hours behind.
   heatHours = 146;
 const heatFail = (reason) => Error("Forecast " + reason);
+// Retry-After can specify delay seconds or an absolute HTTP date. Round up
+// against the same whole-second clock the queue uses to schedule the next poll.
+function heatRetryAfter(header) {
+  const value = header?.trim();
+  if (!value) return 0;
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isSafeInteger(seconds + Math.floor(Date.now() / 1000)) ? seconds : 0;
+  }
+  if (!/^[A-Za-z]{3,9}[, ]/.test(value)) return 0;
+  const until = Date.parse(value);
+  return Number.isFinite(until)
+    ? Math.max(0, Math.ceil(until / 1000) - Math.floor(Date.now() / 1000))
+    : 0;
+}
 async function heatRead(places) {
   let res, text;
   try {
@@ -19,13 +34,13 @@ async function heatRead(places) {
         "&forecast_days=7&timezone=America/Sao_Paulo",
       { signal: AbortSignal.timeout(30000) },
     );
-    text = await res.text();
+    if (res.ok) text = await res.text();
   } catch {
     throw heatFail("fetch");
   }
   if (!res.ok)
     throw Object.assign(Error("Upstream " + res.status), {
-      wait: Number(res.headers.get("retry-after")) || 0,
+      wait: heatRetryAfter(res.headers.get("retry-after")),
     });
   try {
     return [JSON.parse(text)].flat();
@@ -103,7 +118,7 @@ async function heatFeed(at = Date.now()) {
     }
     return heat(list, at);
   } catch (reason) {
-    reason.wait = Math.max(wait, Math.min(reason.wait || 0, 10800));
+    reason.wait = Math.max(wait, reason.wait || 0);
     throw reason;
   }
 }

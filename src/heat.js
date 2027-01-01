@@ -332,7 +332,7 @@
       "World Health Organization",
       "https://www.who.int/news-room/fact-sheets/detail/climate-change-heat-and-health",
     ],
-    inmet: ["INMET", "INMET", site],
+    inmet: ["Meteorologia", "Weather service", site],
     forecast: ["previsão", "forecast"],
   };
   const listed = (names, t) =>
@@ -482,8 +482,8 @@
           `National forecast unavailable. This device read ${count} region${count === 1 ? "" : "s"}.`,
         ),
         none: t(
-          "Horas indisponíveis agora. Os avisos do INMET e os cuidados continuam valendo.",
-          "Hours unavailable right now. INMET warnings and the advice still apply.",
+          "Horas indisponíveis agora. Os alertas oficiais e os cuidados continuam valendo.",
+          "Hours unavailable right now. Official warnings and the advice still apply.",
         ),
       }[state] || ""
     );
@@ -520,10 +520,10 @@
               title:
                 (ahead
                   ? t(
-                      "Ainda sem aviso de calor do INMET",
-                      "No INMET heat warning yet",
+                      "Ainda sem alerta de calor",
+                      "No heat warning yet",
                     )
-                  : t("Sem aviso de calor do INMET", "No INMET heat warning")) +
+                  : t("Sem alerta de calor", "No heat warning")) +
                 when,
             },
           ];
@@ -532,7 +532,7 @@
         ...warnings,
         {
           mark: "quiet",
-          title: t("Consultando o INMET…", "Checking INMET…"),
+          title: t("Consultando alertas de calor…", "Checking heat warnings…"),
         },
       ];
     return [
@@ -541,15 +541,15 @@
         mark: "quiet",
         title:
           state === "partial"
-            ? t("Avisos do INMET incompletos", "Incomplete INMET warnings")
-            : t("INMET sem resposta", "No answer from INMET"),
+            ? t("Lista de alertas de calor incompleta", "Incomplete heat warning list")
+            : t("Alertas de calor indisponíveis", "Heat warnings unavailable"),
         text:
           (warnings.length
             ? t("Pode haver outro aviso", "Another warning may be")
             : t("Pode haver aviso", "A warning may be")) +
           t(
-            " em vigor. Veja no site do INMET",
-            " in force. Check the INMET site",
+            " em vigor. Consulte a fonte oficial",
+            " in force. Check the official source",
           ),
         href: site,
       },
@@ -668,7 +668,7 @@
           ? ""
           : t(", fora de ", ", not in ") + city),
       text:
-        "INMET, " +
+        t("Alerta oficial, ", "Official warning, ") +
         say.term(warning, now, zone) +
         (count < members.length
           ? t(
@@ -1566,7 +1566,7 @@
       t("População e contornos: ", "Population and outlines: ") +
         ext("https://www.ibge.gov.br/", "IBGE") +
         t(". Avisos e medições: ", ". Warnings and readings: ") +
-        ext(site, "INMET") +
+        ext(site, t("Instituto Nacional de Meteorologia (INMET)", "Brazil’s National Institute of Meteorology (INMET)")) +
         t(
           ". Este mapa não substitui os avisos oficiais.",
           ". This map does not replace official warnings.",
@@ -1675,6 +1675,7 @@
     pane.style.zIndex = 420;
     pane.style.pointerEvents = "none";
     const ink = L.canvas({ pane: "heatOfficial", padding: 0.12 });
+    const tagWidth = 120;
     function drawWarnings() {
       for (const { group } of marks) group.remove();
       marks = answer.rows.filter(isHeat).map((warning) => {
@@ -1705,9 +1706,9 @@
           tag = L.marker(corners[0], {
             icon: L.divIcon({
               className: "heat-tag",
-              iconSize: [64, 24],
-              iconAnchor: [32, 12],
-              html: inmet.sign(warning.level, 14) + "INMET",
+              iconSize: [tagWidth, 24],
+              iconAnchor: [tagWidth / 2, 12],
+              html: inmet.sign(warning.level, 14) + t("Alerta de calor", "Heat warning"),
             }),
             keyboard: true,
             alt: "",
@@ -1726,7 +1727,7 @@
             ?.setAttribute(
               "aria-label",
               warningName(warning, host) +
-                ". INMET, " +
+                ". " +
                 say.term(warning, Date.now(), brasilia),
             ),
         );
@@ -1812,7 +1813,8 @@
         if (on) {
           const spots = corners.map((corner) => {
               const { x, y } = map.latLngToContainerPoint(corner);
-              return [x - 36, y - 15, x + 36, y + 15];
+              const half = tagWidth / 2 + 4;
+              return [x - half, y - 15, x + half, y + 15];
             }),
             i = Math.max(
               0,
@@ -2341,7 +2343,7 @@
       text ? `<p class="status-note heat-state">${esc(text)}</p>` : "";
     const officialDialog = (list) =>
       dialog(
-        t("Avisos do INMET", "INMET warnings"),
+        t("Alertas oficiais", "Official warnings"),
         inmet.texts(list, Date.now(), host),
       );
     const summary = () =>
@@ -2405,7 +2407,7 @@
           t("previsão para ", "forecast for ") +
             esc(host.cities[region.main][0]),
         feels < 37 && t("pico ", "peak ") + say.about(h),
-        free && t("sem aviso de calor do INMET", "no INMET heat warning"),
+        free && t("sem alerta de calor", "no heat warning"),
       ]
         .filter(Boolean)
         .join(" · ")

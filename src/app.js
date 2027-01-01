@@ -5184,17 +5184,15 @@
       '<button class="row" id="heatRow"><span class="badge">' +
       (window.geowatchInmet?.sign(hot[0]?.level) || icon("heat", 17)) +
       "</span><div><b>" +
-      t("Onda de calor", "Heat wave") +
-      "</b><small>INMET" +
+      t("Alerta de calor", "Heat warning") +
+      "</b><small>" +
       (parts.length
-        ? ", " +
-          parts.map(tell).join(". ") +
+        ? parts.map(tell).join(". ") +
           (partial ? t(", lista incompleta", ", incomplete list") : "") +
           (silent ? t(", lido às ", ", read at ") + stamp(time, false) : "")
-        : ": " +
-          (silent
-            ? t("sem resposta", "no answer")
-            : t("avisos incompletos", "incomplete warnings"))) +
+        : silent
+          ? t("Dados indisponíveis", "Data unavailable")
+          : t("Lista incompleta", "Incomplete list")) +
       "</small></div>" +
       icon("chev", 17) +
       "</button>"
