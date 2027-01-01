@@ -27,6 +27,17 @@ class Stations(unittest.TestCase):
         self.assertEqual([high.iloc[1], low.iloc[1]], [38.0, 24.0])
         self.assertEqual(high.iloc[2], 36.0)
 
+    def test_a_station_is_where_its_newest_file_says(self):
+        # INMET corrected positions in the files from 2019 on. Most of the older files have the wrong one.
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name) / "stations"
+            folder.mkdir()
+            for year, place in ((2017, ("A333", -6.76, -38.23)), (2018, ("A333", -6.76, -38.23)), (2019, ("A333", -6.84, -38.31)), (2020, ("A333", None, None))):
+                pd.DataFrame([("A333", f"{year}-01-01", 24, 36.0, 23.0)], columns=["code", "day", "readings", "high", "low"]).to_parquet(folder / f"{year}.parquet")
+                pd.DataFrame([place], columns=["code", "lat", "lon"]).to_csv(folder / f"{year}-places.csv", index=False)
+            _, where = measured.stations(Path(name), pd.date_range("2017-01-01", "2020-12-31"))
+        self.assertEqual(where.loc["A333"].tolist(), [-6.84, -38.31])
+
 
 if __name__ == "__main__":
     unittest.main()

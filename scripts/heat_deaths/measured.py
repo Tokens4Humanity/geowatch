@@ -49,7 +49,8 @@ def stations(data, days):
     table = pd.concat([pd.read_parquet(f) for f in files])
     table["day"] = pd.to_datetime(table.day)
     where = pd.concat([pd.read_csv(f) for f in sorted((data / "stations").glob("*-places.csv"))])
-    where = where.dropna(subset=["lat", "lon"]).groupby("code")[["lat", "lon"]].median()
+    # The files come in order of year. INMET corrected many positions in 2019, by up to 328 km, without moving the station.
+    where = where.dropna(subset=["lat", "lon"]).groupby("code")[["lat", "lon"]].last()
     # The yearly files are in UTC, so 31 December is in two of them: three or more of its hours are in the next one.
     table = table.groupby(["code", "day"], as_index=False).agg(readings=("readings", "sum"), high=("high", "max"), low=("low", "min"))
     table = table[table.readings >= WHOLE]
