@@ -17,7 +17,12 @@ igmarinelli asked there for several summers, and for the chart with the days tha
 
 ## Places with no clear rise
 
-Salvador, Fortaleza and Belém have no clear rise, and neither do Recife, São Luís and Vitória.
+The regions of six state capitals have no clear rise:
+
+- Salvador and Fortaleza
+- Belém and São Luís
+- Recife and Vitória
+
 If there was one, it was likely under 5%.
 This does not mean that heat does no harm there.
 In the public count of the city of Salvador alone, from 2012 to 2025, the rise was +1.6% (-0.6 to +3.8).
