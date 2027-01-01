@@ -17,6 +17,7 @@ for (let file of [
   "heat.js",
   "heat.css",
   "heat-br.json",
+  "heat-deaths-br.json",
   "smoke.js",
   "dams.js",
   "water-loss.js",

@@ -1248,3 +1248,47 @@ test("the highlights put a heat wave first and never read silence as no warning"
     "Alerta de calor Lista incompleta",
   );
 });
+
+// ---- Deaths on the hottest days of past years.
+const deaths = JSON.parse(read("src/heat-deaths-br.json")),
+  recordOf = (name, h = pt) =>
+    heat.record(deaths, regions.find(({ main }) => cityName(main) === name), h);
+test("every region answers for the past, and says when nobody can tell", () => {
+  const mainland = regions.filter(({ island }) => !island);
+  assert.equal(mainland.length, 510);
+  for (const h of [pt, en])
+    for (const place of mainland) {
+      const { finding, detail, days } = heat.record(deaths, place, h);
+      assert.doesNotMatch(finding + detail, /undefined|NaN|null|¿/);
+      if (/Não dá para saber|cannot tell/.test(finding)) {
+        // A number that failed the rule must not be seen in any form.
+        assert.doesNotMatch(finding + detail, /%/);
+        assert.equal(days, undefined);
+      } else assert.equal(days.length, 8);
+    }
+  assert.equal(heat.record(deaths, regions.find(({ island }) => island), pt), null);
+  assert.equal(heat.record(null, mainland[0], pt), null);
+});
+test("the capitals of the public counts say what the counts say", () => {
+  for (const city of ["Salvador", "Fortaleza", "Belém"]) {
+    assert.match(recordOf(city).finding, /não houve aumento claro/);
+    assert.match(recordOf(city).detail, /ainda faz mal/);
+    assert.match(recordOf(city, en).finding, /no clear rise/);
+    assert.ok(!recordOf(city).days.some(({ clear }) => clear));
+  }
+  for (const city of ["Rio de Janeiro", "São Paulo", "Goiânia", "Manaus"])
+    assert.match(recordOf(city).finding, /morreram \d+% mais pessoas/);
+});
+test("a number of a larger area names that area", () => {
+  const { finding } = recordOf("Palmas");
+  assert.match(finding, /no estado do Tocantins/);
+  assert.doesNotMatch(finding, /Palmas/);
+  assert.match(recordOf("Palmas", en).finding, /in the state of Tocantins/);
+  assert.match(recordOf("Porto Alegre").finding, /em Porto Alegre e regiões vizinhas/);
+});
+test("the record of deaths speaks of the past and of no number of deaths", () => {
+  for (const place of regions.filter(({ island }) => !island)) {
+    const { finding, detail } = heat.record(deaths, place, pt);
+    assert.doesNotMatch(finding + detail, /hoje|amanhã|previst|vão morrer|\d+ (mortes|pessoas)/);
+  }
+});

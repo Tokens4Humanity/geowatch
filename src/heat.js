@@ -1575,6 +1575,151 @@
       .map((text) => "<p>" + text + "</p>")
       .join("");
 
+  // ---- Deaths on the hottest days of past years: docs/HEAT_DEATHS.md. It knows nothing of the forecast.
+  const study =
+      "https://github.com/Tokens4Humanity/geowatch/blob/main/docs/HEAT_DEATHS.md",
+    states = {
+      AC: "do Acre",
+      AL: "de Alagoas",
+      AM: "do Amazonas",
+      AP: "do Amapá",
+      BA: "da Bahia",
+      CE: "do Ceará",
+      ES: "do Espírito Santo",
+      GO: "de Goiás",
+      MA: "do Maranhão",
+      MG: "de Minas Gerais",
+      MS: "do Mato Grosso do Sul",
+      MT: "do Mato Grosso",
+      PA: "do Pará",
+      PB: "da Paraíba",
+      PE: "de Pernambuco",
+      PI: "do Piauí",
+      PR: "do Paraná",
+      RJ: "do Rio de Janeiro",
+      RN: "do Rio Grande do Norte",
+      RO: "de Rondônia",
+      RR: "de Roraima",
+      RS: "do Rio Grande do Sul",
+      SC: "de Santa Catarina",
+      SE: "de Sergipe",
+      SP: "de São Paulo",
+      TO: "do Tocantins",
+    };
+  const record = (file, { code, main }, { t, cityName }) => {
+    const [kind, key] = file?.regions[code] ?? [];
+    if (kind === undefined) return null;
+    if (kind === 2)
+      return {
+        finding: t(
+          "Não dá para saber se morreram mais pessoas que o normal.",
+          "We cannot tell if more people than usual died.",
+        ),
+        detail: [
+          "",
+          t(
+            "Aqui o resultado ainda é incerto demais.",
+            "The result here is still too uncertain.",
+          ),
+          t(
+            "Aqui o resultado depende de um só mês, novembro de 2023.",
+            "The result here depends on a single month, November 2023.",
+          ),
+          t(
+            "Aqui duas formas de contar não deram o mesmo resultado.",
+            "Two ways of counting did not give the same result here.",
+          ),
+        ][key],
+      };
+    const [name, rise, low, high, values, chance] = file.areas[key],
+      whole = (v) => Math.round(v) || 0,
+      where =
+        key.length === 2
+          ? t("no estado ", "in the state of ") +
+            t(states[key], states[key].replace(/^d[eoa] /, ""))
+          : key.length === 4
+            ? t(`em ${name} e regiões vizinhas`, `in ${name} and nearby regions`)
+            : t("na região de ", "in the region of ") + cityName(main);
+    return {
+      finding: kind
+        ? t(
+            `Nos dias mais quentes, não houve aumento claro nas mortes ${where}.`,
+            `On the hottest days there was no clear rise in deaths ${where}.`,
+          )
+        : t(
+            `Nos dias mais quentes e no dia seguinte, morreram ${whole(rise)}% mais pessoas que o normal ${where}.`,
+            `On the hottest days and the day after, ${whole(rise)}% more people than usual died ${where}.`,
+          ),
+      detail: kind
+        ? t(
+            `Se houve aumento, deve ter sido de até ${whole(high)}%. O calor forte ainda faz mal.`,
+            `If there was a rise, it was likely up to ${whole(high)}%. Strong heat still does harm.`,
+          )
+        : t(
+            `O aumento real deve estar entre ${whole(low)}% e\u00a0${whole(high)}%.`,
+            `The real rise is likely between ${whole(low)}% and\u00a0${whole(high)}%.`,
+          ),
+      days: values.map((value, k) => ({
+        value: whole(value),
+        chance: chance[k],
+        // The two days of the number. One in twenty of the others leaves the band by chance.
+        counted: k < 2,
+        clear: !kind && k < 2,
+      })),
+    };
+  };
+  const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "%";
+  // A percent has the same height in every place, so that two of them can be compared.
+  const recordChart = (days, t) => {
+    const wide = 340,
+      step = wide / days.length,
+      most = (list) => Math.max(...list),
+      top = most(days.map(({ value, chance }) => Math.max(value, chance))),
+      low = most(days.map(({ value, chance }) => Math.max(-value, chance))),
+      percent = 7.5,
+      y = (v) => 20 + (top - v) * percent,
+      tall = y(-low),
+      fixed = (v) => +v.toFixed(1);
+    const label = days
+      .map(
+        ({ value }, k) =>
+          (k
+            ? k + t(k > 1 ? " dias depois " : " dia depois ", k > 1 ? " days after " : " day after ")
+            : t("No dia quente ", "On the hot day ")) + signed(value),
+      )
+      .join(", ");
+    return (
+      `<svg class="heat-after" viewBox="0 0 ${wide} ${fixed(tall + 38)}" role="img" aria-label="${label}">` +
+      `<path class="normal" d="M0 ${fixed(y(days[0].chance))}` +
+      days
+        .map(({ chance }, k) => `V${fixed(y(chance))}H${fixed((k + 1) * step)}`)
+        .join("") +
+      [...days]
+        .reverse()
+        .map(
+          ({ chance }, k) =>
+            `V${fixed(y(-chance))}H${fixed((days.length - 1 - k) * step)}`,
+        )
+        .join("") +
+      'Z"/>' +
+      `<path class="zero" d="M0 ${fixed(y(0))}H${wide}"/>` +
+      days
+        .map(({ value, counted, clear }, k) => {
+          const at = y(Math.max(0, value)),
+            x = k * step + step / 2;
+          return (
+            `<rect class="${clear ? "above" : ""}" x="${fixed(x - 11)}" y="${fixed(at)}" width="22" height="${fixed(Math.max(1, y(Math.min(0, value)) - at))}" rx="2"/>` +
+            (counted ? `<text x="${fixed(x)}" y="${fixed(at - 5)}" class="bold">${signed(value)}</text>` : "") +
+            `<text x="${fixed(x)}" y="${fixed(tall + 17)}">${k || t("Dia", "Hot")}</text>` +
+            (k ? "" : `<text x="${fixed(x)}" y="${fixed(tall + 32)}">${t("quente", "day")}</text>`)
+          );
+        })
+        .join("") +
+      `<text class="end" x="${wide}" y="${fixed(tall + 32)}">${t("dias depois", "days after")}</text>` +
+      `<text class="end" x="${wide - 4}" y="${fixed(y(days.at(-1).chance) - 5)}">${t("normal", "usual")}</text>` +
+      "</svg>"
+    );
+  };
   window.geowatchHeat = (map, host) => {
     const { t, esc, icon, mobile, dialog, inmet } = host,
       stop = new AbortController(),
@@ -2389,8 +2534,35 @@
             "</button></div>" +
             todo(advice)
           : "") +
-        help()
+        help() +
+        recordHTML()
       );
+    }
+    function recordHTML() {
+      const told = record(deaths, place, host);
+      if (!told) return "";
+      return (
+        '<div class="line highlights"><h2>' +
+        t("Mortes nos dias mais quentes", "Deaths on the hottest days") +
+        "</h2></div>" +
+        `<p class="heat-finding"><b>${esc(told.finding)}</b> ${esc(told.detail)}</p>` +
+        (told.days ? recordChart(told.days, t) : "") +
+        '<p class="heat-error">' +
+        t(
+          "É um registro de 2008 a 2025, sem a pandemia, e não uma previsão. Os dias mais quentes são cerca de 11 por ano. ",
+          "This is a record of 2008 to 2025, without the pandemic, and not a forecast. The hottest days are about 11 a year. ",
+        ) +
+        `<a href="${study}" target="_blank" rel="noopener">${t("Como foi contado", "How it was counted")}</a></p>`
+      );
+    }
+    async function readDeaths() {
+      if (deaths || asking) return;
+      asking = true;
+      try {
+        deaths = await host.get("/heat-deaths-br.json");
+        if (!stop.signal.aborted && place) panel();
+      } catch {}
+      asking = false;
     }
     const ranking = (k) =>
       hottest({
@@ -2532,7 +2704,9 @@
           );
       }
     }
-    let drawn = "";
+    let drawn = "",
+      deaths = null,
+      asking = false;
     function panel() {
       const refresh = $("#refresh");
       refresh.innerHTML =
@@ -2658,6 +2832,7 @@
         if (travel) $("#main h2")?.focus({ preventScroll: true });
         measure();
         fill();
+        readDeaths();
       }
     }
 
@@ -2914,6 +3089,7 @@
     keeper,
     hottest,
     levelLine,
+    record,
     report,
     standing,
     stateNote,

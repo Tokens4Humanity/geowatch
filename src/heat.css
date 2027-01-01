@@ -434,6 +434,50 @@ a.heat-row {
   font-size: 13px;
   line-height: 1.45;
 }
+.heat-finding {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: inherit;
+}
+.heat-after {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 10px 0 0;
+}
+.heat-after .normal {
+  fill: #dbe2ec;
+}
+.heat-after .zero {
+  stroke: #131d30;
+  stroke-width: 1;
+}
+.heat-after rect {
+  fill: #74829a;
+}
+.heat-after rect.above {
+  fill: #b93a2b;
+}
+.heat-after text {
+  fill: #46566e;
+  font-size: 12px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+.heat-after text.bold {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.heat-after text.end {
+  text-anchor: end;
+}
+.heat-error a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
 #heatFilter,
 #heatText {
   width: 100%;
