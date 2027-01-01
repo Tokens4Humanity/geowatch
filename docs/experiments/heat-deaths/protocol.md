@@ -156,4 +156,3 @@ January to June 2026 was still closed when the six changes above were published.
 The next one came after it was opened, and after [the count of Eduardo-Ferraz](https://github.com/Eduardo-Ferraz/geowatch/blob/7ae9419/heat-map/RESULTS.md) was compared with this one.
 
 7. **The readings of the stations are corrected.** The highest temperature of 31 December was the average of two parts of the day, because the yearly files are in UTC and that day is in two of them. And a day with a single reading counted as a day with a reading. A day now needs 20 readings, and nine years of readings are nine times 365 of those days, in any years. This was decided before its effect on the deaths was seen. Now 336 regions use ERA5-Land, 59 use a station and 115 have none. The country goes from +7.9% to +8.0%, four regions go to "cannot tell" and none gains a rise.
-

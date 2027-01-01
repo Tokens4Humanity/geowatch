@@ -118,7 +118,10 @@ The comparison showed two errors here, in the readings of the stations.
 For 31 December, which is in the files of two years, the highest temperature was the average of two parts of the day.
 And a day with a single reading counted as a day measured.
 Both are corrected: a day now needs 20 readings.
-Four regions went to "cannot tell" (Cabo Frio, Iguatu, Itaituba and Oriximiná) and none gained a rise.
+No region gained a rise, and four went to "cannot tell":
+
+- Itaituba and Oriximiná
+- Cabo Frio and Iguatu
 
 Most of what still differs is in the choices that the rule left open:
 
@@ -129,8 +132,8 @@ Most of what still differs is in the choices that the rule left open:
 With their season, their way of making the range and their rule for the years, the words are the same in 93.5% of the regions, still under 95%.
 The rest was not traced one by one. It is larger where a station is used, and the two counts fill its missing days in different ways.
 
-**Four regions of Paraíba need care: Campina Grande, Cuité - Nova Floresta, Monteiro and Sumé.**
-Here they have a rise of 4%, and there no clear rise.
+**The four regions around Campina Grande need care.**
+Here they have a rise of 4%, and in the other count they have no clear rise.
 It comes from one thermometer: in Campina Grande, 59% of the hottest days of the best station are also in ERA5-Land here, and 61% there, and the limit to use a station is 60%.
 With ERA5-Land, this count gives +0.3% for Campina Grande in place of +4.3%.
 
