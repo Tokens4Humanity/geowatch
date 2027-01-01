@@ -141,6 +141,34 @@ test("static map preview has no signup backend", async () => {
   );
   assert.equal(response.status, 405);
 });
+test("signup guidance names the mail sender and only opens confirmation for the current form", async () => {
+  const { sender } = await import("../cloudflare/email.mjs");
+  const code = await fs.readFile("src/app.js", "utf8");
+  const signup = code.slice(code.indexOf("const alertSender ="), code.indexOf("function forget("));
+  for (const country of ["BR", "US"]) {
+    const dialogs = [];
+    const { mailHelp, finishSignup } = vm.runInNewContext(
+      signup + ";({ mailHelp, finishSignup })",
+      {
+        country, access: null, accessKey: (c) => c, save() {}, alertButton() {},
+        t: (pt, en) => country === "BR" ? pt : en,
+        dialog: (title, body) => dialogs.push({ title, body }),
+        $: () => ({ focus() {} }),
+        setTimeout() {},
+      },
+    );
+    const help = mailHelp();
+    assert.ok(help.includes(sender));
+    assert.match(help, country === "BR" ? /Não é spam.*quarentena/ : /Not spam.*quarantine/);
+    const result = { country, access: "fixture" };
+    finishSignup(result, false);
+    assert.equal(dialogs.length, 0);
+    finishSignup(result, true);
+    assert.equal(dialogs[0].title, country === "BR" ? "E-mail confirmado" : "Email confirmed");
+    assert.ok(dialogs[0].body.includes(sender));
+    assert.match(dialogs[0].body, country === "BR" ? /contatos/ : /contacts/);
+  }
+});
 test("standalone requests share one upstream read per feed and hold a failed read for a minute", async (t) => {
   const network = globalThis.fetch,
     clock = Date.now,

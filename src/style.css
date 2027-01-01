@@ -3013,6 +3013,25 @@ dialog button.secondary {
 #signup .trap {
   display: none;
 }
+#mailHelp {
+  background: #f2f6ff;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #354763;
+  font-size: 14px;
+  line-height: 1.45;
+}
+@media (max-height: 600px) {
+  #signup #codeInfo {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+  #signup #mailHelp {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+}
 #signup #otp {
   font-size: 26px;
   font-variant-numeric: tabular-nums;

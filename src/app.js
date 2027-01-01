@@ -6410,15 +6410,46 @@
     for (const button of [$("#subscribe"), $("#bell")])
       button.classList.toggle("subscribed", !!access);
   }
-  function remember(result) {
+  const alertSender = "<strong>alerts@geowatch.cc</strong>";
+  function mailHelp() {
+    return (
+      '<p id="mailHelp">' +
+      t("O remetente é ", "Look for mail from ") +
+      alertSender +
+      t(
+        ". Se a mensagem estiver no spam ou lixo eletrônico, marque “Não é spam”. No trabalho, confira também a quarentena.",
+        ". If it’s in spam or junk, choose “Not spam”. For work email, also check your organization’s quarantine.",
+      ) +
+      "</p>"
+    );
+  }
+  function finishSignup(result, visible) {
     save(accessKey(result.country), result.access);
     if (result.country === country) {
       access = result.access;
       alertButton();
-      const notice = $("#subscriptionNotice");
-      notice.textContent = t("Alertas ativos", "Alerts active");
-      setTimeout(() => (notice.textContent = ""), 3000);
+      if (!visible) {
+        const notice = $("#subscriptionNotice");
+        notice.textContent = t("Alertas ativos", "Alerts active");
+        setTimeout(() => (notice.textContent = ""), 3000);
+      }
     }
+    if (!visible) return;
+    dialog(
+      t("E-mail confirmado", "Email confirmed"),
+      '<p id="activationMessage">' +
+        t(
+          "Seus alertas estão ativos. Para ajudar a evitar que caiam no spam, adicione ",
+          "Your alerts are active. To help keep them out of spam, add ",
+        ) +
+        alertSender +
+        t(" aos seus contatos.", " to your contacts.") +
+        '</p><button id="done" class="primary" aria-describedby="activationMessage">' +
+        t("Concluir", "Done") +
+        "</button>",
+    );
+    $("#done").onclick = () => $("#dialog").close();
+    $("#done").focus();
   }
   function forget(key) {
     if (!key || key !== access) return;
@@ -6587,9 +6618,7 @@
         t("Ativar alertas", "Activate alerts"),
         async (_, current) => {
           const result = await signupAPI("activate", { token });
-          remember(result);
-          if (!current()) return;
-          $("#dialog").close();
+          finishSignup(result, current());
         },
         '<button class="text secondary" id="stop" type="button">' +
           t("Excluir solicitação", "Delete request") +
@@ -6869,7 +6898,9 @@
               "Os alertas só começam após sua confirmação.",
               "Alerts start only after you confirm.",
             ) +
-            '</p><button id="done" class="primary">' +
+            "</p>" +
+            mailHelp() +
+            '<button id="done" class="primary">' +
             t("Concluir", "Done") +
             '</button><button class="text secondary" id="cancelPending">' +
             t("Excluir solicitação", "Delete request") +
@@ -6894,28 +6925,29 @@
       }
       signupForm(
         t("Confirme seu e-mail", "Verify your email"),
-        "<p>" +
+        '<p id="codeInfo">' +
           t("Enviamos um código para ", "We sent a code to ") +
           "<strong>" +
           esc(email) +
           "</strong>. " +
           t(
-            "Use o código em até 10 minutos ou o link do e-mail em até 24 horas.",
-            "Use the code within 10 minutes or the email link within 24 hours.",
+            "O código vale por 10 minutos e o link por 24 horas.",
+            "The code is valid for 10 minutes and the link for 24 hours.",
           ) +
-          "</p><label>" +
+          "</p>" +
+          mailHelp() +
+          "<label>" +
           t("Código de 4 dígitos", "4-digit code") +
-          '<input id="otp" type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{4}" required maxlength="4" placeholder="0000"></label>',
+          '<input id="otp" aria-describedby="codeInfo mailHelp" type="text" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{4}" required maxlength="4" placeholder="0000"></label>',
         t("Confirmar e ativar", "Verify and activate"),
         async (fd, current) => {
           const result = await signupAPI("confirm", {
             id: challenge.id,
             code: fd.get("code"),
           });
-          remember(result);
-          if (!current()) return;
-          if (draft) save(draftKey, null);
-          $("#dialog").close();
+          const visible = current();
+          if (draft && visible) save(draftKey, null);
+          finishSignup(result, visible);
         },
         '<div class="codeLinks"><button type="button" class="text" id="editMail">' +
           t("Editar e-mail", "Edit email") +
