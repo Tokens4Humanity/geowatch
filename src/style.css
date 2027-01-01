@@ -2448,6 +2448,42 @@ main p.instruction {
 #viewSwitch.three button svg {
   flex: none;
 }
+#viewSwitch.four {
+  grid-template-columns: repeat(4, auto);
+  gap: 0;
+  container-type: inline-size;
+}
+#viewSwitch.four button {
+  min-width: 0;
+  font-size: 13px;
+  letter-spacing: -0.03em;
+  gap: 4px;
+  padding: 0 5px;
+}
+#viewSwitch.four button svg {
+  flex: none;
+  width: 15px;
+}
+@container (max-width: 306px) {
+  #viewSwitch.four button {
+    padding: 0 8px;
+  }
+  #viewSwitch.four button svg {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  #viewSwitch.four button {
+    font-size: 12px;
+  }
+}
+#heatRow .badge svg {
+  width: 20px;
+}
+/* The end of this line says when the list is incomplete or old. */
+#heatRow small {
+  white-space: normal;
+}
 .plant-mode main small.grid-caption {
   display: block;
   margin-top: 5px;

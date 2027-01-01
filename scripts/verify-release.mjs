@@ -7,6 +7,7 @@ const index = await readFile("dist/public/index.html", "utf8");
 const paths = new Set([
   "/", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llm.txt",
   "/risk.js", "/inmet.js", "/waves.js", "/smoke.js", "/regional-br--1_-11.json",
+  "/heat.js", "/heat.css", "/heat-br.json", "/br/heat", "/heat",
   "/br/river-levels", "/usa/power-plants/palisades-1715", "/usa/power-plants/wind",
   "/api/country",
 ]);

@@ -158,6 +158,7 @@ for (const region of ["br", "usa"]) {
     ),
     ...Object.values(profiles[region].plantIds),
     ...Object.values(profiles[region].cityIds),
+    ...(region === "br" ? ["/br/heat", "/heat"] : []),
   ];
   for (const url of expected)
     assert.ok(all.has(url), "Missing map destination " + url);

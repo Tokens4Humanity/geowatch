@@ -61,6 +61,7 @@
     }) + (us ? " UTC" : " BRT");
   const svg = {
     grid: '<path d="M12 2 6 22M12 2l6 20M4 8h16M7.5 8 16 15M16.5 8 8 15M8 15h8"/>',
+    heat: '<path d="M10 14.2V5a2.2 2.2 0 1 1 4.4 0v9.2a4.3 4.3 0 1 1-4.4 0zM12.2 9v8M18 5h2.5M18 9h2.5"/>',
     plant: '<path d="M3 21V10l6 3v-3l6 3 1-10h4l1 18zM7 17h1m4 0h1m4 0h1"/>',
     fire: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1C13.2 7 6.7 8.6 8.7 13 6 12 5.9 9.9 6 8.7 1.6 13 2.4 22.5 12 22.5 20.2 22.5 24 13.2 16.9 7.1 17.1 9 16.3 10.1 15.9 10.5 16.8 6.3 14.4 2.2 12 1ZM12 12c.5 2.7-3.1 3.8-3.1 6.1 0 3.3 6.2 3.3 6.2-.3 0-1.6-1.8-4.1-3.1-5.8Z"/>',
     river:
@@ -512,7 +513,7 @@
       if (query.value) query.oninput();
     }
   }
-  // One of "alerts", "plants" or "grid".
+  // One of "alerts", "heat", "plants" or "grid".
   function setView(next) {
     if (next !== "plants") {
       initialPlant = null;
@@ -520,6 +521,8 @@
     }
     plantMode = next === "plants";
     gridMode = next === "grid";
+    heatMode = next === "heat";
+    if (!heatMode) heat = heat?.remove();
     document.body.classList.toggle("plant-mode", plantMode || gridMode);
     query.value = "";
     results.hidden = true;
@@ -533,6 +536,8 @@
     if (plantMode && (!plants || Date.now() - lastPlantCheck > 1800000))
       loadPlants();
     if (gridMode && !grid) loadGrid();
+    if (heatMode) loadHeat();
+    else readHeatWarnings();
   }
   function openPlant(r, update = true) {
     if (!r) return;
@@ -1281,6 +1286,11 @@
     rainKept = !entry.layer || entry.layer === "rain",
     reportData = {},
     focus = null;
+  // Heat hour by hour in Brazil. Its files load when the view opens.
+  let heatMode = false,
+    heat = null,
+    heatError = false,
+    heatAttempt = 0;
   // Registry of transmission infrastructure. It never carries a live status.
   let gridMode = false,
     grid = null,
@@ -2169,18 +2179,27 @@
   let inmetAttempt = 0,
     inmet = null,
     inmetOn = false;
+  // The overlay, the heat view and the highlights read the same warnings.
+  async function loadInmet() {
+    try {
+      if (!window.geowatchInmet)
+        await import("/inmet.js?v=4" + (inmetAttempt ? "&retry=" + inmetAttempt : ""));
+      return window.geowatchInmet;
+    } catch (reason) {
+      inmetAttempt++;
+      throw reason;
+    }
+  }
   async function toggleInmet() {
     inmetOn = !inmetOn;
     $("#modes").hidden = true;
     if (!inmetOn) inmet = inmet?.remove();
     try {
-      if (inmetOn && !window.geowatchInmet)
-        await import("/inmet.js?v=3" + (inmetAttempt ? "&retry=" + inmetAttempt : ""));
+      if (inmetOn) await loadInmet();
       if (inmetOn && !inmet)
         inmet = window.geowatchInmet(map, { t, esc, stamp, dialog });
     } catch {
       inmetOn = false;
-      inmetAttempt++;
       dialog(
         t("Avisos meteorológicos indisponíveis", "Weather warnings unavailable"),
         "<p>" +
@@ -2198,6 +2217,41 @@
       };
     }
     top();
+  }
+  async function loadHeat() {
+    heatError = false;
+    main();
+    try {
+      const [module] = await Promise.all([
+        loadInmet(),
+        window.geowatchHeat ||
+          import("/heat.js?v=1" + (heatAttempt ? "&retry=" + heatAttempt : "")),
+        new Promise((done, fail) => {
+          if ($("#heatStyle")) return done();
+          const style = Object.assign(document.createElement("link"), {
+            id: "heatStyle",
+            rel: "stylesheet",
+            href: "/heat.css?v=1",
+            onload: done,
+            onerror: () => fail(style.remove()),
+          });
+          document.head.append(style);
+        }),
+      ]);
+      if (!heatMode || heat) return;
+      heat = window.geowatchHeat(map, {
+        t, esc, nice, stamp, icon, fold, get, ext, decodeLine, dialog, mobile, locale, cityName,
+        inmet: module,
+        places: placesReady.then(() => cities),
+      });
+    } catch {
+      heatAttempt++;
+      heatError = true;
+    }
+    if (heatMode) {
+      main();
+      draw();
+    }
   }
   let smokeAttempt = 0,
     smoke = null,
@@ -3650,7 +3704,7 @@
     };
     if (plantMode) drawPlants(extent, size, used, dots, z);
     else if (gridMode) drawGrid(extent, z);
-    else {
+    else if (!heatMode) {
       let visible = items.filter((a) => shown(a) && inView(a.lat, a.lng));
       geography(z, extent);
       const fallbacks = alertMarkers(visible, selected, extent, z);
@@ -3954,8 +4008,12 @@
           [t("COLÔMBIA", "COLOMBIA"), 3.5, -73.7],
           [t("PARAGUAI", "PARAGUAY"), -23.5, -59.2],
           [t("URUGUAI", "URUGUAY"), -32.6, -56],
-        ].forEach((a) => label(...a, true));
-      for (const a of places) if (inView(a[1], a[2])) label(a[0], a[1], a[2]);
+        ]
+          // The heat view writes the degrees of Brazil there.
+          .slice(heatMode ? 1 : 0)
+          .forEach((a) => label(...a, true));
+      if (!heatMode)
+        for (const a of places) if (inView(a[1], a[2])) label(a[0], a[1], a[2]);
     }
     let km =
       map.distance(
@@ -4249,7 +4307,8 @@
     $("#map").style.cursor = "";
     quakeMarks = items
       .filter((a) => {
-        if (plantMode || gridMode || a.k !== "quake" || !shown(a)) return false;
+        if (plantMode || gridMode || heatMode || a.k !== "quake" || !shown(a))
+          return false;
         const { x, y } = quakePoint(a);
         return x > -30 && y > -30 && x < size.x + 30 && y < size.y + 30;
       })
@@ -4777,7 +4836,12 @@
         Object.assign(document.createElement("button"), { id: "transmission" }),
       );
     $("#transmission").hidden = false;
-    $("#viewSwitch").classList.add("three");
+    // Cached pages may predate the heat button too.
+    if (!us && !$("#heatView"))
+      $("#alertsView").after(
+        Object.assign(document.createElement("button"), { id: "heatView" }),
+      );
+    $("#viewSwitch").classList.add(us ? "three" : "four");
     $("#viewSwitch").setAttribute(
       "aria-label",
       t("Visualização do mapa", "Map view"),
@@ -4787,13 +4851,22 @@
     $("#generation").title = plantTitle();
     $("#alertsView").setAttribute(
       "aria-pressed",
-      String(!plantMode && !gridMode),
+      String(!plantMode && !gridMode && !heatMode),
     );
     $("#generation").setAttribute("aria-pressed", String(plantMode));
     $("#alertsView").onclick = () => {
-      if (plantMode || gridMode) setView("alerts");
+      if (plantMode || gridMode || heatMode) setView("alerts");
       else if (selected) clear();
     };
+    if (!us) {
+      $("#heatView").hidden = false;
+      $("#heatView").innerHTML = icon("heat", 17) + t("Calor", "Heat");
+      $("#heatView").setAttribute("aria-pressed", String(heatMode));
+      $("#heatView").onclick = () => {
+        if (!heatMode) setView("heat");
+        else heat?.close();
+      };
+    }
     $("#generation").onclick = () => {
       if (!plantMode) setView("plants");
       else if (plant) clear();
@@ -4907,6 +4980,7 @@
         (wavesOn ? icon("check", 17) : "") +
         "</button>",
     );
+    heat?.render();
     sky?.render();
     risk?.render();
     inmet?.render();
@@ -4956,7 +5030,7 @@
     }
     $("#fit").onclick = () => {
       clear();
-      fit();
+      heat ? heat.fit() : fit();
     };
     $("#locate").onclick = () => {
       map.locate({ enableHighAccuracy: false, timeout: 8500 });
@@ -4965,7 +5039,7 @@
     $("#minus").onclick = () => map.zoomOut();
   }
   function updateFooter() {
-    if (plantMode || gridMode) return;
+    if (plantMode || gridMode || heatMode) return;
     let issue = feeds.some((k) => condition(k) && data[k]);
     $("#refresh").innerHTML =
       icon("refresh", 15) +
@@ -4998,10 +5072,91 @@
       "</button>"
     );
   }
+  function heatPanel() {
+    if (heat) return heat.panel();
+    $("#refresh").innerHTML =
+      icon("refresh", 15) +
+      (heatError ? t("Tentar de novo", "Retry") : t("Consultando…", "Checking…"));
+    $("#refresh").disabled = !heatError;
+    $("#main").innerHTML =
+      "<div><h2>" +
+      t("Calor", "Heat") +
+      "</h2><p>" +
+      (heatError
+        ? t("Previsão indisponível", "Forecast unavailable")
+        : t("Carregando previsão…", "Loading forecast…")) +
+      "</p></div>";
+  }
+  // INMET heat warnings in force, first in the highlights of Brazil. Without an answer the row says so.
+  let heatWarned = null;
+  async function readHeatWarnings() {
+    if (us || plantMode || gridMode || heatMode) return;
+    // On a phone the highlights are out of sight until the sheet opens.
+    if (mobile() && !document.body.classList.contains("expanded")) return;
+    try {
+      heatWarned = await (await loadInmet()).read();
+    } catch {
+      heatWarned = { rows: [], fails: 1 };
+    }
+    if (!plantMode && !gridMode && !heatMode && !selected) main();
+  }
+  function heatRow() {
+    if (us || !heatWarned) return "";
+    const now = Date.now(),
+      { rows, partial, time } = heatWarned,
+      // As long as the overlay takes to call a reading delayed.
+      silent = !(now - time < 2700000),
+      // The highest level first, and at the same level the one that starts first.
+      hot = rows.filter((row) => /calor/i.test(row.event) && row.end > now),
+      started = (row) => row.start <= now;
+    if (!hot.length && !silent && !partial) return "";
+    // The highest level in force and, before it, a higher one that is still to come.
+    const tell = (first) => {
+      const same = hot.filter(
+          (row) => row.level === first.level && started(row) === started(first),
+        ),
+        count = new Set(same.flatMap((row) => row.cities)).size;
+      return (
+        t(first.level, window.geowatchInmet.levels[first.level].en) +
+        (started(first)
+          ? ""
+          : t(" a partir de ", " from ") + stamp(first.start)) +
+        ": " +
+        num(count) +
+        (count === 1
+          ? t(" município", " municipality")
+          : t(" municípios", " municipalities"))
+      );
+    };
+    const parts = [
+      hot[0] && !started(hot[0]) && hot[0],
+      hot.find(started),
+    ].filter(Boolean);
+    return (
+      '<button class="row" id="heatRow"><span class="badge">' +
+      (window.geowatchInmet?.sign(hot[0]?.level) || icon("heat", 17)) +
+      "</span><div><b>" +
+      t("Onda de calor", "Heat wave") +
+      "</b><small>INMET" +
+      (parts.length
+        ? ", " +
+          parts.map(tell).join(". ") +
+          (partial ? t(", lista incompleta", ", incomplete list") : "") +
+          (silent ? t(", lido às ", ", read at ") + stamp(time, false) : "")
+        : ": " +
+          (silent
+            ? t("sem resposta", "no answer")
+            : t("avisos incompletos", "incomplete warnings"))) +
+      "</small></div>" +
+      icon("chev", 17) +
+      "</button>"
+    );
+  }
   function main() {
     updateFooter();
     if (plantMode) return plantPanel();
     if (gridMode) return gridPanel();
+    if (heatMode) return heatPanel();
     if (selected) {
       detail();
       return;
@@ -5076,6 +5231,7 @@
       '</h2><button class="text" id="see">' +
       t("Ver lista", "View list") +
       "</button></div>" +
+      heatRow() +
       (featured.map((a) => row(a)).join("") ||
         "<p>" +
           (loading
@@ -5095,6 +5251,11 @@
       draw();
     };
     $("#see").onclick = () => list();
+    if ($("#heatRow"))
+      $("#heatRow").onclick = () => {
+        setView("heat");
+        $("#heatView").focus();
+      };
     all("[data-k]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -5114,11 +5275,16 @@
       ? initialStatePath
       : "/power-plants" + (plantType ? "/"+plantType : ""));
     if (gridMode) return routes.visit(country,entry.bands[gridLevel] || "/grid");
+    // The view has an English address of its own.
+    if (heatMode)
+      return location.pathname === "/heat" ||
+        routes.visit(country, "/heat").then(() => heat?.readdress());
     const overlay = Object.entries({weather:skyOn,smoke:smokeOn,risk:riskOn,inmet:inmetOn,dams:damsOn,loss:lossOn,waves:wavesOn}).find(([,on])=>on);
     const key = overlay ? overlay[0] : enabled.size === 1 ? [...enabled][0] : "";
     routes.visit(country,topic[key] || "");
   }
   function clear() {
+    if (heat?.place) return heat.close();
     viewURL();
     plant = null;
     gridSite = null;
@@ -5130,6 +5296,16 @@
   }
   function pick(a, zoom = true) {
     if (!a) return;
+    if (heatMode) {
+      results.hidden = true;
+      query.value = "";
+      query.blur();
+      // Until the view is ready the address keeps the choice.
+      if (!heat) location.hash = a.id || "";
+      else if (a.id) heat.open(a.id);
+      else heat.point(a);
+      return;
+    }
     if (a.k !== "city") enabled.add(a.k);
     selected = a;
     if (a.k === "city" && a.id != null) routes?.visit(country, "", "cityIds", a.id);
@@ -5724,8 +5900,8 @@
         ext("https://avisos.inmet.gov.br/", t("Avisos meteorológicos", "Weather warnings")) +
         ": " +
         t(
-          "avisos meteorológicos do Instituto Nacional de Meteorologia (INMET), lidos direto da fonte quando a camada está ligada. São previsões e não substituem os alertas da Defesa Civil.",
-          "weather warnings from Brazil's National Institute of Meteorology (INMET), read straight from the source while the overlay is on. They are forecasts and do not replace civil defense alerts.",
+          "avisos meteorológicos do Instituto Nacional de Meteorologia (INMET), lidos direto da fonte quando a camada, o calor ou os destaques estão na tela. São previsões e não substituem os alertas da Defesa Civil.",
+          "weather warnings from Brazil's National Institute of Meteorology (INMET), read straight from the source while the overlay, the heat view or the highlights are on screen. They are forecasts and do not replace civil defense alerts.",
         ) +
         "</p><p>" +
         ext(
@@ -5778,6 +5954,8 @@
           "today, tomorrow and day-after-tomorrow NOAA GFS (gfs_seamless) wind-gust forecast, served by Open-Meteo (CC BY 4.0) directly in the browser for 34 cities in six South and Southeast states, compared against per-city 2024 levels tested on ANEEL records. Today uses the 1-day level so active warnings do not disappear at midnight; most warnings pass without a large outage and no warning does not mean safety. Never triggers email alerts.",
         ) +
         "</p>";
+    if (heatMode && heat)
+      return dialog(t("Calor", "Heat"), heat.sources() + cloudCredit);
     if (us && gridMode && grid)
       return dialog(gridTitle(), "<p>" + gridSource() + "</p><p>" + t(
         "Traçados de 69 kV ou mais, com situação em serviço ou desconhecida no arquivo. Cobertura parcial. Os nomes são inferidos de linhas conectadas. Pontos sem nome recebem um número local. A empresa se refere à linha.",
@@ -6781,7 +6959,7 @@
     );
   };
   $("#brand").onclick = () => {
-    if (plantMode || gridMode) setView("alerts");
+    if (plantMode || gridMode || heatMode) setView("alerts");
     enabled = new Set(types);
     rainKept = true;
     clear();
@@ -6805,6 +6983,7 @@
       panel.classList.remove("dragging");
       if (dismiss) clear();
       classes.toggle("expanded", open);
+      if (open) readHeatWarnings();
       handle.setAttribute("aria-expanded", String(open));
       if (!open && !classes.contains("detail")) list.scrollTop = 0;
       const to = height();
@@ -7040,7 +7219,7 @@
     if (e.key === "Escape" && !$("#dialog").open) {
       results.hidden = true;
       $("#modes").hidden = true;
-      if (selected || plant || gridSite != null) clear();
+      if (selected || plant || gridSite != null || heat?.place) clear();
     }
   });
   map.on("locationfound", (e) =>
@@ -7118,7 +7297,7 @@
     reportData = {};
     function renderFeed() {
       normalize();
-      if (plantMode || gridMode) return;
+      if (plantMode || gridMode || heatMode) return;
       if (!selected) document.body.classList.remove("detail");
       main();
       draw();
@@ -7180,7 +7359,7 @@
           main();
           draw();
         }
-        if (plantMode || gridMode) return;
+        if (plantMode || gridMode || heatMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
         draw();
@@ -7191,6 +7370,7 @@
     checked = Date.now();
     loading = false;
     updateFooter();
+    readHeatWarnings();
     if (selected?.k === "river") {
       if (us) loadStage(selected);
       else loadReport(selected);
@@ -7203,17 +7383,23 @@
       ? loadPlants(true)
       : gridMode
         ? (loadGrid(), refresh())
-        : refresh();
+        : heatMode
+          ? heat
+            ? heat.refresh()
+            : loadHeat()
+          : refresh();
   };
   new ResizeObserver(() => {
     map.invalidateSize({ pan: false });
-    if (plant) map.panTo(plants.wind?.farms[plant[0]]?.slice(1) || [plant[6], plant[7]], { animate: false });
+    if (heatMode) heat?.resized();
+    else if (plant) map.panTo(plants.wind?.farms[plant[0]]?.slice(1) || [plant[6], plant[7]], { animate: false });
     else if (!selected && !plantState && map.getZoom() < 6) fit(region);
     else if (selected) map.panTo(placeOf(selected), { animate: false });
     draw();
   }).observe($("#stage"));
   plantMode = entry.view === "plants";
   gridMode = entry.view === "grid";
+  heatMode = entry.view === "heat" && !us;
   document.body.classList.toggle("plant-mode", plantMode || gridMode);
   top();
   main();
@@ -7224,7 +7410,7 @@
     loadGrid();
   }
   if (entry.overlay) overlays[entry.overlay]();
-  Promise.all(
+  const placesReady = Promise.all(
     (us
       ? ["usplaces", "usboundaries", "usoutline"]
       : ["cities", "states", "brazil", "directory"]
@@ -7232,7 +7418,11 @@
   ).then((r) => {
     [cities, states, bounds, directory] = r;
     borders();
-    if (entry.city && cities[entry.city] && !plantMode && !gridMode && !selected) {
+    return r;
+  });
+  if (heatMode) loadHeat();
+  placesReady.then(() => {
+    if (entry.city && cities[entry.city] && !plantMode && !gridMode && !heatMode && !selected) {
       const id = entry.city;
       pick({k:"city",id,uid:"city"+id,name:cityName(id),lat:cities[id][1],lng:cities[id][2]});
     }
@@ -7266,7 +7456,7 @@
       ) {
         data.river = combineGauges(gaugeParts);
         normalize();
-        if (!plantMode && !gridMode) {
+        if (!plantMode && !gridMode && !heatMode) {
           if (!selected) document.body.classList.remove("detail");
           main();
           draw();
@@ -7280,7 +7470,7 @@
         if (data.quake?.rows)
           data.quake.rows = data.quake.rows.filter((a) => a.t > cutoff);
         normalize();
-        if (plantMode || gridMode) return;
+        if (plantMode || gridMode || heatMode) return;
         if (!selected) document.body.classList.remove("detail");
         main();
         draw();

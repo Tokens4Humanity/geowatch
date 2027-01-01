@@ -85,6 +85,7 @@
           places: String(item.estados || "")
             .split(",")
             .filter(Boolean),
+          cities: String(item.geocodes || "").match(/\d{7}/g) || [],
         });
       } catch {
         partial = true;
@@ -139,18 +140,88 @@
         stamp(row.start) +
         t(" até ", " until ") +
         stamp(row.end));
+  // The triangle of a warning in its color, or a dashed one where there is none.
+  const sign = (level, size = 20) => {
+    const color = levels[level]?.color;
+    return (
+      '<svg aria-hidden="true" width="' +
+      size +
+      '" height="' +
+      size +
+      '" viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.8 22.3 21H1.7z" ' +
+      (color
+        ? 'fill="' +
+          color +
+          '" stroke="' +
+          color +
+          '"/><path d="M12 9v5.5m0 3v.1" stroke-width="2.4" stroke="' +
+          (level === "Perigo Potencial" ? "#131d30" : "#ffffff") +
+          '"/>'
+        : 'fill="none" stroke="#8992a2" stroke-dasharray="3.5 3"/>') +
+      "</svg>"
+    );
+  };
+  // The text of INMET, which it publishes in Portuguese only.
+  const texts = (rows, now, { t, esc, stamp }) => {
+    const official = t("", "Official text, in Portuguese.");
+    return (
+      (official && "<p>" + official + "</p>") +
+      rows
+        .map(
+          (row) =>
+            "<p><strong>" +
+            esc(describe(row, now, t, stamp)) +
+            "</strong><br>" +
+            [row.places.join(", "), ...row.risks, ...row.advice]
+              .map((text) => esc(text.trim()))
+              .filter(Boolean)
+              .join("<br>") +
+            '<br><a href="' +
+            site +
+            encodeURIComponent(row.id) +
+            '" target="_blank" rel="noopener"><u>' +
+            t("Ver aviso oficial", "View official warning") +
+            "</u></a></p>",
+        )
+        .join("")
+    );
+  };
+  // One reading serves the overlay, the heat view and the highlights.
+  const last = { rows: [], partial: false, time: 0, fails: 0 };
+  let due = 0,
+    pending = null;
+  async function load() {
+    try {
+      const response = await fetch(source, {
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok) throw Error("HTTP " + response.status);
+      Object.assign(last, parse(await response.json()), {
+        time: Date.now(),
+        fails: 0,
+      });
+      due = last.time + every;
+    } catch {
+      due = Date.now() + wait(++last.fails);
+    }
+    pending = null;
+    return last;
+  }
+  const read = (again) =>
+    pending ||
+    (Date.now() < (again ? last.time + minute : due)
+      ? Promise.resolve(last)
+      : (pending = load()));
   window.geowatchInmet = (map, { t, esc, stamp, dialog }) => {
     const stop = new AbortController(),
       pane = map.getPane("inmet") || map.createPane("inmet"),
       canvas = L.canvas({ pane: "inmet" }),
       group = L.layerGroup().addTo(map),
       node = document.createElement("div");
-    let data = { rows: [], partial: false },
-      time = 0,
-      due = 0,
-      fails = 0,
-      pending = false,
-      picked = null,
+    let picked = null,
       drawn = "";
     pane.style.zIndex = 350;
     pane.style.pointerEvents = "none";
@@ -160,7 +231,7 @@
       site +
       '" target="_blank" rel="noopener"><u></u></a><small><a><u></u></a></small>';
     document.querySelector("#mapTools").before(node);
-    const current = (now) => data.rows.filter((row) => phase(row, now)),
+    const current = (now) => last.rows.filter((row) => phase(row, now)),
       chosen = (now) =>
         current(now).filter(
           (row) => !picked || covers(row, picked.lat, picked.lng),
@@ -199,6 +270,7 @@
     function render() {
       if (!node.isConnected) return;
       const now = Date.now(),
+        { time, partial } = last,
         rows = current(now),
         here = chosen(now);
       paint(rows, now);
@@ -211,7 +283,7 @@
       before.href = t(...past);
       write(before.firstChild, t("Avisos e desastres passados", "Past warnings and disasters"));
       write(title, t("Avisos meteorológicos", "Weather warnings"));
-      write(state, label({ now, time, failed: fails > 0, ...data }, t));
+      write(state, label({ now, time, rows: last.rows, partial, failed: last.fails > 0 }, t));
       const keys = Object.entries(levels)
         .filter(([level]) => rows.some((row) => row.level === level))
         .map(
@@ -253,54 +325,17 @@
           (time ? t(" Lido às ", " Read at ") + stamp(time, false) + "." : ""),
       );
     }
-    async function load() {
-      pending = true;
-      try {
-        const response = await fetch(source, {
-          cache: "no-store",
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-          signal: AbortSignal.any([stop.signal, AbortSignal.timeout(30000)]),
-        });
-        if (!response.ok) throw Error("HTTP " + response.status);
-        data = parse(await response.json());
-        time = Date.now();
-        fails = 0;
-        due = time + every;
-      } catch {
-        due = Date.now() + wait(++fails);
-      }
-      pending = false;
+    async function tick() {
+      render();
+      if (document.hidden) return;
+      await read();
       if (!stop.signal.aborted) render();
     }
-    function tick() {
-      if (!document.hidden && !pending && Date.now() >= due) load();
-      render();
-    }
     function details() {
-      const now = Date.now(),
-        official = t("", "Official text, in Portuguese.");
+      const now = Date.now();
       dialog(
         t("Avisos meteorológicos", "Weather warnings"),
-        (official && "<p>" + official + "</p>") +
-          chosen(now)
-            .map(
-              (row) =>
-                "<p><strong>" +
-                esc(describe(row, now, t, stamp)) +
-                "</strong><br>" +
-                [row.places.join(", "), ...row.risks, ...row.advice]
-                  .map((text) => esc(text.trim()))
-                  .filter(Boolean)
-                  .join("<br>") +
-                '<br><a href="' +
-                site +
-                encodeURIComponent(row.id) +
-                '" target="_blank" rel="noopener"><u>' +
-                t("Ver aviso oficial", "View official warning") +
-                "</u></a></p>",
-            )
-            .join(""),
+        texts(chosen(now), now, { t, esc, stamp }),
       );
     }
     const pick = ({ latlng }) => {
@@ -330,8 +365,12 @@
     describe,
     events,
     label,
+    levels,
     parse,
     phase,
+    read,
+    sign,
+    texts,
     wait,
   });
 })();
