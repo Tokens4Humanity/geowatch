@@ -98,10 +98,10 @@ function readPage(html, title) {
 
 // Match a place to a municipality of the state by its full name only. A notice
 // may name a district instead, and a district is not turned into its municipality.
-function cityCode(place, cities) {
+function cityCode(place, cities, state = "32") {
   if (!place) return null;
   const found = Object.entries(cities).filter(
-    ([code, row]) => code.startsWith("32") && fold(row[0]) === fold(place),
+    ([code, row]) => code.startsWith(state) && fold(row[0]) === fold(place),
   );
   return found.length === 1 ? found[0][0] : null;
 }
@@ -176,7 +176,8 @@ async function notices(cities, { before = [], load = get, wait = pause } = {}) {
   return { at: new Date().toISOString(), source: list, rows };
 }
 
-export { notice, notices, readPage, readTitle };
+// water_copasa.mjs reads another provider with the same helpers.
+export { cityCode, fold, get, notice, notices, pause, readPage, readTitle, text };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const cities = JSON.parse(

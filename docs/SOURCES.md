@@ -397,7 +397,7 @@ The [map client](https://www.cemig.com.br/wp-content/themes/cemig-theme/assets/j
 | no notice page found | 5 | 17.8 |
 | not read | 3 | 36.2 |
 
-Only four providers list interruptions with the place and the dates in separate fields: Casan in Santa Catarina, DMAE in Porto Alegre, Deso in Sergipe and Águas do Piauí. Casan and DMAE give an expected return time for a street or neighborhood. Deso names the treatment plant that stopped, and the Águas do Piauí entries read were published after the work ended. For the other providers a person or a text parser must read each notice, and many notices give no return time. The [Cesan note](WATER_CESAN.md) tests one such parser.
+Only four providers list interruptions with the place and the dates in separate fields: Casan in Santa Catarina, DMAE in Porto Alegre, Deso in Sergipe and Águas do Piauí. Casan and DMAE give an expected return time for a street or neighborhood. Deso names the treatment plant that stopped, and the Águas do Piauí entries read were published after the work ended. For the other providers a person or a text parser must read each notice, and many notices give no return time. The [Cesan](WATER_CESAN.md) and [Copasa](WATER_COPASA.md) notes test two such parsers.
 
 No page read stated a license. The terms pages of the four Aegea sites and the terms file of Sanesul were found and not assessed. Ask the provider before connecting a source. The Cagepa notice host disallows all agents. Sabesp, Cagece and Sanasa refused the request for their robots.txt, so their sites were not read. That says nothing about what they publish.
 

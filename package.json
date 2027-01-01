@@ -9,7 +9,7 @@
     "validate": "node scripts/validate-artifact.mjs",
     "seo:check": "node scripts/assemble.mjs && node scripts/search/audit.mjs",
     "benchmark:poll": "node scripts/assemble.mjs && node scripts/poll-benchmark.mjs",
-    "test": "npm run seo:check && node --test scripts/check.mjs scripts/poll.test.mjs scripts/heat.test.mjs scripts/heat-view.test.mjs scripts/subscriptions.test.mjs scripts/water_cesan.test.mjs scripts/mucum.test.mjs",
+    "test": "npm run seo:check && node --test scripts/check.mjs scripts/poll.test.mjs scripts/heat.test.mjs scripts/heat-view.test.mjs scripts/subscriptions.test.mjs scripts/water_cesan.test.mjs scripts/mucum.test.mjs scripts/water_copasa.test.mjs",
     "cf:local": "npm run build && wrangler d1 migrations apply geowatch --local && wrangler dev --local --test-scheduled",
     "cf:check": "npm run build && wrangler deploy --dry-run --outdir dist/dry-run",
     "cf:config": "node scripts/production.mjs",
