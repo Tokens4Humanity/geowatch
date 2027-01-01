@@ -319,13 +319,13 @@ region,Fortaleza,4,0.5,3.6
 region,Fortaleza,5,1.3,3.7
 region,Fortaleza,6,0.3,3.8
 region,Fortaleza,7,-1.4,3.9
-middle,Fortaleza,0,2.7,2.5
-middle,Fortaleza,1,-0.9,3.0
-middle,Fortaleza,2,-0.9,3.2
-middle,Fortaleza,3,-0.5,3.3
-middle,Fortaleza,4,0.8,3.5
-middle,Fortaleza,5,0.8,3.6
-middle,Fortaleza,6,-0.8,3.7
+middle,Fortaleza,0,3.0,2.5
+middle,Fortaleza,1,-1.0,3.0
+middle,Fortaleza,2,-0.8,3.2
+middle,Fortaleza,3,-0.7,3.3
+middle,Fortaleza,4,1.0,3.5
+middle,Fortaleza,5,0.9,3.6
+middle,Fortaleza,6,-0.5,3.8
 middle,Fortaleza,7,-0.9,3.8
 middle,Quixadá,0,6.3,4.2
 middle,Quixadá,1,2.4,5.1
@@ -343,7 +343,7 @@ region,Russas - Limoeiro do Norte,4,4.6,7.9
 region,Russas - Limoeiro do Norte,5,-5.5,8.1
 region,Russas - Limoeiro do Norte,6,-4.4,8.4
 region,Russas - Limoeiro do Norte,7,0.2,8.9
-region,Iguatu,0,4.2,6.1
+region,Iguatu,0,4.1,6.1
 region,Iguatu,1,8.4,8.9
 region,Iguatu,2,5.1,10.0
 region,Iguatu,3,6.5,11.3
@@ -359,7 +359,7 @@ middle,Iguatu,4,-3.8,10.1
 middle,Iguatu,5,9.2,10.8
 middle,Iguatu,6,-3.4,11.3
 middle,Iguatu,7,-1.8,11.8
-region,Juazeiro do Norte,0,7.0,4.1
+region,Juazeiro do Norte,0,6.9,4.1
 region,Juazeiro do Norte,1,5.3,5.5
 region,Juazeiro do Norte,2,6.8,6.0
 region,Juazeiro do Norte,3,0.5,6.7
@@ -470,7 +470,7 @@ middle,João Pessoa,3,-1.8,4.2
 middle,João Pessoa,4,-2.3,4.4
 middle,João Pessoa,5,0.5,4.8
 middle,João Pessoa,6,-0.8,4.9
-middle,João Pessoa,7,-5.9,5.2
+middle,João Pessoa,7,-5.8,5.2
 region,Campina Grande,0,4.5,3.9
 region,Campina Grande,1,3.9,5.2
 region,Campina Grande,2,3.0,5.6
@@ -487,14 +487,14 @@ middle,Campina Grande,4,-0.0,5.5
 middle,Campina Grande,5,3.0,5.7
 middle,Campina Grande,6,-0.4,5.8
 middle,Campina Grande,7,1.1,6.1
-middle,Patos,0,5.0,4.9
-middle,Patos,1,1.7,6.3
-middle,Patos,2,-1.6,6.9
-middle,Patos,3,-8.1,7.4
-middle,Patos,4,4.5,8.0
-middle,Patos,5,2.7,8.3
-middle,Patos,6,-5.5,8.6
-middle,Patos,7,3.7,9.0
+middle,Patos,0,7.5,4.9
+middle,Patos,1,1.8,6.3
+middle,Patos,2,-1.3,6.9
+middle,Patos,3,-5.7,7.4
+middle,Patos,4,1.9,8.0
+middle,Patos,5,0.3,8.3
+middle,Patos,6,-2.4,8.5
+middle,Patos,7,3.2,8.9
 middle,Sousa - Cajazeiras,0,12.4,5.9
 middle,Sousa - Cajazeiras,1,-3.7,7.7
 middle,Sousa - Cajazeiras,2,2.4,8.3
@@ -763,7 +763,7 @@ middle,Montes Claros,0,22.4,3.4
 middle,Montes Claros,1,10.9,5.4
 middle,Montes Claros,2,11.7,5.6
 middle,Montes Claros,3,8.7,6.0
-middle,Montes Claros,4,2.0,6.2
+middle,Montes Claros,4,1.9,6.2
 middle,Montes Claros,5,-0.3,6.6
 middle,Montes Claros,6,0.3,6.9
 middle,Montes Claros,7,2.9,7.1
@@ -839,14 +839,14 @@ middle,Barbacena,4,-5.0,6.6
 middle,Barbacena,5,0.4,7.0
 middle,Barbacena,6,-0.3,7.3
 middle,Barbacena,7,3.8,7.5
-middle,Varginha,0,10.6,3.0
-middle,Varginha,1,3.6,4.7
-middle,Varginha,2,1.5,4.9
-middle,Varginha,3,-4.8,5.2
-middle,Varginha,4,4.2,5.3
-middle,Varginha,5,2.4,5.5
-middle,Varginha,6,-0.5,5.6
-middle,Varginha,7,-5.0,5.8
+middle,Varginha,0,10.8,3.0
+middle,Varginha,1,4.0,5.0
+middle,Varginha,2,0.8,5.3
+middle,Varginha,3,-5.3,5.6
+middle,Varginha,4,1.5,5.7
+middle,Varginha,5,0.3,5.9
+middle,Varginha,6,-0.5,6.1
+middle,Varginha,7,-0.4,6.3
 middle,Pouso Alegre,0,3.1,3.6
 middle,Pouso Alegre,1,1.6,5.4
 middle,Pouso Alegre,2,0.1,5.6
@@ -856,13 +856,13 @@ middle,Pouso Alegre,5,-1.9,6.4
 middle,Pouso Alegre,6,-6.5,6.5
 middle,Pouso Alegre,7,-6.2,6.5
 state,MG,0,11.5,1.9
-state,MG,1,7.3,2.8
+state,MG,1,7.4,2.9
 state,MG,2,3.1,3.0
-state,MG,3,0.5,3.1
-state,MG,4,-0.0,3.3
-state,MG,5,-0.7,3.4
-state,MG,6,-1.6,3.5
-state,MG,7,-2.8,3.6
+state,MG,3,0.5,3.2
+state,MG,4,-0.3,3.3
+state,MG,5,-0.9,3.4
+state,MG,6,-1.6,3.6
+state,MG,7,-2.4,3.7
 region,Uberlândia,0,16.5,4.4
 region,Uberlândia,1,7.6,7.7
 region,Uberlândia,2,3.2,8.0
