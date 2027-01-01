@@ -18,6 +18,8 @@ import rise
 from grid import main_cities
 
 NEAR, YEARS, SAME = 50, 9, 60
+# A day with fewer readings than this may have missed its hottest hour, so it is a day without a reading.
+WHOLE = 20
 
 
 def hottest(line, share=rise.SHARE):
@@ -48,7 +50,10 @@ def stations(data, days):
     table["day"] = pd.to_datetime(table.day)
     where = pd.concat([pd.read_csv(f) for f in sorted((data / "stations").glob("*-places.csv"))])
     where = where.dropna(subset=["lat", "lon"]).groupby("code")[["lat", "lon"]].median()
-    made = {k: table.pivot_table(index="code", columns="day", values=k).reindex(columns=days) for k in ("high", "low")}
+    # The yearly files are in UTC, so 31 December is in two of them: three or more of its hours are in the next one.
+    table = table.groupby(["code", "day"], as_index=False).agg(readings=("readings", "sum"), high=("high", "max"), low=("low", "min"))
+    table = table[table.readings >= WHOLE]
+    made = {k: table.pivot(index="code", columns="day", values=k).reindex(columns=days) for k in ("high", "low")}
     return made, where
 
 
@@ -77,7 +82,7 @@ def main():
     table = pd.DataFrame(rows)
     table.to_csv(data / "temperature.csv", index=False)
     np.savez_compressed(data / "daily.npz", days=grid["days"], **{k: v.astype(np.float32) for k, v in out.items()})
-    print(len(where), "stations with at least", YEARS, "years of readings")
+    print(len(where), "stations with at least", YEARS, "years of whole days")
     print(table.source.value_counts().to_string())
     print(table[table.source == "station"].groupby("state").size().to_string())
 
