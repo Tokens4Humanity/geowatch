@@ -58,6 +58,7 @@ In the North we cannot tell.
 - **Chance highs:** each number is drawn toward those of the same intermediate region and state. This told the later years better than the region's own count or one number for the country.
 
 [heat-deaths.csv](heat-deaths.csv) has one line for each region and [heat-deaths-days.csv](heat-deaths-days.csv) the days after for each area.
+[heat-deaths-own.csv](heat-deaths-own.csv) has the count of every region, intermediate region and state before it borrows from others, for a comparison with other counts. It also has the count with the middle days of a run of hot days counted twice, as in the first rule.
 
 ## What was done to make it fail
 
@@ -139,6 +140,7 @@ python weather.py DATA
 python measured.py DATA
 python study.py DATA OUT --open
 python publish.py OUT ../../docs
+python own.py DATA ../../docs/heat-deaths-own.csv
 python draw.py OUT ../../docs
 ```
 
