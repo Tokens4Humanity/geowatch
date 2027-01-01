@@ -11,6 +11,7 @@ for (let file of [
   "satellite.js",
   "routes.js",
   "weather.js",
+  "inundation.js",
   "risk.js",
   "inmet.js",
   "heat.js",

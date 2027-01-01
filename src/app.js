@@ -2112,6 +2112,36 @@
         : '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
   }
   imagery();
+  let floodAttempt = 0,
+    flood = null,
+    floodOn = false;
+  async function toggleFlood() {
+    if (!us) return;
+    floodOn = !floodOn;
+    $("#modes").hidden = true;
+    if (!floodOn) flood = flood?.remove();
+    try {
+      if (floodOn && !flood) {
+        const { inundation } = await import(
+          "/inundation.js" + (floodAttempt ? "?retry=" + floodAttempt : "")
+        );
+        if (floodOn && !flood)
+          flood = inundation(map, {
+            t, stamp, num,
+            gauge: () => !data.river?.archived && !data.river?.delayed &&
+              data.river?.rows?.find((row) => row.id === "WLRM2"),
+          });
+      }
+    } catch {
+      floodOn = false;
+      floodAttempt++;
+      dialog(
+        t("Modelo indisponível", "Flood model unavailable"),
+        "<p>" + t("Não foi possível carregar a camada.", "The overlay could not load.") + "</p>",
+      );
+    }
+    top();
+  }
   let skyAttempt = 0,
     sky = null,
     skyOn = false;
@@ -4928,6 +4958,16 @@
         (skyOn ? icon("check", 17) : "") +
         "</button>",
     );
+    if (us)
+      $("#modes").insertAdjacentHTML(
+        "beforeend",
+        '<button data-mode="flood" aria-pressed="' +
+          floodOn +
+          '">' +
+          t("Inundação · Pocomoke", "Flood model · Pocomoke") +
+          (floodOn ? icon("check", 17) : "") +
+          "</button>",
+      );
     if (!us)
       $("#modes").insertAdjacentHTML(
         "beforeend",
@@ -4988,6 +5028,7 @@
         "</button>",
     );
     heat?.render();
+    flood?.render();
     sky?.render();
     risk?.render();
     inmet?.render();
@@ -4997,7 +5038,7 @@
     waves?.render();
     // Collect only newly mounted panels. Reattaching existing ones resets focus.
     for (const panel of document.querySelectorAll(
-      "#stage > :is(#weather, #risk, #inmet, #smoke, #dams, #waterloss, #waves)",
+      "#stage > :is(#inundation, #weather, #risk, #inmet, #smoke, #dams, #waterloss, #waves)",
     )) {
       if (!$("#legends"))
         $("#mapTools").insertAdjacentHTML("beforebegin", '<div id="legends"></div>');
@@ -5286,7 +5327,7 @@
     if (heatMode)
       return location.pathname === "/heat" ||
         routes.visit(country, "/heat").then(() => heat?.readdress());
-    const overlay = Object.entries({weather:skyOn,smoke:smokeOn,risk:riskOn,inmet:inmetOn,dams:damsOn,loss:lossOn,waves:wavesOn}).find(([,on])=>on);
+    const overlay = Object.entries({flood:floodOn,weather:skyOn,smoke:smokeOn,risk:riskOn,inmet:inmetOn,dams:damsOn,loss:lossOn,waves:wavesOn}).find(([,on])=>on);
     const key = overlay ? overlay[0] : enabled.size === 1 ? [...enabled][0] : "";
     routes.visit(country,topic[key] || "");
   }
@@ -6911,7 +6952,7 @@
   $("#sources").onclick = sources;
   $("#subscribe").onclick = $("#bell").onclick = () => checkSubscription(true);
   $("#style").onclick = () => ($("#modes").hidden = !$("#modes").hidden);
-  const overlays = {weather:toggleSky, risk:toggleRisk, inmet:toggleInmet, smoke:toggleSmoke, dams:toggleDams, loss:toggleLoss, waves:toggleWaves};
+  const overlays = {flood:toggleFlood, weather:toggleSky, risk:toggleRisk, inmet:toggleInmet, smoke:toggleSmoke, dams:toggleDams, loss:toggleLoss, waves:toggleWaves};
   $("#modes").onclick = (e) => {
     let m = e.target.closest("button")?.dataset.mode;
     if (!m) return;
@@ -7315,6 +7356,7 @@
         names.map((name) => getGauges(name).catch(() => ({ error: true }))),
       );
       data.river = combineGauges(gaugeParts);
+      flood?.render();
       renderFeed();
     }
     async function perimeters() {
@@ -7416,7 +7458,8 @@
     if (+gridLevel >= 4) map.setView(us ? [33.75,-84.39] : [-23.55,-46.63], +gridLevel===4?7:9, {animate:false});
     loadGrid();
   }
-  if (entry.overlay) overlays[entry.overlay]();
+  if (entry.overlay === "flood") toggleFlood().then(() => flood?.focus());
+  else if (entry.overlay) overlays[entry.overlay]();
   const placesReady = Promise.all(
     (us
       ? ["usplaces", "usboundaries", "usoutline"]
