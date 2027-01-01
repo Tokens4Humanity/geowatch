@@ -1563,6 +1563,19 @@
           t(...sources.health),
         ) +
         ".",
+      ext(study, t("Mortes nos dias mais quentes", "Deaths on the hottest days")) +
+        t(
+          ": contagem nossa, de 2008 a 2025, com os registros do ",
+          ": our count, from 2008 to 2025, with the records of the ",
+        ) +
+        ext(
+          "https://dadosabertos.saude.gov.br/dataset/sim",
+          t("Ministério da Saúde (SIM)", "Ministry of Health (SIM)"),
+        ) +
+        t(
+          " e as temperaturas do ERA5-Land, do Copernicus, e do INMET. Ela não muda a previsão nem os avisos.",
+          " and the temperatures of ERA5-Land, from Copernicus, and INMET. It does not change the forecast or the warnings.",
+        ),
       t("População e contornos: ", "Population and outlines: ") +
         ext("https://www.ibge.gov.br/", "IBGE") +
         t(". Avisos e medições: ", ". Warnings and readings: ") +
@@ -1659,13 +1672,18 @@
             `O aumento real deve estar entre ${whole(low)}% e\u00a0${whole(high)}%.`,
             `The real rise is likely between ${whole(low)}% and\u00a0${whole(high)}%.`,
           ),
-      days: values.map((value, k) => ({
-        value: whole(value),
-        chance: chance[k],
-        // The two days of the number. One in twenty of the others leaves the band by chance.
-        counted: k < 2,
-        clear: !kind && k < 2,
-      })),
+      // With few deaths, chance alone draws the tallest bar days later, and it would read as the finding.
+      days:
+        chance[2] > 7
+          ? undefined
+          : values.map((value, k) => ({
+              value: whole(value),
+              chance: chance[k],
+              usual: Math.abs(value) <= chance[k],
+              // The two days of the number. One in twenty of the others leaves the band by chance.
+              counted: k < 2,
+              clear: !kind && k < 2,
+            })),
     };
   };
   const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "%";
@@ -1682,10 +1700,12 @@
       fixed = (v) => +v.toFixed(1);
     const label = days
       .map(
-        ({ value }, k) =>
+        ({ value, usual }, k) =>
           (k
             ? k + t(k > 1 ? " dias depois " : " dia depois ", k > 1 ? " days after " : " day after ")
-            : t("No dia quente ", "On the hot day ")) + signed(value),
+            : t("No dia quente ", "On the hot day ")) +
+          signed(value) +
+          (usual ? t(" (normal)", " (usual)") : ""),
       )
       .join(", ");
     return (
@@ -3090,6 +3110,7 @@
     hottest,
     levelLine,
     record,
+    recordChart,
     report,
     standing,
     stateNote,

@@ -132,6 +132,9 @@ export function buildDirectory() {
       para(
         "Os avisos são os do Instituto Nacional de Meteorologia, com os municípios da lista oficial. A previsão não substitui um aviso.",
       ) +
+      para(
+        "Cada região mostra também se morreram mais pessoas que o normal nos dias mais quentes de 2008 a 2025, com a margem de erro, e diz quando não dá para saber. É um registro do passado, e não uma previsão.",
+      ) +
       list("Neste mapa", [
         a("/br/weather-warnings", "Avisos meteorológicos"),
         a("/br", "Alertas do Brasil"),
@@ -155,6 +158,9 @@ export function buildDirectory() {
       ) +
       para(
         "Warnings are those of INMET, with the municipalities of the official list. A forecast does not replace a warning.",
+      ) +
+      para(
+        "Each region also shows if more people than usual died on the hottest days of 2008 to 2025, with the range of error, and says when we cannot tell. It is a record of the past, and not a forecast.",
       ) +
       list("On this map", [
         a("/br/weather-warnings", "Weather warnings in Brazil"),

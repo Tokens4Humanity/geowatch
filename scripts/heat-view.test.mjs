@@ -1264,7 +1264,7 @@ test("every region answers for the past, and says when nobody can tell", () => {
         // A number that failed the rule must not be seen in any form.
         assert.doesNotMatch(finding + detail, /%/);
         assert.equal(days, undefined);
-      } else assert.equal(days.length, 8);
+      } else assert.ok(!days || days.length === 8);
     }
   assert.equal(heat.record(deaths, regions.find(({ island }) => island), pt), null);
   assert.equal(heat.record(null, mainland[0], pt), null);
@@ -1291,4 +1291,16 @@ test("the record of deaths speaks of the past and of no number of deaths", () =>
     const { finding, detail } = heat.record(deaths, place, pt);
     assert.doesNotMatch(finding + detail, /hoje|amanhã|previst|vão morrer|\d+ (mortes|pessoas)/);
   }
+});
+test("the days after are drawn only where the usual range is narrow enough to read", () => {
+  // Santarém has few deaths: by chance the fourth day after is twice as high as the hot day.
+  assert.equal(recordOf("Santarém").days, undefined);
+  assert.match(recordOf("Santarém").finding, /morreram \d+% mais pessoas/);
+  for (const city of ["São Paulo", "Rio de Janeiro", "Salvador", "Palmas"])
+    assert.equal(recordOf(city).days.length, 8);
+});
+test("the chart tells a screen reader which days are inside the usual range", () => {
+  const label = (city, h) => heat.recordChart(recordOf(city, h).days, h.t).match(/aria-label="([^"]+)"/)[1];
+  assert.match(label("São Paulo", pt), /^No dia quente \+10%, 1 dia depois \+4%, 2 dias depois −1% \(normal\)/);
+  assert.match(label("São Paulo", en), /2 days after −1% \(usual\)/);
 });
