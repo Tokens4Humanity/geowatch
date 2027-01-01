@@ -83,8 +83,8 @@ def share_index(store, block=1 << 16):
 
 
 async def read(source, model, i, j, hours=None):
-    """One cell. ICON keeps latitude and longitude in one axis."""
-    at = (slice(i, i + 1), slice(j, j + 1)) if model == "era5" else (slice(i * 2879 + j, i * 2879 + j + 1),)
+    """One cell. The older files of ICON keep latitude and longitude in one axis."""
+    at = (slice(i, i + 1), slice(j, j + 1)) if len(source.shape) == 3 else (slice(i * 2879 + j, i * 2879 + j + 1),)
     for attempt in range(7):
         try:
             line = await source.read_array((*at, slice(0, hours or source.shape[-1])))
