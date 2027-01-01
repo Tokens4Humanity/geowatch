@@ -424,6 +424,7 @@ test("recurring overload accounts for every dispatch within the minute cap", asy
   assert.equal(registered + synthetic.polls, polls);
   for (const id of ["alert", "usalert"]) {
     assert.equal(feeds[id].polls, 30);
+    assert.equal(feeds[id].p95GapSeconds, 120);
     assert.equal(feeds[id].maxGapSeconds, 120);
     assert.equal(feeds[id].latePolls, 0);
   }

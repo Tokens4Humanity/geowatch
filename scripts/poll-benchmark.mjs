@@ -118,6 +118,8 @@ if (import.meta.main) {
         peakPerMinute,
         brAlertPolls: feeds.alert.polls,
         usAlertPolls: feeds.usalert.polls,
+        brAlertP95Seconds: feeds.alert.p95GapSeconds,
+        usAlertP95Seconds: feeds.usalert.p95GapSeconds,
         syntheticPolls: synthetic.polls,
         syntheticP95Seconds: synthetic.p95GapSeconds,
       })),
