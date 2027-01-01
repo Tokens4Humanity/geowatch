@@ -1,0 +1,140 @@
+# Deaths on the hottest days in 510 regions of Brazil
+
+How many more people than usual die on very hot days, region by region?
+This note records how the question was answered, what the answer is and what it cannot say.
+
+On the hottest 3% of days from 2008 to 2025 and on the day after each, 7.9% more people died than usual for the time of year (95% range 6.6% to 9.3%).
+Of the 510 regions of the [heat map](https://geowatch.cc/br/heat), 307 have a clear rise, 42 have no clear rise and for 161 we cannot tell.
+January to June 2026 stayed closed until everything was decided, and does not confirm the rise: the regions with a clear one had +5.7%, but with only two hot days each the range goes from -20% to +39%.
+No person has checked these results yet.
+
+![Map of Brazil with 510 regions. Rises of 10% or more are in Rio Grande do Sul, the interior of São Paulo and Goiás. Salvador, Fortaleza, Belém and most of Pará have no clear rise. Large parts of the Central-West, Paraná and the Northeast are marked as cannot tell](heat-deaths-map.png)
+
+The question and the first answers come from [discussion 18](https://github.com/orgs/Tokens4Humanity/discussions/18).
+[PAMF2](https://github.com/PAMF2) counted the deaths on hot days in Rio de Janeiro and 13 other capitals, and [Eduardo-Ferraz](https://github.com/Eduardo-Ferraz) in Rio and six more.
+This study starts from their counts and scripts.
+igmarinelli asked there for several summers, and for the chart with the days that follow.
+
+## Places with no clear rise
+
+Salvador, Fortaleza and Belém have no clear rise, and neither do Recife, São Luís and Vitória.
+If there was one, it was likely under 5%.
+This does not mean that heat does no harm there.
+In the public count of the city of Salvador alone, from 2012 to 2025, the rise was +1.6% (-0.6 to +3.8).
+For its whole region and all the years it is +1.9% (+0.3 to +3.6), which is still inside the error of the method.
+
+## The days after
+
+![Five charts, one for each part of Brazil, with the deaths above the usual on the hot day and the seven days after. The hot day is 4% above in the North, 5% in the Northeast, 12% in the Central-West and Southeast and 13% in the South. Most later days are inside what chance gives](heat-deaths-days.png)
+
+Some of these deaths could have come a few days later anyway.
+If so, the following days would have fewer deaths than usual.
+One model with the season, the day of the week and holidays adds up the effect of a hot day over the next three weeks, in percent of the usual deaths of one day:
+
+| Part of Brazil | Hot day and the next | First 7 days | 21 days |
+| --- | ---: | ---: | ---: |
+| Central-West | +8.6 ± 1.7 | +19.9 ± 2.9 | +21.4 ± 4.0 |
+| Southeast | +12.3 ± 1.6 | +18.0 ± 4.8 | +15.6 ± 5.2 |
+| South | +13.2 ± 2.0 | +15.6 ± 5.1 | +13.6 ± 5.1 |
+| Northeast | +4.5 ± 0.8 | +7.6 ± 1.3 | +6.8 ± 2.2 |
+| North | +4.5 ± 1.9 | +4.8 ± 2.8 | +3.1 ± 3.6 |
+
+In four parts, the three weeks that follow did not fully make up for the extra deaths.
+In the North we cannot tell.
+
+## How it was counted
+
+[The rule](experiments/heat-deaths/protocol.md) was public before the deaths of any new place were opened, with the changes made later and their reasons.
+
+- **Hot day:** the hottest 3% of the days of each region, about 11 a year, by the highest temperature of the day.
+- **Usual:** the average of the ordinary days up to 60 days before and after, moved to the place of the day in the season.
+- **Left out:** March 2020 to March 2022.
+- **Small regions:** a region shows its own number when its range is at most 5 points to each side. If not, it shows the number of its intermediate region of IBGE, or of its state. 34 of the 307 rises are of the region itself, 180 of the intermediate region and 93 of the state.
+- **Chance highs:** each number is drawn toward those of the same intermediate region and state. This told the later years better than the region's own count or one number for the country.
+
+[heat-deaths.csv](heat-deaths.csv) has one line for each region and [heat-deaths-days.csv](heat-deaths-days.csv) the days after for each area.
+
+## What was done to make it fail
+
+| Test | Result |
+| --- | --- |
+| Count again Rio and the 13 other published capitals with new code | Rio and the six together are the same to 0.1 point |
+| The same dates in years when they were not hot | 0.0% (-0.3 to +0.3) |
+| The hot dates moved by one to three years, by the second count | From -0.3% to +0.4% |
+| Regions with a clear rise by 2018, seen from 2019 to 2025 | +8.6% (+5.7 to +11.5) |
+| Do regions that differ by 2018 inside a state still differ later? | Slope 0.78 (0.51 to 1.00). The largest of 200 shuffles is 0.33 |
+| Invented deaths with a known answer | The ranges called 95% hold it in about 91% to 94% of the regions |
+| A second method, with the day of the week and holidays | Dropped 68 regions |
+| Without November 2023 | +7.5% (+6.4 to +8.7). Dropped 7 regions |
+
+A separate agent tried to knock the first run down.
+It moved the hot days by weeks and by years and borrowed those of distant regions, and the rise went away every time, as it should.
+It also found that days in a row were counted twice, which made the rise 9.2%, and that borrowing alone made some rises look clear.
+Both are corrected, and [the first run](experiments/heat-deaths/first-run.csv) is kept.
+
+Another agent wrote its own code from the rule alone, without seeing this code or its results.
+It gives the same number for the country, +7.9% (+6.6 to +9.3).
+All the 307 rises here are rises in its table too.
+Salvador is the one place above where it says otherwise: +2.4% (+0.8 to +3.9), which the rule as first written calls a rise.
+It also found that the test of the same dates can hardly fail, because those dates help to make the usual.
+With the hot dates moved by one to three years and kept out of the usual, it gives from -0.3% to +0.4%.
+All of this was done by one family of AI model, with the same files, so the counts can share mistakes.
+
+| Other choices | Country |
+| --- | ---: |
+| 28 days each side | +7.9% |
+| Without the step of the season | +7.1% |
+| The hottest 5% of days | +6.8% |
+| Heat index in place of temperature | +7.0% |
+| The warmest nights | +6.4% |
+| Only to 2023 | +8.5% |
+| Only the regions whose temperature was checked | +7.7% |
+| People aged 65 or more | +10.0% |
+| Deaths at home | +11.3% |
+
+## The temperature
+
+One point in each region, in its main city, from [ERA5-Land](https://registry.opendata.aws/open-meteo/).
+In the seven capitals repeated first, it gives +11.4% and the stations of INMET +11.2%.
+It misses the hottest days in part of the coast and of the dry Northeast, so 58 regions use their nearest station.
+For 110 regions no station with nine years of readings was found within 50 km, and the column `temperature` marks them.
+One of them is Cuiabá, whose station has wrong coordinates in some of the yearly files.
+
+The live map reads another model, ICON.
+It agrees with this record on which days are the hottest in 438 regions, in its archive of short-range forecasts.
+Forecasts of several days ahead were not tested, so the page does not say that a coming day is one of the hottest.
+
+## What this cannot say
+
+- **It is a record of the past.** It does not say how many people will die on a coming day, and nothing here sends an alert.
+- **It does not show that heat caused each death.** Smoke and dry air come with heat in much of the country and are not separated.
+- **A number of a state is not the number of each region in it.** Inside a state, regions differ by about 2 to 4 points.
+- **"We cannot tell" is not "no risk".** In 2019 to 2025 the regions marked so by 2018 had a rise too, of 5.2%. Of the 161, 61 were dropped because the second method, as first written, did not agree. Most of them show a rise in both methods, of different sizes.
+- **Mato Grosso do Sul.** It has one of the largest rises, +13% in the second count, and still no number here, because its range is wider than the rule accepts.
+- **Late records.** Deaths of 2024 and 2025 may still be revised.
+
+## Sources and terms
+
+- **Deaths:** [SIM](https://dadosabertos.saude.gov.br/dataset/sim), Ministry of Health, CC BY. 24,065,227 deaths of residents, without the 58,239 with no known municipality. It has one row for each death. The files and the daily counts are not in this repository, and no total here is under 100 deaths.
+- **Temperature:** ERA5-Land, Copernicus Climate Change Service, and ICON, German weather service (DWD), both from the [public archive of Open-Meteo](https://github.com/open-meteo/open-data), CC BY 4.0.
+- **Stations:** [history of INMET](https://portal.inmet.gov.br/dadoshistoricos). The page states no license. No reading is copied here.
+- **Regions and people:** IBGE.
+
+## To repeat it
+
+The code is in [scripts/heat_deaths](../scripts/heat_deaths).
+It needs Python 3.12 with `numpy scipy pandas pyarrow duckdb matplotlib omfiles s3fs`, about 3.5 GB of public files and no account.
+Put the yearly files in `DATA/sim` and `DATA/inmet`, as the top of each script says, and run in this order, for each year where it applies:
+
+```
+python deaths.py DATA 2008 --all
+python stations.py DATA 2008
+python grid.py DATA era5 year_2007 chunk_904   # years to 2021, then chunks to 991
+python weather.py DATA
+python measured.py DATA
+python study.py DATA OUT --open
+python publish.py OUT ../../docs
+python draw.py OUT ../../docs
+```
+
+`python study.py DATA OUT --invented` runs the same steps on invented deaths, without any file of SIM.
