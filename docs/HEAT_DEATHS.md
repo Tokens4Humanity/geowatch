@@ -96,6 +96,7 @@ All of this was done by one family of AI model, with the same files, so the coun
 | The warmest nights | +6.4% |
 | Only to 2023 | +8.6% |
 | Only the regions whose temperature was checked | +7.8% |
+| ERA5-Land in every region | +8.0% |
 | People aged 65 or more | +10.1% |
 | Deaths at home | +11.4% |
 
@@ -173,6 +174,19 @@ In the seven capitals repeated first, it gives +9.9% and the stations of INMET +
 It misses the hottest days in part of the coast and of the dry Northeast, so 57 regions use their nearest station.
 For 114 regions no station with nine years of whole days was found within 50 km, and the column `temperature` marks them.
 The position of a station is the one in its newest yearly file.
+
+The regions with a station have a smaller rise, and the thermometer is not the reason.
+PAMF2 asked for the count with ERA5-Land in every region.
+In those 57 regions together it gives +2.7% (+1.9 to +3.5), and the stations give +3.0% (+2.1 to +3.9).
+Most of them are in the Northeast and the North, where the rise is smaller.
+They also have more hot days, 187 on average against 171.
+One reason is that stations are read to a tenth of a degree, and every day that ties with the limit counts as hot.
+Salvador has 230 because 57 days are exactly at its limit, and because only 5 of its hot days were in the two years of the pandemic, which are left out.
+
+With ERA5-Land everywhere, 29 of the 510 answers would change, and 296 regions would have a clear rise in place of 309.
+None would be a rise that the first run did not have.
+Salvador would go from no clear rise to +3.6% (+1.8 to +5.4), and Campina Grande from a rise to no clear rise.
+This is a comparison made after the results were seen, so the rule of the page stays.
 
 The live map reads another model, ICON.
 It agrees with this record on which days are the hottest in 439 regions, in its archive of short-range forecasts.

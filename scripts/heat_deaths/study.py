@@ -39,8 +39,8 @@ def label(rows, key):
 class Country:
     """Tables of [510 regions, days] and everything that follows from them."""
 
-    def __init__(self, data, dead=None, last=LAST):
-        grid = np.load(data / "daily.npz")
+    def __init__(self, data, dead=None, last=LAST, temperature="daily.npz"):
+        grid = np.load(data / temperature)
         days = pd.DatetimeIndex(grid["days"])
         pick = (days >= "2008-01-01") & (days <= last)
         self.days, self.heat = days[pick], {k: grid[k][:, pick].astype(float) for k in ("high", "low", "felt")}
@@ -268,6 +268,10 @@ def main():
     source = pd.read_csv(args.data / "temperature.csv").source
     checked = ~source.str.contains("no station").to_numpy()
     out["country"]["only regions with a checked temperature"] = whole(tuple(t[checked] for t in c.count()), weight)
+    plain, stations = Country(args.data, dead=c.dead, temperature="daily-era5.npz").count(), (source == "station").to_numpy()
+    out["country"]["ERA5-Land in every region"] = whole(plain, weight)
+    for name, tables in (("as in the study", c.count()), ("with ERA5-Land", plain)):
+        out["country"][f"the {stations.sum()} regions with a station, {name}"] = whole(tuple(t[stations] for t in tables), weight)
     for name, value in out["country"].items():
         say(f"   {name:34} {value[0]:+.1f} ({value[1]:+.1f} to {value[2]:+.1f})")
 
