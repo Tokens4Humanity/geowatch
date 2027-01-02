@@ -6,7 +6,7 @@ This note records how the question was answered, what the answer is and what it 
 On the hottest 3% of days from 2008 to 2025 and on the day after each, 8.0% more people died than usual for the time of year (95% range 6.7% to 9.3%).
 Of the 510 regions of the [heat map](https://geowatch.cc/br/heat), 309 have a clear rise, 41 have no clear rise and for 160 we cannot tell.
 A count by Eduardo-Ferraz, with separate code, gives 7.8% for the country, and [the same words in 92% of the regions](#a-count-by-someone-else), under the limit of 95% set before.
-January to June 2026 stayed closed until everything was decided, and does not confirm the rise: the regions with a clear one had +5.9%, but with only two hot days each the range goes from -20% to +40%.
+January to June 2026 stayed closed until everything was decided, and does not confirm the rise: the regions with a clear one had +6.0%, but with only two hot days each the range goes from -20% to +40%.
 No person has checked these results yet.
 
 ![Map of Brazil with 510 regions. Rises of 10% or more are in Rio Grande do Sul, the interior of São Paulo and Goiás. Salvador, Fortaleza, Belém and most of Pará have no clear rise. Large parts of the Central-West, Paraná and the Northeast are marked as cannot tell](heat-deaths-map.png)

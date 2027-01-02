@@ -28,7 +28,7 @@ LIMIT, FEW, Z = 5.0, 100, 1.96
 # Dates that were not hot are up to one point away from usual, so a range that starts under +1% is not a clear rise.
 CLEAR = 1.0
 FIRST = Path(__file__).resolve().parent.parent.parent / "docs/experiments/heat-deaths/first-run.csv"
-LAST, OPENED = "2025-12-31", "2026-07-31"
+LAST, OPENED = "2025-12-31", "2026-06-30"
 
 
 def label(rows, key):
