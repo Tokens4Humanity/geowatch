@@ -67,7 +67,10 @@ In the North we cannot tell.
 | --- | --- |
 | Count again Rio and the 13 other published capitals with new code, by the rule published there | Rio and the six together are the same to 0.1 point |
 | The same dates in years when they were not hot | 0.0% (-0.3 to +0.3) |
-| The hot dates moved by one to three years, by the second count | From -0.3% to +0.4% |
+| The day before a hot day | +3.0% (+2.4 to +3.6), and the first hot day +6.0% (+5.4 to +6.6) |
+| The hot dates moved by one to three years | From -0.2% to +0.5% |
+| The hot dates moved by one to four weeks | From -1.2% to +0.8% |
+| The hot dates of a region more than 1,000 km away, three draws | From -0.1% to +0.6% |
 | Regions with a clear rise by 2018, seen from 2019 to 2025 | +8.4% (+5.7 to +11.2) |
 | Do regions that differ by 2018 inside a state still differ later? | Slope 0.76 (0.50 to 0.97). The largest of 200 shuffles is 0.29 |
 | Invented deaths with a known answer | The ranges called 95% hold it in about 91% to 96% of the regions |
@@ -75,8 +78,7 @@ In the North we cannot tell.
 | Without November 2023 | +7.6% (+6.5 to +8.8). Dropped 7 regions |
 
 A separate agent tried to knock the first run down.
-It moved the hot days by weeks and by years and borrowed those of distant regions, and the rise went away every time, as it should.
-It also found that days in a row were counted twice, which made the rise 9.2%, and that borrowing alone made some rises look clear.
+It found that days in a row were counted twice, which made the rise 9.2%, and that borrowing alone made some rises look clear.
 Both are corrected, and [the first run](experiments/heat-deaths/first-run.csv) is kept.
 
 Another agent wrote its own code from the rule alone, without seeing this code or its results.
@@ -84,8 +86,31 @@ It gives almost the same number for the country, +7.9% (+6.6 to +9.3).
 All the 309 rises here are rises in its table too.
 Salvador is the one place above where it says otherwise: +2.4% (+0.8 to +3.9), which the rule as first written calls a rise.
 It also found that the test of the same dates can hardly fail, because those dates help to make the usual.
-With the hot dates moved by one to three years and kept out of the usual, it gives from -0.3% to +0.4%.
+So the tests with moved dates keep the false hot days out of the usual, as the real ones are.
 All of this was done by one family of AI model, with the same files, so the counts can share mistakes.
+
+### Are the dates right?
+
+PAMF2 [read the code](https://github.com/Tokens4Humanity/geowatch/pull/93#issuecomment-8294983669) and asked for the day before a hot day.
+If the temperature had been written one day late, the rise of the hot day would be on that day.
+It has half of it: +3.0%, against +6.0% on the first hot day.
+The day before is warm too, and other days as warm, with no hot day near, have +3.4%.
+So its own heat explains it.
+With every temperature moved one day late on purpose, the day before goes up to +5.8%.
+
+In the North the two days cannot be told apart: +3.3% (+1.3 to +5.2) the day before and +2.3% (0.0 to +4.8) on the first hot day.
+There the dates were checked without the deaths.
+In all the 396 regions with a station close by, 37 of them in the North, the daily changes of ERA5-Land follow those of the station best on the same day, and not one or two days before or after.
+
+### What the moved dates do not see
+
+[moved.py](../scripts/heat_deaths/moved.py) repeats the three tests with moved dates and the day before.
+On invented deaths with no rise, but 3% fewer from the 4th to the 10th day after a hot day, the count gives a false +0.8%, as PAMF2 had found.
+The dates moved by years do not show it.
+The dates moved one week later do: -2.8% there, and -0.2% in the real deaths.
+Two to four weeks later, the real deaths are 0.8% to 1.2% under the usual, and we do not know why.
+So the count can be wrong by about one point, and for that a clear rise has to start above +1%.
+No test with moved dates can see something that comes on the same days as the heat, like smoke or dry air.
 
 | Other choices | Country |
 | --- | ---: |
@@ -223,7 +248,9 @@ python measured.py DATA
 python study.py DATA OUT --open
 python publish.py OUT ../../docs
 python own.py DATA ../../docs/heat-deaths-own.csv
+python moved.py DATA
 python draw.py OUT ../../docs
 ```
 
 `python study.py DATA OUT --invented` runs the same steps on invented deaths, without any file of SIM.
+`python moved.py DATA --invented` does the same for the tests with moved dates.
