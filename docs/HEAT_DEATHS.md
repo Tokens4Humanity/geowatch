@@ -26,7 +26,7 @@ The regions of six state capitals have no clear rise:
 
 If there was one, it was likely under 5%.
 This does not mean that heat does no harm there.
-In the public count of the city of Salvador alone, from 2012 to 2025, the rise was +1.6% (-0.6 to +3.8).
+In the public count of the city of Salvador alone, from 2012 to 2025, the rise was +1.9% (-0.2 to +4.1).
 For its whole region and all the years it is +2.0% (+0.4 to +3.6), which is still inside the error of the method.
 
 ## The days after
@@ -65,7 +65,7 @@ In the North we cannot tell.
 
 | Test | Result |
 | --- | --- |
-| Count again Rio and the 13 other published capitals with new code | Rio and the six together are the same to 0.1 point |
+| Count again Rio and the 13 other published capitals with new code, by the rule published there | Rio and the six together are the same to 0.1 point |
 | The same dates in years when they were not hot | 0.0% (-0.3 to +0.3) |
 | The hot dates moved by one to three years, by the second count | From -0.3% to +0.4% |
 | Regions with a clear rise by 2018, seen from 2019 to 2025 | +8.4% (+5.7 to +11.2) |
@@ -169,7 +169,7 @@ Borrowing and the tests that remove a number were not repeated there.
 ## The temperature
 
 One point in each region, in its main city, from [ERA5-Land](https://registry.opendata.aws/open-meteo/).
-In the seven capitals repeated first, it gives +11.4% and the stations of INMET +11.2%.
+In the seven capitals repeated first, it gives +9.9% and the stations of INMET +10.3%.
 It misses the hottest days in part of the coast and of the dry Northeast, so 57 regions use their nearest station.
 For 114 regions no station with nine years of whole days was found within 50 km, and the column `temperature` marks them.
 The position of a station is the one in its newest yearly file.

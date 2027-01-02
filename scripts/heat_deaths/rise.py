@@ -80,10 +80,10 @@ def months(days):
     return pd.factorize(days.year * 100 + days.month, sort=True)[0]
 
 
-def totals(dead, expected, hot, days, lag=1, once=False):
+def totals(dead, expected, hot, days, lag=1, once=True):
     """Seen and expected deaths over each hot day and the `lag` days after it, by place and month.
 
-    In a run of hot days, the middle ones are also the day after another. With `once` they count one time.
+    In a run of hot days, the middle ones are also the day after another. They count one time, or two without `once`, as in the first rule.
     """
     size, block = dead.shape[1], months(days)
     if once:

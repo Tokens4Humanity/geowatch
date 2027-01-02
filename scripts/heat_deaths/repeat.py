@@ -2,7 +2,8 @@
 
 Usage: python repeat.py DATA
 
-The published counts are by PAMF2 and Eduardo-Ferraz. Needs deaths.py --places and stations.py first.
+The published counts are by PAMF2 and Eduardo-Ferraz. They add two days for each hot day, so the middle days of a
+run count twice. This file keeps that rule, to compare the same thing. The study counts each day once. Needs deaths.py --places and stations.py first.
 """
 import sys
 from pathlib import Path
