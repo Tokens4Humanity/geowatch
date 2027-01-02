@@ -1248,3 +1248,59 @@ test("the highlights put a heat wave first and never read silence as no warning"
     "Alerta de calor Lista incompleta",
   );
 });
+
+// ---- Deaths on the hottest days of past years.
+const deaths = JSON.parse(read("src/heat-deaths-br.json")),
+  recordOf = (name, h = pt) =>
+    heat.record(deaths, regions.find(({ main }) => cityName(main) === name), h);
+test("every region answers for the past, and says when nobody can tell", () => {
+  const mainland = regions.filter(({ island }) => !island);
+  assert.equal(mainland.length, 510);
+  for (const h of [pt, en])
+    for (const place of mainland) {
+      const { finding, detail, days } = heat.record(deaths, place, h);
+      assert.doesNotMatch(finding + detail, /undefined|NaN|null|¿/);
+      if (/Não dá para saber|cannot tell/.test(finding)) {
+        // A number that failed the rule must not be seen in any form.
+        assert.doesNotMatch(finding + detail, /%/);
+        assert.equal(days, undefined);
+      } else assert.ok(!days || days.length === 8);
+    }
+  assert.equal(heat.record(deaths, regions.find(({ island }) => island), pt), null);
+  assert.equal(heat.record(null, mainland[0], pt), null);
+});
+test("the capitals of the public counts say what the counts say", () => {
+  for (const city of ["Salvador", "Fortaleza", "Belém"]) {
+    assert.match(recordOf(city).finding, /não houve aumento claro/);
+    assert.match(recordOf(city).detail, /ainda faz mal/);
+    assert.match(recordOf(city, en).finding, /no clear rise/);
+    assert.ok(!recordOf(city).days.some(({ clear }) => clear));
+  }
+  for (const city of ["Rio de Janeiro", "São Paulo", "Goiânia", "Manaus"])
+    assert.match(recordOf(city).finding, /morreram \d+% mais pessoas/);
+});
+test("a number of a larger area names that area", () => {
+  const { finding } = recordOf("Palmas");
+  assert.match(finding, /no estado do Tocantins/);
+  assert.doesNotMatch(finding, /Palmas/);
+  assert.match(recordOf("Palmas", en).finding, /in the state of Tocantins/);
+  assert.match(recordOf("Porto Alegre").finding, /em Porto Alegre e regiões vizinhas/);
+});
+test("the record of deaths speaks of the past and of no number of deaths", () => {
+  for (const place of regions.filter(({ island }) => !island)) {
+    const { finding, detail } = heat.record(deaths, place, pt);
+    assert.doesNotMatch(finding + detail, /hoje|amanhã|previst|vão morrer|\d+ (mortes|pessoas)/);
+  }
+});
+test("the days after are drawn only where the usual range is narrow enough to read", () => {
+  // Santarém has few deaths: by chance the fourth day after is twice as high as the hot day.
+  assert.equal(recordOf("Santarém").days, undefined);
+  assert.match(recordOf("Santarém").finding, /morreram \d+% mais pessoas/);
+  for (const city of ["São Paulo", "Rio de Janeiro", "Salvador", "Palmas"])
+    assert.equal(recordOf(city).days.length, 8);
+});
+test("the chart tells a screen reader which days are inside the usual range", () => {
+  const label = (city, h) => heat.recordChart(recordOf(city, h).days, h.t).match(/aria-label="([^"]+)"/)[1];
+  assert.match(label("São Paulo", pt), /^No dia quente \+10%, 1 dia depois \+4%, 2 dias depois −1% \(normal\)/);
+  assert.match(label("São Paulo", en), /2 days after −1% \(usual\)/);
+});
