@@ -207,6 +207,14 @@ The view at [/br/heat](https://geowatch.cc/br/heat) and [/heat](https://geowatch
 - **Advice.** Each line names its source: the [Ministry of Health](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/dezembro/ministerio-da-saude-alerta-para-aumento-do-calor-e-reforca-medidas-de-protecao-para-o-ano-novo), the [National Civil Defense](https://agenciagov.ebc.com.br/noticias/202612/confira-dicas-para-se-proteger-dos-efeitos-extremos-do-el-nino-neste-verao), the [World Health Organization](https://www.who.int/news-room/fact-sheets/detail/climate-change-heat-and-health) and the INMET warnings. The signs of heat illness are those of the [Ministry of Health](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/calor). The Civil Defense asks people to avoid sun and exercise from 10:00 to 17:00. The view makes that interval longer when the forecast has 31 °C, or humidity of 30% or less, before or after it, also after midnight. Those hours are written as approximate and also name the forecast as their source.
 - **Requests.** `/heat-br.json` is read once. `/api/heat` is read when the view opens, and the station when a region opens. While the page is visible both are read again every 10 minutes, the station only for the region that is open. INMET warnings are read as [below](#inmet-warnings). The browser sends no cookies and no referrer to INMET or Open-Meteo.
 
+## Deaths on hot days in Brazil
+
+The [study](HEAT_DEATHS.md) counts deaths on the hottest days of 2008 to 2025 in the 510 regions. It is a record of past years. It never feeds alerts, emails or the forecast. Sources were checked on 1 January 2027.
+
+- **Deaths.** [SIM](https://dadosabertos.saude.gov.br/dataset/sim), Ministry of Health, CC BY. Each file has one row for each death. Only totals of many years are in this repository, none under 100 deaths.
+- **Temperature.** ERA5-Land from Copernicus and ICON from DWD, read from the [public archive of Open-Meteo](https://github.com/open-meteo/open-data), CC BY 4.0, without an account and outside the daily limit of its API.
+- **Stations.** The [yearly files of INMET](https://portal.inmet.gov.br/dadoshistoricos) state no license. They are used to check the temperature and, in 57 regions, to find the hot days. No reading is copied here.
+
 ## INMET warnings
 
 The National Institute of Meteorology publishes forecasts of dangerous weather by area. The browser reads [`avisos/ativos`](https://apiprevmet3.inmet.gov.br/avisos/ativos) directly, without cookies or a referrer, and once for all who show it: the overlay, the heat view and the highlights of Brazil. On a phone the highlights ask only while the list is open.
