@@ -5,6 +5,7 @@ no change may turn into a rise a region that was not one there.
 
 Usage: python study.py DATA OUT              the real deaths, without 2026
        python study.py DATA OUT --open       also opens January to June 2026, once, at the end
+       python study.py DATA OUT --grid       ERA5-Land in every region, to compare. The page does not use it
        python study.py DATA OUT --invented   invented deaths with a known answer, to test this file
 
 Writes OUT/results.json and OUT/regions.csv. They have totals of many years and no daily count.
@@ -250,9 +251,11 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--invented", action="store_true")
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--grid", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    c, true = Country(args.data, dead={"n": None}) if args.invented else Country(args.data), None
+    used = "daily-era5.npz" if args.grid else "daily.npz"
+    c, true = Country(args.data, dead={"n": None} if args.invented else None, temperature=used), None
     if args.invented:
         c.dead, true = invented(c)
     weight = rise.weights(c.block[-1] + 1)
@@ -360,7 +363,7 @@ def main():
 
     if args.open:
         say("\n7. January to June 2026, never used above")
-        later = Country(args.data, dead={"n": None} if args.invented else None, last=OPENED)
+        later = Country(args.data, dead={"n": None} if args.invented else None, last=OPENED, temperature=used)
         if args.invented:
             later.dead, _ = invented(later)
         closed = later.count(years=CLOSED)

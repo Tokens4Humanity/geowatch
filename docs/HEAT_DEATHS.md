@@ -92,7 +92,7 @@ All of this was done by one family of AI model, with the same files, so the coun
 ### Are the dates right?
 
 PAMF2 [read the code](https://github.com/Tokens4Humanity/geowatch/pull/93#issuecomment-8294983669) and asked for the day before a hot day.
-If the temperature had been written one day late, the rise of the hot day would be on that day.
+If the temperature had been written one day late, the day before would have the rise of the hot day.
 It has half of it: +3.0%, against +6.0% on the first hot day.
 The day before is warm too, and other days as warm, with no hot day near, have +3.4%.
 So its own heat explains it.
@@ -104,13 +104,15 @@ In all the 396 regions with a station close by, 37 of them in the North, the dai
 
 ### What the moved dates do not see
 
-[moved.py](../scripts/heat_deaths/moved.py) repeats the three tests with moved dates and the day before.
+[moved.py](../scripts/heat_deaths/moved.py) repeats all of this: the day before, the two thermometers and the three tests with moved dates.
 On invented deaths with no rise, but 3% fewer from the 4th to the 10th day after a hot day, the count gives a false +0.8%, as PAMF2 had found.
 The dates moved by years do not show it.
 The dates moved one week later do: -2.8% there, and -0.2% in the real deaths.
 Two to four weeks later, the real deaths are 0.8% to 1.2% under the usual, and we do not know why.
 So the count can be wrong by about one point, and for that a clear rise has to start above +1%.
 No test with moved dates can see something that comes on the same days as the heat, like smoke or dry air.
+
+### Other choices
 
 | Other choices | Country |
 | --- | ---: |
@@ -254,3 +256,4 @@ python draw.py OUT ../../docs
 
 `python study.py DATA OUT --invented` runs the same steps on invented deaths, without any file of SIM.
 `python moved.py DATA --invented` does the same for the tests with moved dates.
+`python study.py DATA OUT --grid` counts with ERA5-Land in every region.

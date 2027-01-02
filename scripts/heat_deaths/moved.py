@@ -3,6 +3,7 @@
 The day before: with the temperature one day late, the rise of a hot day would be on the day before it.
 Moved dates: the same count with the hot days moved by weeks or by years, or taken from a distant region.
 It should give about zero.
+Two thermometers: whether ERA5-Land and the station change on the same days. No death is read for it.
 
 Usage: python moved.py DATA              the real deaths, 2008 to 2025
        python moved.py DATA --invented   invented deaths with a known answer, to see what the tests can find
@@ -13,9 +14,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
+import pandas as pd
 from scipy.stats import rankdata
 
 import borrow
+import measured
 import rise
 from grid import main_cities
 from study import Country, whole
@@ -129,6 +132,26 @@ def report(country, dead, title):
         print(f"   {show(d.false(hot[other], hot, known), d.weight)}", flush=True)
 
 
+def thermometers(data, country):
+    """In each region with a station close by, the day on which the changes of ERA5-Land follow best those of the station."""
+    grid = np.load(data / "daily-era5.npz")
+    days = pd.DatetimeIndex(grid["days"])
+    study = np.asarray((days >= "2008-01-01") & (days <= "2025-12-31"))
+    made, where = measured.stations(data, days)
+    high = made["high"].loc[:, study]
+    high = high[(high.notna().sum(axis=1) >= measured.YEARS * 365) & high.index.isin(where.index)]
+    where = where.loc[high.index]
+    best = []
+    for k, city in enumerate(main_cities()):
+        away = borrow.far(np.r_[city[4], where.lat], np.r_[city[5], where.lon])[0, 1:]
+        if away.min() <= measured.NEAR:
+            station = pd.Series(high.to_numpy(float)[np.argmin(away)]).diff()
+            change = pd.Series(grid["high"][k][study].astype(float)).diff()
+            best.append((country.levels["part"][0][country.levels["part"][1][k]], max(range(-2, 3), key=lambda lag: station.corr(change.shift(lag)))))
+    print("\nERA5-Land against the closest station: regions by part and by the days between them, 0 is the same day")
+    print(pd.DataFrame(best, columns=["part", "days"]).value_counts(sort=False).to_string())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("data", type=Path)
@@ -136,6 +159,7 @@ def main():
     args = parser.parse_args()
     if not args.invented:
         country = Country(args.data)
+        thermometers(args.data, country)
         return report(country, country.dead["n"], "Real deaths")
     country = Country(args.data, dead={"n": None})
     draw = np.random.default_rng(11)
