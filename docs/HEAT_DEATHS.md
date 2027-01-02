@@ -126,7 +126,8 @@ With these two corrected, the words were the same in 91.2%, and four regions wen
 The third was the position of the stations, and Eduardo-Ferraz found it in the region of Pombal.
 INMET corrected many positions in the files from 2019 on, and this count used the median of all the years, which was often the old one.
 The station used for that region was A333, called São Gonçalo in the files of INMET.
-The older files put it in the city of Sousa, 47 km from Pombal, and the newer ones in the district of São Gonçalo, 57 km away and outside the limit of 50 km.
+The older files put it beside another city, 47 km from the main city of the region.
+The newer files put it in the district that gives it its name, 57 km away, which is outside the limit of 50 km.
 The [official list of INMET](https://apitempo.inmet.gov.br/estacoes/T) has the newer position and one start date, in 2007.
 The readings have no break in 2019, in temperature or in pressure, so the station did not move.
 Of the 642 stations that are also in that list, the median put 33 more than 10 km from it, and the newest file puts none.
